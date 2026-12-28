@@ -35,7 +35,7 @@
   const INSULT_LIST = HELP.concat([
     '# --- hakaretler (isteğe bağlı) ---',
     'gerizekalı*', 'geri zekalı*', 'salak*', 'aptal*', 'mal', 'malsın*', 'yalak', 'yalaklar*',
-    '!mal sahib*', '!mal varlığ*', '!mal mülk*', '!mal müdür*', '!mal alım*', '!mal satış*', 'ahmak*', 'budala*', 'dangalak*',
+    '!mal sahib*', '!mal varlığ*', '!mal mülk*', '!mal müdür*', '!mal alım*', '!mal satış*', '!mal var*', '!mal yok*', '!mal sat*', '!mal al*', '!mal taşı*', '!mal götür*', '!mal getir*', '!mal topla*', '!mal kaçır*', '!mal yükle*', 'ahmak*', 'budala*', 'dangalak*',
     'angut*', 'embesil*', 'avanak*', 'enayi*', 'mankafa*', 'beyinsiz*', 'denyo*', 'dallama*', 'zibidi*',
     'lavuk*', 'hödük*', 'şerefsiz*', 'serefsiz*', 'namussuz*', 'haysiyetsiz*', 'onursuz*', 'terbiyesiz*',
     'fahişe*', 'bok', 'boktan*', 'boku', 'bokunu', 'çük*',
@@ -385,6 +385,8 @@
   }
 
   // lines: buildLines ciktisi (timeline zamani, words ile). o: {w, h, font, color, size, preset, pos}
+  const FIT = typeof window !== 'undefined' && window.ACTEXTFIT ? window.ACTEXTFIT : require('./textfit.js');
+  const POP_WORD = 1.18, MAX_ROWS = 3;   // soylenen kelime buyurken de kenara tasmaz
   function buildAss(lines, o) {
     const P = Object.assign({}, ASS_PRESETS.klasik, ASS_PRESETS[o.preset] || {});
     const W = Math.round(o.w || 1920), H = Math.round(o.h || 1080);
@@ -408,7 +410,7 @@
     ];
     const ev = [];
     const POP = BS + 'fscx88' + BS + 'fscy88' + BS + 't(0,140,' + BS + 'fscx100' + BS + 'fscy100)';
-    const WPOP = BS + 'fscx118' + BS + 'fscy118' + BS + 't(0,110,' + BS + 'fscx100' + BS + 'fscy100)';
+    const WPOP = BS + 'fscx' + Math.round(POP_WORD * 100) + BS + 'fscy' + Math.round(POP_WORD * 100) + BS + 't(0,110,' + BS + 'fscx100' + BS + 'fscy100)';
     const tr = isTurkish(o.lang, lines.map((l) => l.text).join(' '), o.detected);
     const show = (t) => assText(P.upper ? upperFor(t, tr) : t);
     const mark = (t) => {
@@ -419,12 +421,19 @@
       return on ? `{${on}}${show(t)}{${off}}` : show(t);
     };
     const src = chunkLines(lines, P.chunk);
+    // sigmayan satir kendi boyuyla yazilir: hicbir kelime kenardan tasip yarim kalmaz
+    const grow = P.pop === 'word' ? POP_WORD : 1;
+    const fitTag = (ws) => {
+      const s = FIT.fit(ws.map((w) => (P.upper ? upperFor(w.text, tr) : w.text)), { font, size, width: W - marginL - marginR, pad: 2 * (outline + shadow), grow, lines: MAX_ROWS });
+      return s < size ? `{${BS}fs${s}}` : '';
+    };
     for (const l of src) {
       const ws = l.words && l.words.length ? l.words : [{ s: l.s, e: l.e, text: l.text }];
+      const small = fitTag(ws);
       // vurgu ve kelime animasyonu yoksa satir tek olay
       if (P.hi === 'none' && P.pop !== 'word') {
         const tags = BS + 'fad(70,90)' + (P.pop === 'line' ? POP : '');
-        ev.push(`Dialogue: 0,${assTime(l.s)},${assTime(l.e)},Coliez,,0,0,0,,{${tags}}${ws.map((w) => show(w.text)).join(' ')}`);
+        ev.push(`Dialogue: 0,${assTime(l.s)},${assTime(l.e)},Coliez,,0,0,0,,${small}{${tags}}${ws.map((w) => show(w.text)).join(' ')}`);
         continue;
       }
       // kelime i vurgulu: [kelime i baslangici, sonraki kelime baslangici) - satir basi/sonu satirin kendi zamanlarina uzar
@@ -437,7 +446,7 @@
         const first = i === 0, last = i === ws.length - 1;
         if (first || last) tags += BS + `fad(${first ? 70 : 0},${last ? 90 : 0})`;
         if (first && P.pop === 'line') tags += POP;
-        ev.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Coliez,,0,0,0,,${tags ? '{' + tags + '}' : ''}${txt}`);
+        ev.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Coliez,,0,0,0,,${small}${tags ? '{' + tags + '}' : ''}${txt}`);
       }
     }
     return head.concat(ev).join('\r\n') + '\r\n';

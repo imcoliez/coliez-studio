@@ -1049,5 +1049,5 @@
   localStorage.removeItem(GAME_KEY);   // eski surumun 'son oyun' kaydi: yanlis videoya yaziliyordu
   // Coliez Bot icin: kapaklarin yazisi, tarzi, ani
   const brief = () => (thumbs.length ? { video: { name: curVideo.name, media: curVideo.media, words: lastVr && lastVr.words, end: lastVr && lastVr.end }, covers: thumbs.map((d, k) => ({ text: d.text.filter(Boolean).join(' '), look: T((CS.LOOKS.find((x) => x[0] === d.look) || ['', ''])[1]), t: d.t, face: !!d.face, picked: !!d.exp, current: k === selected, img: d.pic || d.frame })) } : null);
-  window.ACTHUMB = { brief, waiting: (name) => thumbs.length > 0 && !thumbs.some((d) => d.saved) && (!name || A.baseVideoName(name) === A.baseVideoName(curVideo.name)), gameOf, setGame, hintGame, askedGame, setEpisode, logoFor: (game) => (game ? setLogo(game, 0) : Promise.resolve(null)) };
+  window.ACTHUMB = { brief, current: () => (thumbs[selected] ? { cv: thumbs[selected].cv, video: curVideo.name } : null), waiting: (name) => thumbs.length > 0 && !thumbs.some((d) => d.saved) && (!name || A.baseVideoName(name) === A.baseVideoName(curVideo.name)), gameOf, setGame, hintGame, askedGame, setEpisode, logoFor: (game) => (game ? setLogo(game, 0) : Promise.resolve(null)) };
 })();

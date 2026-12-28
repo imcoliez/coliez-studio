@@ -1,0 +1,17 @@
+/* Chat Coliez ile sesli arama ekrani (js/botcall.js) */
+#call{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;background:#0c1630;text-align:center;overflow-y:auto}
+#call_fig{height:136px}
+#call_fig .mk{overflow:visible;cursor:pointer}
+#call.talk .mk .mk-mouth{transform-box:fill-box;transform-origin:50% 0;animation:mkcigne .32s ease-in-out infinite}
+#call b{color:var(--fg);font-size:var(--t-xl,20px)}
+#call_time{color:var(--muted);font-variant-numeric:tabular-nums}
+#call_state{color:var(--fg-2);min-height:20px}
+#call_text{max-width:320px;min-height:20px;color:var(--fg);line-height:1.45}
+#call_ask{display:flex;gap:8px;justify-content:center}
+#call_ask button{width:auto;margin:0;padding:0 14px}
+.callbtns{display:flex;gap:28px;margin-top:22px}
+.callbtns button{display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0;padding:0;border:0;border-radius:50%;color:#fff;background:var(--surface-2)}
+.callbtns button:hover{background:var(--surface-3,#24407f)}
+.callbtns button.on{color:#0c1630;background:#dfe9ff}
+.callbtns #call_end,.callbtns #call_end:hover{background:#c23b47}
+@media (prefers-reduced-motion:reduce){#call.talk .mk .mk-mouth{animation:none}}

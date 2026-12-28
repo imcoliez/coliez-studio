@@ -328,6 +328,8 @@ def fetch_titles(ch, ytdlp, out, lang='tr'):
     except Exception as e:  # noqa: BLE001
         errors.append('yt-dlp: ' + (str(e) if isinstance(e, RuntimeError) else friendly(str(e))))
     titles = merge_titles(rss, yt)
+    if yt:   # RSS adresi calisan kanalda da 404 donebiliyor: basliklar oteki kaynaktan geldiyse uyari gosterilmez
+        errors = [e for e in errors if not e.startswith('rss:')]
     src = '+'.join(n for n, l in (('rss', rss), ('ytdlp', yt)) if l)
     if titles:
         with open(out + '.part', 'w', encoding='utf-8') as f:   # yarida kesilirse eski liste bozulmaz

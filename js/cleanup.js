@@ -67,6 +67,7 @@
 
   // Belgeler/Coliez Studio icindeki ara dosyalar: [alt klasor, ad kalibi, en az yas]. Altyazi .mov dosyalari timeline'da kullanilir, DOKUNULMAZ
   const DAY = 24 * HOUR, WORK_RULES = [
+    ['bot', /^resim_[0-9a-z]+\.jpg$/, 60 * DAY],                       // sohbete atilan gorseller
     ['bot', /^(soru|dur|ses)_[0-9a-z]+(\.json)?$/, HOUR],              // yarida kalan sohbet sorulari
     ['', /^sequence_\d+_\d+\.xml$/, 7 * DAY],                           // Premiere iceri aldiktan sonra kullanmaz
     ['', /^altyazi_vurgulu_[\w-]+\.ass$/, 7 * DAY],                      // .mov'un taslagi

@@ -28,6 +28,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     script: (n) => path.join(A.extDir(), 'scripts', n),
     ytdlp: () => first(ptr('ytdlp.txt'), path.join(RT, 'tools', 'yt-dlp.exe'), path.join(RT, 'tools', 'yt-dlp-yeni.exe')),
     llama: () => first(ptr('llama.txt'), path.join(RT, 'llm', 'bin', 'llama-server.exe')),
+    phone: () => first(path.join(RT, 'llm', 'telefon', 'gemma-4-E4B-it-Q4_0.gguf')),   // sesli arama: kucuk ve cok hizli yazi modeli
     llm: () => first(ptr('llm_model.txt'), path.join(RT, 'llm', 'models', 'gemma-4-12b-it-Q4_K_M.gguf'), path.join(RT, 'llm', 'models', 'gemma-4-12b-it-UD-IQ3_XXS.gguf'))
   };
   // Yerel yazi modeli (llama.cpp + gguf) gereken araclar: model yoksa uzun dokum okumadan once acik hata
@@ -65,12 +66,20 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     const name = path.basename(String(args[0] || '')), isPaint = HEAVY.includes(name) && args.includes('--work'), isLlm = LLM_SCRIPTS.indexOf(name) >= 0, isTalk = name === 'bot.py', at = stops;
     // Sohbet siradaki islerin bitmesini beklemez: model aciksa ayni modele sorar; kapak ciziliyorsa cizim birakilir, cevap yazilir, kalan kapaklar sonra surer
     if (isTalk && painting) { try { fs.writeFileSync(painting, ''); } catch (e) { /* cizim o anda bitti */ } }
-    const q = isTalk && host && host.isOpen() ? 'talk' : isLlm || isPaint ? 'llm' : name === 'dictate.py' ? 'mic' : 'net';
+    const isExam = name === 'exam.py';   // butun modelleri sirayla dener: bu sirada baska model acilmaz
+    const q = isTalk && host && host.isOpen() ? 'talk' : isLlm || isPaint || isExam ? 'llm' : name === 'dictate.py' ? 'mic' : 'net';
     const late = isTalk && q === 'llm';
     if (late) asked++;
     const p = queues[q].then(async () => {
       if (late) asked--;
       if (at !== stops) throw cancelled();
+      if (isExam) {
+        for (let t = null; t !== queues.talk;) { t = queues.talk; await t; }
+        if (at !== stops) throw cancelled();
+        painting = path.join(A.outDir(), 'bot', 'sinav');
+        if (host && host.isOpen()) await host.close();
+        return start(py, args, statId, barId, false, '', onEvent).finally(() => { try { fs.unlinkSync(painting); } catch (e) { /* yok */ } painting = ''; });
+      }
       if (isPaint) {
         // acik modelle yazilan sohbet cevabi bitmeden model kapatilmaz: cevap kesilir, ikinci bir model karta sigmazdi
         for (let t = null; t !== queues.talk;) { t = queues.talk; await t; }
@@ -89,7 +98,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   // Yazi modeli isler arasinda acik kalir (js/warm.js); acilamazsa betik kendisi acar
   const host = window.ACWARM && window.ACWARM.enoughRam(require('os').totalmem()) ? window.ACWARM.makeHost({
     StringDecoder, idleMs: window.ACWARM.IDLE_LLM_MS, kill: (p) => killTree(p), track: (p) => { if (window.ACPOWER) window.ACPOWER.track(p); },
-    spawn: () => spawn(P.mainPy(), ['-I', '-X', 'utf8', P.script('llm.py'), '--serve', P.llama(), P.llm()], { windowsHide: true, env: pyEnv() })
+    spawn: () => spawn(P.mainPy(), ['-I', '-X', 'utf8', P.script('llm.py'), '--serve', P.llama()].concat(calling ? [P.phone(), '--call'] : [P.llm()]), { windowsHide: true, env: Object.assign(pyEnv(), calling && calling.used ? { COLIEZ_LLM_USED: String(calling.used) } : {}) })
   }) : null;
   const hasModel = () => !!(P.mainPy() && P.llama() && P.llm());
   function warm() { if (!closing && !painting && host && hasModel() && !host.isOpen()) { host.ready(); host.touch(); } }
@@ -101,8 +110,20 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     if (held) host.begin(); else host.end();
   }
   let noted = false;
+  // Sesli aramada kart iki modele bolunur: yazi modeli birakilir, ses modeli yerlesince yeniden acilir (js/botcall.js)
+  // Telefon modeli: phone() buyuk modeli kapatir ve kart bosalinca biter; phone(dolu) kucuk modeli acar (dolu: oteki modellerle birlikte MiB)
+  let calling = null;
+  async function phone(used) {
+    if (!host || !P.phone() || held || proc) return false;      // panelde is suruyor: acik model konusur
+    if (used === undefined) { killTree(talk); await host.close(); return true; }
+    calling = { used };
+    host.ready(); host.touch();
+    return true;
+  }
+  function phoneOff() { if (calling) { calling = null; if (host && !proc) host.close(); } }
+  const room = () => { if (host && !held && !proc) { killTree(talk); host.close(); } };
   function tightNote(windowsHog) {
-    if (noted) return;
+    if (noted || (window.ACCALL && window.ACCALL.on())) return;
     noted = true; // panel acikken bir kez
     if (windowsHog) {   // dwm.exe sizintisi: program kapatmak yetmez
       const t = T('Windows ekran kartının belleğini şişirmiş, o yüzden yavaşım. Projeni kaydedip bilgisayarı yeniden başlatırsan eski hızıma dönerim.');
@@ -114,6 +135,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   }
   async function withModel(py, args, statId, barId, at, onEvent, isTalk) {
     if (!host || !hasModel()) return start(py, args, statId, barId, true, '', onEvent, false, isTalk);
+    if (calling && !isTalk) { calling = null; await host.close(); }     // panelin isi kucuk telefon modeliyle yapilmaz
     host.begin();
     try {
       if (statId) { $(statId).className = 'jobstat'; $(statId).textContent = T('Yazı modeli yükleniyor'); }
@@ -238,7 +260,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
 
   // Bagli kanal: kart bilgisi (coliez_channel_info) varsa kayitli adres
   const channelArg = () => (chInfo() ? C.normalizeChannel(localStorage.getItem('coliez_channel') || chInfo().kulp || '') : '');
-  window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, stop, warm, hold, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || !!net, channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
+  window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, stop, warm, hold, room, phone, phoneOff, pyEnv, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || !!net, channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
     hasChannel: () => !!channelArg(), channelName: () => { const c = chInfo(); return c ? (c.ad || c.kulp || '') : ''; } };
 
   // ---------- Kanalim: ara, sec, bagla (yalnizca herkese acik bilgi) ----------
@@ -289,6 +311,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   function bindMore(c, ch) {
     const old = CH.find(c);
     if (old && old.on) { addChannel(false); $('ch2_stat').textContent = T('Zaten bu kanaldasın.'); return; }
+    window.ACCHANBAR.free();   // is surerken gecilemez: yarim eklenmis kanal da kalmasin
     window.ACCHANBAR.go(old ? old.id : CH.add(c, ch, (dir) => Object.assign({}, keepPicture(c, dir), { t: 0 })));
   }
   function bind(c) {

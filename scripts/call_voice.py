@@ -1,0 +1,271 @@
+"""Sesli arama: Chat Coliez'in serbest cevaplarini okuyan kalici surec (js/botcall.js). Okuma yolu scripts/tts.py ile ayni, erkek ses.
+
+stdin'den satir satir {"id": "a1", "metin": "..."} okur; ses uretildikce akar: PROGRESS {"asama":"tel_parca","id","ses": base64 int16 48 kHz},
+bitince {"asama":"tel_ses","id"} (okunamazsa {"asama":"tel_yok","id"}). Bos metin modeli yukleyip isitir: {"asama":"tel_hazir"}.
+Ilk olay {"asama":"tel_yer","dar": bool}: dar ise kart ikisini ancak ses modeli once yerlesirse alir; panel yazi modelini kapatir, sonra yeniden acar.
+--beside (telefon modeli kuruluysa): panel karti onceden bosaltmistir. "dolu": oteki programlar + bu ses + (sigiyorsa) kulak (MiB, 0: olculemedi); yazi modeli kalan yere sigdirilir. "kulak": dinleyen model karta sigar mi.
+stdin kapaninca kapanir. --cpu ya da kucuk kartta islemcide okur.
+"""
+import argparse
+import base64
+import io
+import json
+import os
+import re
+import shutil
+import sys
+import time
+import urllib.request
+import wave
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import llm  # noqa: E402
+import tts  # noqa: E402
+import voice_small  # noqa: E402
+import vram  # noqa: E402
+from job_object import watch_panel  # noqa: E402
+
+VOICE, SEED = 'erkek', 1
+REF_SEC = 3.05               # ses orneginin basi (cumle arasinda kesilir): her cumlede bastan islenir, kisa olan daha cabuk
+TOGETHER = 11000             # MiB: bundan buyuk kart iki modeli rahat alir
+SHARED = 7500                # MiB: bundan buyuk kart ikisini, ses parcasinin kucuk kopyasi ve yazi modelinin sigan katmanlariyla alir
+VOICE_ROOM = 2600            # MiB: kucuk kopya + okurken aldigi yer + pay
+VOICE_TAKES = 1700           # MiB: payi olmadan
+EAR_TAKES = 850              # MiB: dinleyen modelin kucuk kopyasi (gpu_encoder.SMALL)
+TEXT_LEAST = 2520            # MiB: yazi modeline bundan az kalacaksa kulak islemcide calisir
+FREE_WAIT = 8                # sn: panelin kapattigi yazi modeli karti bosaltsin
+DISK_FREE = 3 << 30
+SMALL = 'voxcpm2-ses-q8.gguf'
+LETTERS_PER_SEC = 14
+LEAD_SEC = 0.12
+START_LEVEL = 0.006          # bundan sessiz bas ve son atilir
+HOP = tts.RATE // 100
+LOUD_WINDOW = 20             # 10 ms'lik dilim
+ID = re.compile(r'\w{1,40}', re.ASCII)
+# Model Ingilizce adlari harf harf okuyor: soylendigi gibi yazilir (yalnizca modele giden yazida)
+SOUNDS = [(re.compile(a, re.I), b) for a, b in (
+    (r'\bcoliez', 'Koliyez'), (r'\bstudio', 'Stüdyo'), (r'\bpremiere', 'Premiyır'), (r'\byoutube', 'Yutub'), (r'\bchat\b', 'Çet'),
+    (r'\bbynogame', 'Bay no geym'), (r'\bdiscord', 'Diskord'), (r'\bshorts', 'Şorts'), (r'\bctrl\s*\+\s*z', 'kontrol zet'), (r'\bctrl\s*\+\s*s', 'kontrol es'))]
+
+
+def say_as(text):
+    for pattern, sound in SOUNDS:
+        text = pattern.sub(sound, str(text))
+    return text
+
+
+class Smooth:
+    """Akan sesi tts.tidy gibi duzeltir: bastaki/sondaki sessizlik atilir, ses yuksekligi esitlenir, ani yukselme kisilir"""
+
+    def __init__(self):
+        self.rest, self.quiet, self.levels, self.gain, self.begun = np.zeros(0, np.float32), [], [], None, False
+
+    def feed(self, x):
+        x = np.concatenate([self.rest, x])
+        n = len(x) // HOP
+        self.rest = x[n * HOP:].copy()
+        out = []
+        for hop in x[:n * HOP].reshape(n, HOP):
+            level = float(np.sqrt((hop ** 2).mean()))
+            if level < START_LEVEL:
+                self.quiet.append(hop)
+                continue
+            if not self.begun:
+                self.begun, self.quiet = True, self.quiet[-int(tts.PAD_SEC * 100):]
+            out += [q * (self.gain or 1.0) for q in self.quiet]
+            self.quiet = []
+            out.append(self._even(hop, level))
+        return np.concatenate(out).astype(np.float32) if out else np.zeros(0, np.float32)
+
+    def end(self):
+        tail = self.quiet[:int(tts.PAD_SEC * 100)] if self.begun else []
+        return np.concatenate([q * (self.gain or 1.0) for q in tail]).astype(np.float32) if tail else np.zeros(0, np.float32)
+
+    def _even(self, hop, level):
+        self.levels.append(level)
+        lev = np.array(self.levels)
+        loud = lev[lev > lev.max() * 0.1]
+        want = tts.LEVEL / float(np.sqrt((loud ** 2).mean()))
+        now = 20 * np.log10(float(np.sqrt((lev[-LOUD_WINDOW:] ** 2).mean())))
+        over = max(0.0, now - 20 * np.log10(float(np.median(loud))) - tts.CALM_DB) * tts.CALM_RATIO if len(lev) > LOUD_WINDOW else 0.0
+        want = min(want * 10 ** (-over / 20), tts.PEAK / max(1e-4, float(np.abs(hop).max())))
+        old = want if self.gain is None else self.gain
+        new = want if want < old * 0.7 else old + (want - old) * 0.15     # tepe kesilmez, yukselis yavas
+        self.gain = new
+        return np.clip(hop * np.linspace(old, new, HOP, dtype=np.float32), -0.99, 0.99)
+
+
+class Reader(tts.Reader):
+    """Kartta yer yoksa islemcide acilir. ready: dar kartta yerin bosalmasi beklenmeden once panele haber verir"""
+    beside = fell = False
+
+    def __init__(self, exe, root, cpu=False, ready=None, beside=False):
+        self.forced, self.both, self.ready, self.beside, self.speed = cpu, False, ready, beside, 1.0
+        super().__init__(exe, root)
+
+    def _room(self):
+        dev = [] if self.forced else vram.devices(self.exe)
+        total = max((d[0] for d in dev), default=0)
+        self.both = total >= TOGETHER
+        one = len(dev) == 1 and vram.used_mib() is not None
+        tight = total >= SHARED and not self.both and one
+        if self.beside:
+            used = vram.used_mib() if one else None
+            self.free = dev[0][0] - used if one else max((d[1] for d in dev), default=0)
+            fits = total >= SHARED and self.free >= VOICE_ROOM
+            self.both = self.both and fits
+            left = self.free - (VOICE_TAKES if fits else 0) - EAR_TAKES
+            self.ready(tight, total - left if used is not None and left >= TEXT_LEAST else used + (VOICE_TAKES if fits else 0) if used is not None else 0, left >= TEXT_LEAST)
+            return fits
+        if self.ready:
+            self.ready(tight)
+        if not (self.both or tight):
+            return False
+        until = time.monotonic() + (FREE_WAIT if tight else 0)
+        while True:
+            self.free = dev[0][0] - (vram.used_mib() or 0) if one else max(d[1] for d in dev)
+            # dar kartta yazi modeli kapanip yer acilana kadar beklenir (o da VOICE_ROOM'dan cok yer ister)
+            if self.free >= (tts.ROOMY if self.both else VOICE_ROOM * 2):
+                return True
+            if time.monotonic() > until:
+                return tight and self.free >= VOICE_ROOM
+            time.sleep(0.3)
+
+    def _open(self, cpu):
+        self.close()
+        self.cpu, self.port, self.speed = cpu, llm.free_port(), 2.8 if cpu else 1.0
+        small = None if cpu or self.both else self._small()
+        cmd = [llm.cpu_server(self.exe) if cpu else self.exe, '-m', os.path.join(self.root, tts.MODEL), '-mm', small or os.path.join(self.root, tts.MMPROJ),
+               '--host', '127.0.0.1', '--port', str(self.port), '-c', '1024', '-b', '256', '-ub', '128', '-np', '1', '--no-webui', '--no-warmup',
+               '-ngl', '99' if self.both and not cpu else '0'] + (['--no-mmproj-offload'] if cpu else [])
+        self._launch(cmd, cpu)
+
+    def _small(self):
+        """Ses parcasinin 0,8 GB kucuk kopyasi; ilk aramada bir kez uretilir (~6 sn). Olmazsa asli kullanilir"""
+        path = os.path.join(self.root, SMALL)
+        if os.path.isfile(path):
+            return path
+        try:
+            if shutil.disk_usage(self.root).free < DISK_FREE:
+                return None
+            voice_small.shrink(os.path.join(self.root, tts.MMPROJ), path)
+            return path
+        except (OSError, ValueError, KeyError, IndexError) as e:
+            print('kucuk kopya olmadi:', e, file=sys.stderr, flush=True)
+            return None
+
+    def flow(self, text, voice):
+        """Ses parcalari (float32) uretildikce. Bozulursa model kartta bir kez, yine olmazsa islemcide yeniden acilir; hic ses gelmediyse cumle de bastan okunur"""
+        body = json.dumps({'input': text, 'speaker_ref_b64': voice, 'seed': SEED, 'response_format': 'pcm', 'stream': True}).encode('utf-8')
+        while True:
+            some, left = False, b''
+            try:
+                req = urllib.request.Request('http://127.0.0.1:%d/tts' % self.port, body, {'Content-Type': 'application/json'})
+                with llm.LOCAL.open(req, timeout=tts.ASK_CPU_SEC if self.cpu else tts.ASK_SEC) as r:
+                    if 'rate=%d' % tts.RATE not in (r.headers.get('Content-Type') or ''):
+                        raise ValueError('ses bicimi')
+                    while True:
+                        raw = r.read1(1 << 20)
+                        if not raw:
+                            return
+                        left += raw
+                        n = len(left) // 4 * 4
+                        some = some or n > 0
+                        yield np.nan_to_num(np.frombuffer(left[:n], np.float32))
+                        left = left[n:]
+            except (OSError, llm.http.client.HTTPException, ValueError) as e:
+                if not self.cpu:
+                    again, self.fell = self.fell, True
+                    self._open(again)
+                    if not some:
+                        continue
+                raise RuntimeError('Ses modeli cevap vermedi: %s' % e) from e
+
+
+def hold_for(text, speed):
+    """Takilmadan calmak icin calmadan once birikmesi gereken ses (sn). speed: 1 sn'lik sesi uretme suresi"""
+    return LEAD_SEC + max(0.0, len(text) / LETTERS_PER_SEC * (1 - 1 / max(speed, 0.1)))
+
+
+def speak(mouth, key, text, voice):
+    smooth, wait, held, made, sent, first = Smooth(), hold_for(text, mouth.speed), [], 0, False, None
+
+    def send(x):
+        nonlocal sent
+        if len(x):
+            sent = True
+            tts.progress(asama='tel_parca', id=key, ses=base64.b64encode((x * 32767).astype('<i2').tobytes()).decode('ascii'))
+    for part in mouth.flow(text, voice):
+        first = first or time.monotonic()
+        made += len(part)
+        held.append(smooth.feed(part))
+        if sent or sum(map(len, held)) >= wait * tts.RATE:
+            send(np.concatenate(held))
+            held = []
+    send(np.concatenate(held + [smooth.end()]))
+    if not sent:
+        raise RuntimeError('ses bos')
+    if made > tts.RATE:
+        mouth.speed = 0.5 * mouth.speed + 0.5 * (time.monotonic() - first) / (made / tts.RATE)
+
+
+def serve(lines, voice, make):
+    mouth = None
+    try:
+        for line in lines:
+            try:
+                job = json.loads(line)
+                key, text = str(job['id']), tts.stretch(tts.spoken(say_as(job['metin'])))
+            except (ValueError, KeyError, TypeError):
+                continue
+            if not ID.fullmatch(key):
+                continue
+            try:
+                if mouth is None:
+                    mouth = make()
+                if job['metin'] == '':
+                    for _ in mouth.flow('Selam.', voice):     # ilk okuma 3-4 sn gec baslar: arama acilirken yapilir
+                        pass
+                    tts.progress(asama='tel_hazir')
+                    continue
+                if not text:
+                    raise RuntimeError('metin bos')
+                speak(mouth, key, text, voice)
+                tts.progress(asama='tel_ses', id=key)
+            except (RuntimeError, OSError) as e:
+                print('okunamadi:', e, file=sys.stderr, flush=True)
+                tts.progress(asama='tel_yok', id=key)
+    finally:
+        if mouth is not None:
+            mouth.close()
+
+
+def sample(path):
+    """Ses orneginin ilk REF_SEC saniyesi, base64 wav"""
+    with wave.open(path, 'rb') as w:
+        kind, raw = w.getparams(), w.readframes(int(REF_SEC * w.getframerate()))
+    f = io.BytesIO()
+    with wave.open(f, 'wb') as o:
+        o.setparams(kind)
+        o.writeframes(raw)
+    return base64.b64encode(f.getvalue()).decode('ascii')
+
+
+def main(argv=None):
+    a = argparse.ArgumentParser()
+    for k in ('root', 'llama'):
+        a.add_argument('--' + k, required=True)
+    a.add_argument('--cpu', action='store_true')
+    a.add_argument('--beside', action='store_true')
+    o = a.parse_args(argv)
+    watch_panel()
+    voice = sample(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sounds', 'ses_%s.wav' % VOICE))
+    sys.stdin.reconfigure(encoding='utf-8')
+    serve(sys.stdin, voice, lambda: Reader(o.llama, o.root, o.cpu, lambda tight, used=0, ear=False: tts.progress(asama='tel_yer', dar=tight, dolu=used, kulak=ear), o.beside))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

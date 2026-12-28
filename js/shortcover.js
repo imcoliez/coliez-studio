@@ -288,6 +288,7 @@
     const k = covers.length;
     covers.push(d);
     cv.onmousedown = (ev) => startDrag(ev, k);
+    cv.onclick = () => { if (selected !== k) select(k); };   // sag tik menusu da secebilsin
     $('vr_covers').appendChild(cv);
     $('vr_cedit').style.display = 'block';
     if (k === 0) select(0);

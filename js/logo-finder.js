@@ -92,6 +92,8 @@
   const fold = (s) => trLow(s).replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
     .normalize('NFKD').replace(/[̀-ͯ]/g, '');
   // Karsilastirma icin: kucuk harf, noktalama yok, "&" -> and, roma rakamlari -> sayi
+  const normed = new Map();
+  const normKey = (k) => { let v = normed.get(k); if (v === undefined) normed.set(k, v = norm(k)); return v; };   // katalog adlari bir kez sadelestirilir
   function norm(s) {
     return fold(s).replace(/&/g, ' and ').replace(/['’`.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
       .split(' ').map((w) => DE_ROMAN[w] || w).join(' ');
@@ -547,7 +549,7 @@
     'minecraft dungeons': 'Minecraft Dungeons', 'minecraft legends': 'Minecraft Legends'
   });
   {
-    const has = (n) => { const s = ' ' + norm(n) + ' '; return Object.keys(KNOWN).some((k) => norm(k) !== norm(n) && s.includes(' ' + norm(k) + ' ')); };
+    const keys = Object.keys(KNOWN).map(normKey), has = (n) => { const a = norm(n), s = ' ' + a + ' '; return keys.some((k) => k !== a && s.includes(' ' + k + ' ')); };
     const more = CATALOG.map((n) => [n, n]).concat(Object.entries(TYPED)).filter(([k]) => !KNOWN[k] && has(k));
     for (const [k, name] of more) KNOWN[k] = name;
   }
@@ -564,14 +566,14 @@
       const n = ' ' + norm(text.replace(SUFFIX, ' ')) + ' ';
       let hit = '';
       for (const k of Object.keys(KNOWN)) {
-        const nk = norm(k);
+        const nk = normKey(k);
         if (nk.length >= 2 && n.includes(' ' + nk + ' ') && nk.length > hit.length) hit = nk;
       }
       return hit;
     };
     const best = longest(s.replace(EPISODE, ' ')) || longest(s);
     if (best) {
-      const key = Object.keys(KNOWN).find((k) => norm(k) === best);
+      const key = Object.keys(KNOWN).find((k) => normKey(k) === best);
       return KNOWN[key];
     }
     if (knownOnly) return '';

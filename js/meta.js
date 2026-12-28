@@ -25,6 +25,11 @@
   const tplText = () => $('m_tpl').value.trim() || DEFAULT_TPL;
   try { $('m_tpl').value = localStorage.getItem(TPL_KEY) || DEFAULT_TPL; } catch (e) { $('m_tpl').value = DEFAULT_TPL; }
   $('m_tpl').onchange = () => { try { localStorage.setItem(TPL_KEY, $('m_tpl').value); } catch (e) { /* yok say */ } };
+  // Yapimcinin baglantisi degisirse sablondaki eskisi de yenilenir (baska kanallarin yazisinda bu adresler gecmez)
+  if (window.ACLINKS && window.ACLINKS.onChange) window.ACLINKS.onChange(() => {
+    const was = $('m_tpl').value, now = window.ACLINKS.renewText(was);
+    if (now !== was) { $('m_tpl').value = now; $('m_tpl').onchange(); }
+  });
   $('m_tplreset').onclick = () => { $('m_tpl').value = DEFAULT_TPL; $('m_tpl').onchange(); };
 
   // Bu bilgisayarin ekran karti, ana karti, islemcisi ve RAM'i (yalnizca yerelde okunur, hicbir yere gonderilmez)
@@ -132,6 +137,9 @@
     if (!name) throw new Error(T('Sequence adı okunamadı. Videonun sequence\'ini açıp tekrar dene.'));
     const dir = A.videoDir(name, 'Açıklama', (f.clips || []).map((c) => c.media).find(Boolean));
     const episode = ownEpisode(A.baseVideoName(name));
+    // baska videonun metinleri, yenisi yazilamazsa (iptal, hata) onunkiymis gibi ekranda kalmasin
+    const shown = $('m_open').dataset.dir;
+    if (shown && shown !== dir) { $('m_desc').value = ''; $('m_tags').value = ''; delete $('m_open').dataset.dir; }
     const tw = await A.timelineWords(f.clips, [], true, T('Açıklama için konuşma okunuyor'));
     if (!tw.words.length) throw new Error(T('Videoda konuşma bulunamadı.'));
     checkCancel();

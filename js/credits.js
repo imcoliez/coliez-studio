@@ -1,13 +1,6 @@
 // Yapimci karti: baglanti dugmeleri sistem tarayicisinda acilir (CEP panelinin icinde degil).
-// Yalnizca asagidaki adresler acilir; dugmedeki data-url bunlardan biri olmali.
+// Adresler js/links.js'ten gelir; dugmede yalnizca anahtari yazar (data-link="youtube").
 (function () {
-  const ALLOWED = [
-    'https://donate.bynogame.com/imcoliez',
-    'https://www.youtube.com/@imcoliez',
-    'https://discord.gg/eXbFM9CPW8',
-    'https://instagram.com/imcoliez'
-  ];
-
   // Kanal sekmesi: adres disaridan alinmaz, yalnizca bicimi dogrulanmis kimlikten kurulur
   const VIDEO_ID = /^[\w-]{11}$/, CHANNEL_ID = /^UC[\w-]{22}$/;
   function youtubeUrl(kind, id) {
@@ -26,11 +19,8 @@
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { youtubeUrl, sourceUrl };
   if (typeof document === 'undefined') return;   // test
-  window.ACLINK = { youtube: (kind, id) => { const u = youtubeUrl(kind, id); if (u) launch(u); }, source: (s) => { const u = sourceUrl(s); if (u) launch(u); } };
+  window.ACLINK = { open: (key) => { const u = window.ACLINKS && window.ACLINKS.get(key); if (u) launch(u); }, youtube: (kind, id) => { const u = youtubeUrl(kind, id); if (u) launch(u); }, source: (s) => { const u = sourceUrl(s); if (u) launch(u); } };
 
-  function openExternal(url) {
-    if (ALLOWED.indexOf(url) >= 0) launch(url);
-  }
   function launch(url) {
     try {
       if (window.cep && window.cep.util && window.cep.util.openURLInDefaultBrowser) {
@@ -46,9 +36,13 @@
   }
 
   document.addEventListener('click', function (ev) {
-    const btn = ev.target && ev.target.closest ? ev.target.closest('.clink[data-url]') : null;
+    const btn = ev.target && ev.target.closest ? ev.target.closest('.clink[data-link]') : null;
     if (!btn) return;
     ev.preventDefault();
-    openExternal(btn.getAttribute('data-url'));
+    const url = window.ACLINKS && window.ACLINKS.get(btn.getAttribute('data-link'));
+    if (url) launch(url);
+  });
+  if (window.ACLINKS) window.ACLINKS.onChange(() => {
+    document.querySelectorAll('.clink[data-link]').forEach((b) => { b.title = window.ACLINKS.get(b.getAttribute('data-link')).replace(/^https:\/\/(www\.)?/i, ''); });
   });
 })();

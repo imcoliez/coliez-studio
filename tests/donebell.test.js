@@ -23,7 +23,7 @@ test('panel zili mesgul bayragina, durum satirina ve kapak cizimine bagli', () =
   const html = read('index.html'), main = read('js/main.js');
   assert.ok(html.indexOf('js/donebell.js') > 0 && html.indexOf('js/donebell.js') < html.indexOf('js/main.js'));
   assert.ok(/bell\.tick\(busy/.test(main) && /bell\.result\(ok\)/.test(main) && /bell\.begin\(/.test(main));
-  assert.ok(/A\.playDone\(!!n\)/.test(read('js/paint.js')));
+  assert.ok(/A\.playDone\(ok\)/.test(read('js/paint.js')));
 });
 
 test('Premiere icinde module de window da var: hicbir panel dosyasi yalnizca birine yazmaz', () => {

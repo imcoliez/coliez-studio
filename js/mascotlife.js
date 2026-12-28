@@ -58,6 +58,7 @@
     sekme_pub: ['Açıklamayı ben yazarım, sen keyfine bak.', 'Bölüm eklersen izleyen aradığını bulur.'],
     sekme_chan: ['Sayılar güzel ama asıl önemlisi sensin.', 'En çok izlenen videona bak, bir ipucu var orada.'],
     sekme_tools: ['Burada işini kolaylaştıracak çok şey var.', 'Aletlerim tertemiz, hepsi hazır.'],
+    sekme_more: ['Tek tek yapmak istersen hepsi burada.', 'Canın sıkılırsa Oyunlar da burada, bekliyorum!'],
     sekme_set: ['Ayarları kurcalıyorsun, bana dokunma ama!', 'Sesimi kısacaksan söyle, alınmam.'],
     sabah: ['Günaydın! Bugün güzel bir video çıkaralım.', 'Kahvaltı ettin mi?', 'Erken kalkan çok izlenir!'],
     aksam: ['Akşam oldu, çayı koydun mu?', 'Bugün epey yorulduk ama güzeldi.', 'Akşam kurgusu en keyiflisi.'],

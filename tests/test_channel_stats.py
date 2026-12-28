@@ -81,6 +81,21 @@ class ChannelStatsTest(unittest.TestCase):
         self.assertEqual((got['id'], got['abone'], got['gecmis']), (CID, 9, past))
         self.assertNotIn('timed out', ' '.join(errors))
 
+    def test_broken_rss_is_not_reported_as_missing_channel_and_shorts_stay(self):
+        gone = mock.Mock(side_effect=OSError('HTTP Error 404: Not Found'))
+
+        def lists(exe, args, timeout=0):
+            short = args[-1].endswith('/shorts')
+            return {'channel_id': CID, 'entries': [{'id': 's1' if short else 'v1', 'title': 'Kisa' if short else 'Uzun', 'view_count': 5}]}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(cs.ci, 'save_image', return_value=''), \
+                mock.patch.object(cs, 'about', return_value=cs.parse_about(PAGE)), mock.patch.object(cs, 'feed', gone), \
+                mock.patch.object(cs.ci, 'ytdlp_json', side_effect=lists):
+            errors = cs.collect('@abc', 'y', d, 'tr')
+            with open(os.path.join(d, 'istatistik.json'), encoding='utf-8') as fh:
+                got = json.load(fh)
+        self.assertEqual(errors, [])
+        self.assertEqual([x['id'] for x in got['shorts']], ['s1'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -38,6 +38,7 @@
   let cur = { media: '', name: '' }, last = 0, reading = false;
   const GAP_MS = 3000;
   function paint(game) {
+    if (window.ACHOME) window.ACHOME.video(cur.name);
     const box = $('all_game');
     if (document.activeElement !== box) box.value = game;
     $('all_gamenote').textContent = !cur.name ? T('Videonun sequence\'i açılınca bulunur') : game ? T(TH.askedGame(cur.media, cur.name) ? 'Senin yazdığın ad' : 'Videodan bulundu, yanlışsa değiştir') : TH.askedGame(cur.media, cur.name) ? T('Oyun adı hiçbir yere yazılmayacak.') : T('Oyunu bulamadım. Yaz ya da boş bırak, başlarken bir kez sorarım.');

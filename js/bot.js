@@ -9,6 +9,9 @@
   const load = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   // chats: [{id, title, grup, at, msgs: [{role, content, acts, src, links}]}], en yeni basta. Bos sohbet kaydedilmez
+  const Y = window.ACSTYLE, P0 = window.ACBOTPIC;
+  let style = (() => { try { return JSON.parse(localStorage.getItem(Y.KEY)); } catch (e) { return null; } })();
+  const keepStyle = (x) => { style = x; try { localStorage.setItem(Y.KEY, JSON.stringify(x)); } catch (e) { /* depo dolu */ } };
   let chats = load(CHATS).filter((c) => c && c.id && Array.isArray(c.msgs)), me = load(ME), chat = null;
   let running = null, read = null, warming = null, listening = null, seed = Math.floor(Date.now() / 1000);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -22,6 +25,7 @@
     if (!c.title && m.role === 'user') c.title = B.title(m.content);
     if (c === chat) store(); else save(CHATS, chats);
     drawChats();
+    if (m.role === 'assistant' && window.ACCALL) window.ACCALL.heard(m);   // sesli aramada cevap soylenir
   }
 
   // ---------- modele verilen bilgiler ----------
@@ -41,7 +45,7 @@
     const errs = ($('log').innerText || '').split('\n').filter((x) => /⚠/.test(x));
     const tab = document.querySelector('.tab.on');
     return {
-      tab: tab && tab.textContent, busy: A.isBusy(), me, today: new Date().toLocaleDateString('tr-TR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+      tab: tab && tab.textContent, busy: A.isBusy(), me: me.concat(Y.lines(style)), today: new Date().toLocaleDateString('tr-TR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
       channel: c && { name: c.ad, handle: c.kulp, subs: c.abone }, stats: attempt(() => window.ACSTATS.brief(), null),
       video: src && { name: src.name, end: src.end, game: attempt(() => window.ACTHUMB.gameOf(src.media || '', src.name, src.words), ''), pieces: src.pieces, pace: last > 30 ? Math.round(words.length / (last / 60)) : null }, words,
       moments: vr && vr.items ? vr.items.map((m) => ({ s: m.s, e: m.e, score: m.vs && m.vs.score != null ? m.vs.score : m.score, title: m.event || m.title || m.yazi || '', why: m.why || '', on: m.on })) : [],
@@ -75,7 +79,7 @@
     if (x === $('bot')) list.scrollTop += e.deltaY;
   }, { passive: false });
   const state = (t) => { $('bot_state').textContent = T(t || 'Sormaya hazır'); };
-  const TAB_NAMES = { cut: 'Kes', subs: 'Altyazı', shorts: 'Shorts · Kapak', pub: 'Yayın', chan: 'Kanal', tools: 'Araçlar', set: 'Ayarlar', home: 'Ana' };
+  const TAB_NAMES = { cut: 'Kes', subs: 'Altyazı', shorts: 'Shorts · Kapak', pub: 'Yayın', chan: 'Kanal', tools: 'Araçlar', set: 'Ayarlar', home: 'Ana', more: 'Diğer' };
   // Oneri satirlari ("- ..."): tiklaninca kopyalanir
   function pickLines(box, m) {
     const p = box.querySelector('p'); p.textContent = '';
@@ -96,6 +100,7 @@
       r.appendChild(t); p.appendChild(r);
     });
   }
+  const SITE_NAMES = { bynogame: 'ByNoGame', youtube: 'YouTube', discord: 'Discord', instagram: 'Instagram' };
   function extras(box, m) {
     if (m.idea === 'baslik') pickLines(box, m);
     if (m.links) {   // yalnizca kisi kaynak isteyince
@@ -103,7 +108,12 @@
       m.links.forEach((x) => s.appendChild(btn('botlink', x.ad, () => window.ACLINK.source(x.url), x.url)));
       box.appendChild(s);
     }
-    const go = m.acts || m.links ? [] : B.tabsIn(m.content);
+    if (m.site && window.ACLINKS) {   // yapimci baglantilari: adres tiklandigi anda okunur, sistem tarayicisinda acilir
+      const r = el('div', 'mini');
+      m.site.filter((k) => window.ACLINKS.get(k)).forEach((k) => r.appendChild(btn('sec', SITE_NAMES[k], () => window.ACLINK.open(k), window.ACLINKS.get(k))));
+      box.appendChild(r);
+    }
+    const go = m.acts || m.links || m.site ? [] : B.tabsIn(m.content);
     if (go.length) {
       const r = el('div', 'mini');
       go.forEach((k) => r.appendChild(btn('sec', `${T(TAB_NAMES[k])} ${T('sekmesini aç')}`, () => { document.querySelector(`.tab[data-tab="${k}"]`).click(); show(false); })));
@@ -143,11 +153,14 @@
     const i = el('img', 'botface'); i.alt = ''; i.title = c.ad || ''; i.onerror = () => i.remove(); i.src = A.fileUrlOf(c.resim) + '?' + (c.t || '');
     return i;
   }
+  window.ACCHANPIC = face;
   function bubble(m) {
     const mine = m.role === 'user', row = el('div', 'botmsg ' + (mine ? 'me' : 'it')), box = el('div'), p = el('p', '', mine ? m.content : '');
     if (!mine) paintText(p, m.content);
     row.dataset.text = B.plain(m.content);
     if (mine) { row.appendChild(box); const f = face(); if (f) row.appendChild(f); } else row.append(mascot(26), box);
+    const shot = m.pic && P0.image(m.pic);
+    if (shot) box.appendChild(shot);
     box.appendChild(p);
     if (m.acts) drawActs(box, m);
     if (!mine) extras(box, m);
@@ -260,14 +273,15 @@
   function drawMe() {
     const box = $('bot_me');
     box.textContent = '';
-    if (!me.length) box.appendChild(el('div', 'hint', T('Henüz bir şey yok. Kendinden bahsettikçe burada birikir; istediğini silebilirsin.')));
+    if (Y.lines(style).length) { const c = Y.call(style), r = el('div', 'botme'); r.append(el('span', '', c ? `${T('Konuşma tarzın')}: "${c.word}"` : T('Konuşma tarzın')), btn('iconbtn', '×', () => { keepStyle(null); drawMe(); }, T('Sil'))); box.appendChild(r); }
+    if (!me.length && !box.firstChild) box.appendChild(el('div', 'hint', T('Henüz bir şey yok. Kendinden bahsettikçe burada birikir; istediğini silebilirsin.')));
     me.forEach((x, i) => { const r = el('div', 'botme'); r.append(el('span', '', x), btn('iconbtn', '×', () => { me = me.filter((_, k) => k !== i); save(ME, me); drawMe(); }, T('Sil'))); box.appendChild(r); });
   }
   function show(on) {
     $('bot').style.display = on ? 'flex' : 'none'; document.documentElement.classList.toggle('sohbet', on);   // arkadaki sayfa kaymaz
     $('bot_open').classList.toggle('on', on);
     st.chatting(on);   // sohbet acikken model iki mesaj arasinda kapanmaz
-    if (!on) { if (listening) listening.stop(); return; }
+    if (!on) { if (window.ACCALL) window.ACCALL.hang(); if (listening) listening.stop(); return; }
     peek(null);
     if (!chat) newChat(); else if (running || list.querySelector('.botact.now')) atEnd(true); else draw();   // suren cevap / is karti yerinde kalir
     drawMe();
@@ -309,32 +323,46 @@
   const write = (file, o) => { fs.mkdirSync(dirOf(), { recursive: true }); fs.writeFileSync(file, JSON.stringify(o), 'utf8'); };
   // Sohbet acilir acilmaz model yuklenir ve rehberi okur: ilk soru beklemesin
   function prepare() {
-    if (warming || !st.hasModel()) return;
+    if (warming || !st.hasModel() || (window.ACCALL && window.ACCALL.loading())) return;   // aramada once ses modeli yerlesir
     const inp = path.join(dirOf(), 'hazir.json');
     try { write(inp, Object.assign(B.parts(info()), { warm: true })); } catch (e) { return; }
     warming = talkTo(inp).catch(() => {}).then(() => { warming = null; });
   }
-  async function ask(text) {
+  async function ask(text, pic) {   // pic: atilan gorselin dosya adi
     if (!chat) show(true);   // pencere hic acilmadan soruldu
-    const q = String(text || '').trim().slice(0, 3000), c = chat;
+    const q = String(text || '').trim().slice(0, 3000) || (pic ? T('Buna bir bak, ne dersin?') : ''), c = chat;
     const before = c.msgs.filter((m) => m.role === 'assistant').pop();
-    const idea = B.asksIdea(q) || B.refines(q, before && before.idea), now = idea ? null : X.parse(q);
+    if (window.ACCALL && !window.ACCALL.on() && window.ACCALL.wants(q)) return window.ACCALL.open();   // "seni arayayım": arama ekrani
+    const table = !pic && window.ACOYUN && window.ACOLAF.wants(q);   // "pişti oynayalım": model beklenmez, iş sürerken de açılır
+    if (table) {
+      if (!running) {
+        if (!c.msgs.length) list.textContent = '';
+        for (const m of [{ role: 'user', content: q }, { role: 'assistant', content: window.ACOLAF.t('opened', window.ACI18N ? window.ACI18N.lang : 'tr') }]) { add(c, m); bubble(m); }
+        atEnd(true);
+      }
+      return window.ACOYUN.open(table);
+    }
+    const idea = pic ? null : B.asksIdea(q) || B.refines(q, before && before.idea);
+    const who = idea || pic ? null : window.ACQUICK.about(q, window.ACI18N ? window.ACI18N.lang : 'tr', !!(before && before.site)), now = idea || who || pic ? null : X.parse(q);
     if (!q || (running && !X.instant(now))) return;   // "dur" cevap beklerken de calisir
     if (!c.msgs.length) list.textContent = '';
-    add(c, { role: 'user', content: q });
-    bubble({ role: 'user', content: q }); atEnd(true);
+    const mine = pic ? { role: 'user', content: q, pic } : { role: 'user', content: q };
+    add(c, mine);
+    keepStyle(Y.learn(style, q));
+    bubble(mine); atEnd(true);
     if (now) return act(c, now, q);
-    if (B.asksSource(q)) {
+    if (who) { const m = { role: 'assistant', content: who.text, site: who.keys }; add(c, m); bubble(m); atEnd(true); return; }   // kimlik ve yapimci baglantilari
+    if (!pic && B.asksSource(q)) {
       const links = B.sourcesOf(c.msgs), m = { role: 'assistant', content: T(links.length ? 'Şuralara baktım:' : 'Bunun için internete bakmadım, bildiklerimden cevapladım.') };
       if (links.length) m.links = links;
       add(c, m); bubble(m); atEnd(true);
       return;
     }   // acik komut: model beklenmez
-    const hi = idea ? '' : window.ACQUICK.reply(q, window.ACI18N ? window.ACI18N.lang : 'tr');
+    const hi = idea || pic ? '' : Y.dress(window.ACQUICK.reply(q, window.ACI18N ? window.ACI18N.lang : 'tr'), style);
     if (hi) { const m = { role: 'assistant', content: hi }; add(c, m); bubble(m); atEnd(true); return; }   // selam, tesekkur: hemen
     let left = false;   // Premiere'e bakilirken de "cevap yaziliyor" sayilir: ikinci mesaj ikinci cevabi baslatmaz, sohbet degisirse vazgecilir
     if (!idea) setRunning({ stop: () => { left = true; const m = { role: 'assistant', content: T('Durduruldu.') }; add(c, m); if (c === chat) { bubble(m); atEnd(true); } setRunning(null); } });
-    const live = idea ? null : await window.ACPRE.state().catch(() => null), said = !left && live && window.ACPRE.answer(q, live);
+    const live = idea || pic ? null : await window.ACPRE.state().catch(() => null), said = !left && live && window.ACPRE.answer(q, live);
     if (left) return;
     if (!idea) setRunning(null);
     if (said) { const m = { role: 'assistant', content: said }; add(c, m); bubble(m); atEnd(true); return; }   // proje sorusu: Premiere'den okunan bilgi yeter
@@ -343,7 +371,7 @@
     let part = '', done = false, fact = '', jobs = null;
     const pen = window.ACTYPE.make((t) => { paintText(p, t); atEnd(); });
     const say = (t) => { pen.stop(); p.textContent = t; row.classList.add('wait'); atEnd(); };
-    say(T('Düşünüyorum')); state('Düşünüyor');
+    say(''); state('Yazıyor');
     setRunning({ stop: () => { try { fs.writeFileSync(stop, ''); } catch (e) { /* cevap kendi biter */ } if (!done) finish({ cut: true }); } });
     const finish = (end) => {   // cevap bitince hemen gosterilir; kisi notu arkadan gelir
       done = true;
@@ -356,24 +384,23 @@
       if (hidden()) peek(m.content, c);
     };
     try {
-      if (idea && !A.isBusy()) { say(T('Önce videonu okuyorum')); state('Okuyor'); await readVideo(); }   // her seferinde: arada baska sequence acilmis olabilir (okunan video onbellekten hemen gelir)
-      let more = {};
+      if (idea && !A.isBusy()) { say(T('Videona bir bakayım')); state('Videona bakıyor'); await readVideo(); }   // her seferinde: arada baska sequence acilmis olabilir (okunan video onbellekten hemen gelir)
+      let more = window.ACCALL && window.ACCALL.on() ? { phone: true } : {};
       if (idea && !done) {
-        say(T('Kanalının başlıklarına bakıyorum'));
+        say(T('Başlıklarına da bakayım'));
         const v = info(), named = (v.video && v.video.game) || attempt(() => window.ACTHUMB.gameOf('', v.video.name, v.words), '') || '', titles = await Promise.race([window.ACMETA.titles().catch(() => ''), new Promise((r) => setTimeout(r, TITLES_MS, ''))]);
         more = { idea, titles, spoken: !!(v.words || []).length, speech: (v.words || []).map((w) => w.text || w.w || '').join(' ').slice(0, 120000), game: named, aliases: (window.ACLOGO && named && window.ACLOGO.shortNames(named)) || [], source: A.baseVideoName((v.video && v.video.name) || ''), episode: (v.video && v.video.name && window.ACMETA.ownEpisode(v.video.name)) || 0 };
       }
       if (done) return;
       const related = X.related(q, X.collect()), items = idea ? [] : related;
       const now0 = info(), look = live ? window.ACPRE.text(live) : '', known = related.slice(0, 10).filter((x) => x.kind !== 'button').map((x) => { const e = $(x.id); return `${x.where ? x.where + ' > ' : ''}${x.name}: ${e.type === 'checkbox' ? (e.checked ? 'açık' : 'kapalı') : x.options ? (e.options[e.selectedIndex] || {}).textContent || '' : e.value}`; }).join('\n');
-      write(inp, Object.assign(B.parts(now0), { premiere: look, panel: known, playing: (now0.video && now0.video.game) || '', messages: B.recent(c.msgs), me, stop, net: navigator.onLine !== false, want: !idea && X.wants(q, items), core: X.CORE.map((x) => `${x.id}: ${x.d}${x.arg ? ` (değer: ${x.arg})` : ''}`), items: items.map(X.line), ids: X.CORE.concat(items).map((x) => x.id) }, more));
+      write(inp, Object.assign(B.parts(now0), { premiere: look, panel: known, playing: (now0.video && now0.video.game) || '', messages: B.recent(c.msgs, P0.file), me, stop, net: navigator.onLine !== false, want: !idea && !pic && X.wants(q, items), core: X.CORE.map((x) => `${x.id}: ${x.d}${x.arg ? ` (değer: ${x.arg})` : ''}`), items: items.map(X.line), ids: X.CORE.concat(items).map((x) => x.id) }, more));
       const end = await talkTo(inp, (ev) => {
         if (ev.asama === 'bot_not') fact = String(ev.metin || '').trim();
         if (done) return;
-        if (ev.asama === 'bot_ariyor') { say(`${T('İnternette araştırıyorum')}: ${ev.metin}`); state('Araştırıyor'); }
-        else if (ev.asama === 'bot_komut') { jobs = ev.isler || []; done = true; row.remove(); setRunning(null); }
+        if (ev.asama === 'bot_komut') { jobs = ev.isler || []; done = true; row.remove(); setRunning(null); }
         else if (ev.asama === 'tamam') finish(ev);
-        else if (ev.asama === 'bot') { part = B.clean(ev.metin); if (!part) return; if (row.classList.contains('wait')) { row.classList.remove('wait'); p.textContent = ''; } pen.to(part); state('Yazıyor'); }
+        else if (ev.asama === 'bot') { part = B.clean(ev.metin); if (!part) return; if (window.ACCALL) window.ACCALL.partial(part); if (row.classList.contains('wait')) { row.classList.remove('wait'); p.textContent = ''; } pen.to(part); state('Yazıyor'); }
       });
       if (jobs) return act(c, jobs, q);
       if (!done) finish(end);
@@ -392,8 +419,9 @@
     if (!list0.length) { const m = { role: 'assistant', content: T('Bunu panelde bulamadım. Biraz daha açık yazar mısın?') }; add(c, m); if (c === chat) { bubble(m); atEnd(true); } return; }
     const m = { role: 'assistant', content: T(risky.length ? 'Bunun geri dönüşü yok, yapayım mı?' : 'Hemen yapıyorum.'), acts: list0.map((j) => ({ name: j.name, st: '', text: '', long: !!X.coreOf(j.id) })) };
     const { box, p } = bubble(m); atEnd(true);
+    if (window.ACCALL && !risky.length) window.ACCALL.working(m.content);
     if (risky.length) {
-      const yes = await new Promise((res) => { const r = el('div', 'mini'); r.append(btn('', T('Evet, yap'), () => { r.remove(); res(true); }), btn('sec', T('Vazgeç'), () => { r.remove(); res(false); })); box.appendChild(r); atEnd(true); });
+      const yes = await new Promise((res) => { const r = el('div', 'mini'), ok = () => { r.remove(); res(true); }, no = () => { r.remove(); res(false); }; r.append(btn('', T('Evet, yap'), ok), btn('sec', T('Vazgeç'), no)); box.appendChild(r); atEnd(true); if (window.ACCALL) window.ACCALL.confirm(ok, no); });
       if (!yes) { m.acts.forEach((x) => { x.st = 'bad'; x.text = T('Vazgeçildi'); }); m.content = p.textContent = T('Tamam, dokunmadım.'); drawActs(box, m); add(c, m); return; }
       p.textContent = T('Hemen yapıyorum.');
     }
@@ -417,11 +445,14 @@
   }
 
   // ---------- sesle yazma ----------
-  async function listen() {
+  // phone: sesli arama (js/botcall.js); soylenen sorulmaz, {said, spoke, silent, error} dondurulur, opened mikrofon acilinca cagrilir
+  // ear: aramanin acik kalan dinleyicisi, (dur dosyasi, olay) => son olay
+  async function listen(phone, opened, ear) {
+    const quiet = phone === true;
     if (listening) return listening.stop();
     if (running) return;
     const stop = path.join(dirOf(), `ses_${Date.now().toString(36)}`), wrap = $('bot'), bar = $('bot_wave');
-    let end = null;
+    let end = null, spoke = false, error = '';
     fs.mkdirSync(dirOf(), { recursive: true });
     listening = { stop: () => { try { fs.writeFileSync(stop, ''); } catch (e) { /* kendi biter */ } } };
     const bars = Array.from(bar.querySelectorAll('i')), wave = bars.map(() => 0), paintWave = () => bars.forEach((b, i) => { b.style.transform = `scaleY(${Math.max(WAVE_MIN, wave[i])})`; });
@@ -429,29 +460,33 @@
     paintWave();
     wrap.classList.add('listen', 'wake'); state('Mikrofon açılıyor');
     try {
-      end = await st.run(st.P.mainPy(), [st.P.script('dictate.py'), '--model', $('submodel').value, '--lang', $('sublang').value, '--stop', stop], null, null, (ev) => {
+      const run = quiet && ear ? ear : (flag, on) => st.run(st.P.mainPy(), [st.P.script('dictate.py'), '--model', $('submodel').value, '--lang', $('sublang').value, '--stop', flag], null, null, on);
+      end = await run(stop, (ev) => {
         if (ev.asama === 'ses') {   // en yeni ses sagda; dalga konustukca sola akar
-          if (wrap.classList.contains('wake')) { wrap.classList.remove('wake'); state('Dinliyorum'); }
+          if (wrap.classList.contains('wake')) { wrap.classList.remove('wake'); state('Dinliyorum'); if (quiet && opened) opened(); }
           wave.shift(); wave.push(ev.seviye / 100); paintWave();
           $('bot_mic').style.boxShadow = `0 0 0 ${Math.round(ev.seviye / 12)}px rgba(184,64,75,.35)`;
         }
         else if (ev.asama === 'ses_metin') {
+          spoke = true;
           if (!live) { if (!chat.msgs.length) list.textContent = ''; live = bubble({ role: 'user', content: '' }); live.row.classList.add('live'); }
           live.p.textContent = ev.metin; atEnd(true);
         }
-        else if (ev.asama === 'ses_yaziliyor') wrap.classList.add('hear');   // dalga durmaz: sozun sonu yazilirken de dinliyor gibi akar
+        else if (ev.asama === 'ses_yaziliyor' && (spoke = true)) wrap.classList.add('hear');   // dalga durmaz: sozun sonu yazilirken de dinliyor gibi akar
       });
-    } catch (e) { const m = { role: 'assistant', content: e.message }; if (!chat.msgs.length) list.textContent = ''; bubble(m); atEnd(true); }
+    } catch (e) { error = e.message; if (!quiet) { const m = { role: 'assistant', content: e.message }; if (!chat.msgs.length) list.textContent = ''; bubble(m); atEnd(true); } }
     wrap.classList.remove('listen', 'hear', 'wake'); $('bot_mic').style.boxShadow = ''; listening = null; state();
     try { fs.unlinkSync(stop); } catch (e) { /* yok */ }
     if (live) live.row.remove();
     const said = end && String(end.metin || '').trim();
-    if (said && wrap.style.display !== 'none') ask(said);
+    if (said && !quiet && wrap.style.display !== 'none') ask(said);
     else if (live && !chat.msgs.length) draw();
+    if (quiet) return { said: said || '', spoke, silent: /Ses duyulmadı|hear anything/.test(error), error: T(error) };
   }
+  const hush = () => { if (listening) listening.stop(); };
 
-  const submit = () => { const t = $('bot_text').value; if (!t.trim()) return; if (running && !X.instant(X.parse(t))) running.stop();   // yeni soru eski cevabi beklemez
-    $('bot_text').value = ''; grow(); ask(t); };
+  const submit = () => { const t = $('bot_text').value; if (!t.trim() && !P0.has()) return; if (running && !X.instant(X.parse(t))) running.stop();   // yeni soru eski cevabi beklemez
+    $('bot_text').value = ''; grow(); ask(t, P0.take()); };
   const grow = () => { const x = $('bot_text'); x.style.height = '36px'; x.style.height = Math.min(140, x.scrollHeight) + 'px'; $('bot').classList.toggle('typed', !!x.value.trim()); };
   $('bot_text').oninput = grow;
   $('bot_open').onclick = () => show($('bot').style.display === 'none');
@@ -462,6 +497,7 @@
   $('bot_wipe').onclick = removeAll;
   $('bot_menu').onclick = () => (wide() ? fold(!$('bot').classList.contains('nar')) : side(!$('bot').classList.contains('side')));
   $('bot_dim').onclick = () => side(false);
+  P0.bind(dirOf);
   $('bot_mic').onclick = listen;
   $('bot_send').onclick = submit;
   $('bot_halt').onclick = () => { if (running) running.stop(); };
@@ -473,5 +509,5 @@
     log('✔ ' + T('Videonu okudum. Şimdi hakkında ne istersen sorabilirsin.'));
     return true;
   }, null, null, T('Videon okunuyor'));
-  window.ACBOT = { rightClick, note, running: () => !!running, show, ask, info, listen, read: readVideo };
+  window.ACBOT = { rightClick, note, running: () => !!running, show, ask, info, listen, hush, halt: () => { if (running) running.stop(); }, warm: prepare, read: readVideo };
 })();

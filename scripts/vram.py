@@ -6,6 +6,7 @@ llama-server'a sigmayan katmanlari islemciye birakacak pay (--fit-target) hesapl
 Olculemezse [] doner: llama-server kendi varsayilan ayariyla acilir.
 """
 import ctypes
+import os
 import re
 import subprocess
 import sys
@@ -84,7 +85,10 @@ def target(total, free, used):
 
 def plan(exe):
     """(--fit-target ayari, modele kalan MiB ya da None). Birden cok kart varsa hangisinin sayaci oldugu bilinemez: varsayilan ayar kalir."""
-    dev, used = devices(exe), used_mib()
+    known = os.environ.get('COLIEZ_LLM_USED', '')      # sesli arama: oteki modellere ayrilan yerle birlikte dolu sayilan miktar (js/botcall.js)
+    dev, used = devices(exe), int(known) if known.isdigit() else used_mib()
+    if known[:1] == '+' and known[1:].isdigit() and used is not None:      # birazdan acilacak modelin yeri
+        used += int(known[1:])
     if len(dev) != 1 or used is None:
         return [], None
     keep = target(dev[0][0], dev[0][1], used)

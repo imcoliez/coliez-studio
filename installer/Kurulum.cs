@@ -363,6 +363,49 @@ namespace ColiezStudioSetup
             new[] { "Discord", "https://discord.gg/eXbFM9CPW8", T("Soru sor, toplulukla tanış", "Ask questions, meet the community") },
             new[] { "Instagram", "https://instagram.com/imcoliez", T("Paylaşımlar ve duyurular", "Posts and announcements") },
         };
+        // adresler surum cikarmadan degisebilsin: depodaki baglantilar.json arka planda denenir, olmazsa yukaridakiler kalir
+        static readonly string[] LinkSources = {
+            "https://raw.githubusercontent.com/imcoliez/coliez-studio/main/baglantilar.json",
+            "https://cdn.jsdelivr.net/gh/imcoliez/coliez-studio@main/baglantilar.json",
+        };
+        internal static void RefreshLinks()
+        {
+            foreach (var source in LinkSources)
+            {
+                try
+                {
+                    System.Net.ServicePointManager.SecurityProtocol |= (System.Net.SecurityProtocolType)3072;   // TLS 1.2
+                    var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(source);
+                    req.Timeout = req.ReadWriteTimeout = 5000; req.AllowAutoRedirect = false; req.UserAgent = "ColiezStudio";
+                    var buf = new char[4097]; int n;
+                    using (var res = req.GetResponse())
+                    using (var reader = new StreamReader(res.GetResponseStream(), Encoding.UTF8)) n = reader.ReadBlock(buf, 0, buf.Length);
+                    if (n < buf.Length && ApplyLinks(new string(buf, 0, n))) return;
+                }
+                catch { /* siradaki kaynak; olmazsa gomulu adresler */ }
+            }
+        }
+        static bool ApplyLinks(string json)
+        {
+            var list = Regex.Match(json, "\"baglantilar\"\\s*:\\s*\\{([^{}]*)\\}");
+            if (!list.Success || !Regex.IsMatch(json, "\"surum\"\\s*:\\s*1\\b")) return false;
+            bool any = false;
+            foreach (var link in Links)
+            {
+                var m = Regex.Match(list.Groups[1].Value, "\"" + link[0].ToLowerInvariant() + "\"\\s*:\\s*\"([^\"]*)\"");
+                if (m.Success && SafeLink(m.Groups[1].Value)) { link[1] = m.Groups[1].Value; any = true; }
+            }
+            return any;
+        }
+        // yalnizca duz https sayfasi: kullanici adi, port, bosluk, tirnak ve indirme dosyasi olmaz
+        static bool SafeLink(string s)
+        {
+            Uri u;
+            if (s.Length >= 300 || !s.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(s, "[\"'<>\\s`|^\\\\]") || !Uri.TryCreate(s, UriKind.Absolute, out u)) return false;
+            var file = Uri.UnescapeDataString(u.AbsolutePath).TrimEnd('/', '.', ' ');
+            return u.Scheme == Uri.UriSchemeHttps && u.UserInfo.Length == 0 && u.IsDefaultPort && u.Host.Contains(".") &&
+                !Regex.IsMatch(file, @"\.(exe|msi|msix|appx|appinstaller|zip|7z|rar|iso|img|bat|cmd|com|ps1|psm1|scr|pif|vbs|vbe|js|jse|wsf|hta|jar|reg|lnk|dll|apk|dmg|pkg|sh|cpl|msc|zxp)$", RegexOptions.IgnoreCase);
+        }
         static readonly string Intro = T(
             "Merhaba, ben Coliez. Coliez Studio'yu kendi videolarımı hızlandırmak için yaptım; saatler süren işler " +
             "dakikalara iniyor. Beğenirsen sağdaki bağlantılardan abone olman ya da küçük bir destek bana çok güç verir.",
@@ -518,8 +561,7 @@ namespace ColiezStudioSetup
             {
                 var lk = Links[i];
                 var b = new LinkButton(lk[0], lk[2], BrandIcon(lk[0].ToLowerInvariant() + ".png", S(24))) { Location = new Point(S(x), S(y + i * pitch)), Size = new Size(S(w), S(h)) };
-                string url = lk[1];
-                b.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { } };
+                b.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(lk[1]) { UseShellExecute = true }); } catch { } };   // adres tiklandigi anda okunur
                 page.Controls.Add(b);
             }
         }
@@ -712,12 +754,15 @@ namespace ColiezStudioSetup
             if (Has(s, "VC++") || Has(s, "vc_redist")) return T("Programların çalışması için gereken Microsoft bileşeni.", "A Microsoft component the programs need to run.");
             if (Has(s, "Araçlar") || Has(s, "Tools (")) return T("Kanalını bağlamak ve son başlıklarına bakmak için küçük bir araç.", "A small tool that links your channel and reads its latest titles.");
             if (Has(s, "yt-dlp")) return T("Kanalını bağlamak ve son başlıklarına bakmak için küçük bir araç.", "A small tool that links your channel and reads its latest titles.");
+            if (Has(s, "mmproj-gemma")) return T("Chat Coliez'e attığın görselleri görüp incelemesini sağlar.", "Lets Chat Coliez see and review the pictures you send.");
+            if (Has(s, "gemma-4-E4B")) return T("Chat Coliez'in telefonda hızlı cevap vermesini sağlayan küçük yapay zekâ.", "A smaller AI that lets Chat Coliez answer quickly on voice calls.");
             if (Has(s, "gemma")) return T("Altyazıyı denetleyen, fragman ve Shorts anlarını seçen; kapak yazısı, başlık ve açıklama yazan, Chat Coliez'i konuşturan yerel yapay zekâ.", "The local AI that proofreads subtitles, picks teaser and Shorts moments, writes thumbnail text, titles and descriptions, and powers Chat Coliez.");
             if (Has(s, "onnxruntime") || Has(s, "encoder_turbo")) return T("Konuşmayı ekran kartında dinler; altyazı ve kesim çok daha hızlı başlar.", "Listens to speech on your graphics card, so subtitles and cuts start much sooner.");
             if (Has(s, "llama") || Has(s, "Yazı modeli deneniyor") || Has(s, "Testing the writing model")) return T("Yapay zekâyı ekran kartında, olmazsa işlemcide çalıştırır.", "Runs the AI on your graphics card or CPU.");
             if (Has(s, "whisper") || Has(s, "Konuşma") || Has(s, "speech model")) return T("Konuşmayı yazıya döker; altyazı, kesim ve sansür bunu kullanır.", "Turns speech into text; subtitles, cuts and censoring rely on it.");
             if (Has(s, "Yazı modeli") || Has(s, "Writing model")) return T("Yazıları hazırlayan yerel yapay zekâ (büyük dosya, bir kez iner).", "The local AI that writes your texts (a large file, downloaded once).");
             if (Has(s, "ffmpeg")) return T("Videodan sesi alır ve dosyaları dönüştürür.", "Extracts audio from videos and converts files.");
+            if (Has(s, "Her özellik") || Has(s, "Trying every")) return T("Kesim, altyazı, kapak, ses ve Chat Coliez küçük birer işle denenir; çalışmayan parça onarılır.", "Cuts, subtitles, thumbnails, voice and Chat Coliez are each tried on a small job; anything broken is repaired.");
             if (Has(s, "uv (")) return T("Python'u ve paketlerini kuran küçük yardımcı.", "A small helper that installs Python and its packages.");
             if (Has(s, "Premiere") || Has(s, "Eklenti") || Has(s, "extension")) return T("Coliez Studio panelini Premiere Pro'ya ekler.", "Adds the Coliez Studio panel to Premiere Pro.");
             if (Has(s, "Ayarlar") || Has(s, "Saving settings")) return T("Kurulan her şeyin yerini eklentiye kaydeder.", "Tells the extension where everything was installed.");
@@ -1283,6 +1328,9 @@ namespace ColiezStudioSetup
 #endif
             System.Threading.ThreadPool.QueueUserWorkItem(x => MainForm.DropOldWork());
             var f = new MainForm();
+#if !PREVIEW
+            System.Threading.ThreadPool.QueueUserWorkItem(x => MainForm.RefreshLinks());
+#endif
 #if PREVIEW
             if (args.Length > 1 && args[0] == "olc")
             {

@@ -17,6 +17,8 @@ test('kanal listesi, ustteki resim ve gecis', async (t) => {
   assert.match(menu[1].sub, /@iki/);
   win.document.body.classList.add('allrun');
   assert.throws(() => win.ACCHANBAR.go(id), /iş bitince/);
+  assert.throws(() => win.ACCHANBAR.byName('ikinci'), /iş bitince/, 'Hepsini yap adimlari arasinda sohbetten de gecilmez');
+  assert.throws(() => win.ACCHANBAR.free(), /iş bitince/);
   win.document.body.classList.remove('allrun');
   assert.throws(() => win.ACCHANBAR.byName('yok boyle'), /İkinci/);
   win.ACCHANBAR.byName('ikinci');

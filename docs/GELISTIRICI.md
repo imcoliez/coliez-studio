@@ -22,7 +22,7 @@ Python araçları ilerlemeyi satır satır `PROGRESS {json}` biçiminde yazar. `
 
 ```
 CSXS/manifest.xml        Eklenti bildirimi (sürüm burada, Premiere uyumluluk aralığı burada)
-index.html               Panel arayüzü (sekmeler: Ana, Kes, Altyazı, Shorts · Kapak, Yayın, Kanal, Araçlar, Ayarlar)
+index.html               Panel arayüzü (üstte Ana, Shorts · Kapak, Yayın, Diğer; Diğer içinde Kes, Altyazı, Kanal, Araçlar, Ayarlar, Oyunlar)
 js/icons.js              Çizgi simgeler (sekme, adım, kutu, araç başlığı); yeni araç eklersen adını buraya yaz
 js/
   boot.js                Açılış koruması: küçük ve bağımsız kalmalı (panel bozulursa kendini toparlar)
@@ -30,6 +30,9 @@ js/
   tools.js, tools-core.js  Araçlar sekmesi (zoom, geçiş, karartma, kamera, tekrar) ve saf mantığı
   speech.js              Küfür listeleri, altyazı satırları, ASS üretimi
   dsp.js                 Ses analizi (eşik, dolgu, nefes)
+  home.js                Ana ekranın dört adımı: video seç, ne istiyorsun (hazır seçimler all_* kutularını doldurur), yap, kaydet
+  exam.js                "Her şeyi dene" listesi ve "Çalışmayanı onar" (scripts/exam.py, setup-ai.ps1)
+  ytlook.js              Kapağı YouTube ana sayfasında gösterir (koyu / açık, bilgisayar / telefon); internet gerekmez
   allinone.js            "Hepsini yap" akışı
   shortcover.js, thumb.js, logo-finder.js, covertext.js   Shorts kapağı, kapak yapıcı, logo bulma, kapak yazısı
   paint.js               Kapak çizen yapay zekânın panel tarafı: kareyi paint.py'ye verir, istek kutusu, geri alma
@@ -50,6 +53,13 @@ js/
   bot.js, bot-core.js    Chat Coliez: sohbet ekranı, sohbet listesi, mesaj biçimi, panel bilgisi
   botpremiere.js         Sohbetin Premiere'e bakan gözü: projenin o anki durumu (jsx botState, yalnızca okur) ve zamana git / işaret / kaydet
   bot-acts.js            Yazıyla ya da sesle verilen işler (yeni düğme eklersen komutunu buraya yaz)
+  botstyle.js            Kişinin ağzına alışma (hitap, günlük yazış): yalnızca sayılar saklanır
+  botpic.js              Sohbete görsel ekleme (seç / yapıştır / bırak); küçültülür, bot klasöründe resim_*.jpg olarak durur, bot.py modele gösterir (llm.py EYES, manifest gemma-eyes)
+  botcall.js             Sesli arama ekranı; hazır sözler sounds/tel, serbest cevap scripts/call_voice.py
+  cursefix.js            Yanlış duyulan küfürlerin ses karşılaştırmasıyla düzeltilmesi
+  finalcheck.js, loudness.js, textfit.js   Yayın öncesi kontrol, ses dengesi, Shorts yazılarının kenara taşmaması
+  batch.js, render.js, shutdown.js   Toplu iş, render alma ve denetleme, iş bitince kapatma
+  callecho.js            Telefonda laf kesme: Chat Coliez'in kendi sesini mikrofondan ayırır
   botnudge.js            Kendiliğinden yazılan mesajlar (iş bitince, günün ilk açılışında); model çalıştırmaz
   mascotplay.js, mascotlife.js   Figürün fiziği ve laf listeleri; molaları, uykusu, kendiliğinden konuşması
   ctxmenu.js             Panelin sağ tık menüsü
@@ -57,6 +67,9 @@ js/
   power.js               Nazik / Tam güç modu (alt süreç önceliği ve çekirdek maskesi)
   hosttext.js            Premiere (jsx) hata metinlerinin düzgün Türkçe / İngilizcesi; jsx tarafına yeni ERR| eklersen buraya da ekle
   focus.js, diag.js      Odak ve tanılama / sistem testi
+  links.js               Yapımcı bağlantıları: baglantilar.json (son indirilen > paketteki); düğmeler data-link anahtarıyla çalışır
+  oyun-*.js      Chat Coliez ile oyun: kart, pisti, 21, okey, tavla, satranc, dama (saf kurallar + rakip), laf, cizim (sahneler, yuzler, pullar), masa (arayuz), cuzdan (ortak çay kesesi, seriler, başarımlar), yardim (nasıl oynanır özetleri); testler tests/oyun.test.js, tests/tavla.test.js; stil css/oyun.css (iskelet) + css/oyun-tema.css (gorunus)
+  botcall.js     Chat Coliez ile sesli arama (dinle -> sor -> söyle); hazır sözler sounds/tel (tools/telefon_sesleri.py üretir, metin değişince yeniden), serbest cevap scripts/call_voice.py; stil css/botcall.css
   i18n.js                TR/EN metinler (Türkçe metin eklersen EN karşılığını da ekle)
 jsx/host.jsx, tools.jsx  ExtendScript (yalnızca ES3)
 scripts/
@@ -74,6 +87,7 @@ scripts/
   vram.py                Ekran kartında gerçekten boş olan belleği ölçer (modelin sığmayan kısmı işlemciye verilir)
   moments.py             En iyi anlar + kapak yazıları (tek model oturumu)
   sub_check.py           Altyazı denetimi önerileri
+  exam.py                Kurulum sınavı: altı özelliği küçük bir işle gerçekten dener, aynı anda tek model açar; sonuç runtime/exam.json
   text_tools.py          Türkçe metin yardımcıları
   cover_text.py          Kapak yazısı seçenekleri ve denetimi
   paint.py               Kapak resmini çizer (stable-diffusion.cpp + FLUX.2 klein 4B); kaynağı her zaman videonun karesidir
@@ -135,6 +149,7 @@ Kural: **hiçbir bileşen "en son sürüm"den indirilmez.** Hepsi `scripts/ai/ma
 - Python'un kendisi, altyazı motorunun paketleri ve Whisper modelleri de yedektedir (`core.json` içindeki `python`, `fw_wheels`, `whisper_models.*.files`; `tools/offline_backup.py`). Yani resmi sitelerin hepsi kapansa da kurulum yalnızca bu depoyla yapılabilir. Depo da kapanırsa: `tools/yedek_klasoru.ps1 "E:\Coliez Studio Yedek"` her şeyi (yaklaşık 20 GB) harici diske indirir; o klasördeki `ColiezStudioKurulum.exe` internetsiz kurar.
 - Panel, bileşenlerin internetteki yeni sürümlerine bakmaz; sürümler bilerek sabittir.
 - Kurulumdan sonra GPU gerçekten denenir; çalışmazsa CPU sürümüne geçilir.
+- Son adımda `exam.py` her özelliği dener; bozuk çıkanın dosyaları baştan doğrulanıp yeniden indirilir ve bir kez daha denenir. Sınav kurulumu asla başarısız yapmaz.
 - Kapak çizen yapay zekâ (manifest'te `"group": "paint"`, yaklaşık 5 GB) isteğe bağlıdır ve en son adımda kurulur. Kart 4 GB'tan küçükse ya da denemede çalışmadıysa atlanır. Disk ya da internet yetmez, indirme olmazsa kurulum yine başarılı biter (çıkış 0). Sonuç `ai_status.json` içindeki `paint` alanındadır: `ok`, `card`, `gpu`, `space`, `net`, `failed`. `problems` listesine girmez; sihirbaz bitiş sayfasında bir cümleyle söyler. Kurulumu tekrar çalıştırmak yalnızca eksik dosyaları indirir.
 - Metni sese çeviren model (`"group": "tts"`, yaklaşık 3,6 GB) da isteğe bağlıdır ve kapaktan sonra kurulur; kart gerekmez, sığmazsa işlemcide okur. Sonuç `ai_status.json` içindeki `tts` alanındadır: `ok`, `space`, `net`, `failed`. Sesler modelin kendi tasarladığı yapay seslerdir; kişi sesi klonlama yoktur ve eklenmez.
 - Yeni bir indirme eklersen `installer/Kurulum.cs` içindeki `Purpose` listesine ne işe yaradığını Türkçe ve İngilizce yaz.
@@ -203,6 +218,18 @@ gh release upload ai-1 <çıkış klasörü>/* --clobber
 ## 7. Kendini güncelleme ve geri dönüş
 
 `scripts/update-extension.ps1`: `version.json`'u okur, `ColiezAutoCut-update.zip`'i indirir, SHA256 ve açılış testinden geçirir, eski sürümü yedekler ve değiştirir. `-Rollback` yedeğe döner. `js/boot.js` panel açılamazsa otomatik geri dönüşü tetikler; gerçek kullanımda hata veren sürüm `bad.json`'a yazılır ve bir daha kurulmaz.
+
+### Bağlantıların değişirse
+
+Paneldeki, kurulum programındaki ve Chat Coliez'deki ByNoGame, YouTube, Discord ve Instagram adresleri `baglantilar.json` dosyasından gelir. Yeni sürüm çıkarman gerekmez.
+
+1. GitHub'da depoyu aç, `baglantilar.json` dosyasına tıkla.
+2. Sağ üstteki kalem simgesine bas.
+3. Yalnızca değişen adresi, tırnakların arasına yaz. Adres `https://` ile başlamalı.
+4. **Commit changes** düğmesine bas ve onayla.
+5. GitHub sayfasındaki (README) bağlantılar bir iki dakika içinde kendiliğinden aynı adreslere çevrilir (`.github/workflows/baglantilar.yml`).
+
+Kurulu panel yeni adresi en geç bir gün içinde, internet varken kendisi alır. Yanlış yazılan adres yok sayılır ve eskisi kalır. Kod tarafı: `js/links.js` (panel) ve `installer/Kurulum.cs` içindeki `RefreshLinks`.
 
 ## 8. Uzun ömür ilkeleri
 

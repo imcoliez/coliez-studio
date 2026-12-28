@@ -2,11 +2,13 @@
 import json
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
 import bot  # noqa: E402
+import llm  # noqa: E402
 import bot_web as w  # noqa: E402
 
 
@@ -245,6 +247,33 @@ class Live(unittest.TestCase):
         self.assertIn('Zoom: açık', bot.live_state(job, 'zoom açık mı', True))
         self.assertEqual(bot.live_state(job, 'canım sıkıldı', False), '')
         self.assertEqual(bot.live_state({}, 'projemde kaç klip var', True), '')
+
+    def test_a_picture_travels_with_its_own_message(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'resim_a.jpg')
+            with open(p, 'wb') as f:
+                f.write(b'abc')
+            job = {'system': 's', 'messages': [{'role': 'user', 'content': 'bak', 'pic': p}, {'role': 'assistant', 'content': 'güzel'}, {'role': 'user', 'content': 'peki yazısı'}]}
+            sent = bot.with_pics(bot.messages(job, 8192))
+            self.assertEqual(sent[1]['content'][0]['image_url']['url'], 'data:image/jpeg;base64,YWJj')
+            self.assertEqual(sent[1]['content'][1], {'type': 'text', 'text': 'bak'})
+            self.assertEqual(sent[3], {'role': 'user', 'content': 'peki yazısı'})
+        self.assertEqual(bot.with_pics(bot.messages(job, 8192))[1], {'role': 'user', 'content': 'bak'})   # dosya silinmis
+
+    def test_picture_answers_are_not_cut_too_short(self):
+        self.assertEqual(bot.most_sentences('canım sıkıldı biraz', False, True), bot.SHORT_WORK)
+        self.assertEqual(bot.most_sentences('canım sıkıldı biraz', False), bot.SHORT_TALK)
+
+    def test_only_a_verified_picture_reader_is_used(self):
+        with tempfile.TemporaryDirectory() as d:
+            model, eye = os.path.join(d, 'gemma-4-12b-it-Q4_K_M.gguf'), os.path.join(d, llm.EYES)
+            self.assertEqual(llm.eyes(model), '')
+            open(eye, 'w').close()
+            self.assertEqual(llm.eyes(model), '')
+            open(eye + '.ok', 'w').close()
+            self.assertEqual(llm.eyes(model), eye)
+            self.assertEqual(llm.eyes(os.path.join(d, 'baska.gguf')), '')
+
 
 
 if __name__ == '__main__':

@@ -9,7 +9,7 @@
   const path = require('path');
 
   const PREF_KEY = 'coliezautocut_all';
-  const PREF_IDS = ['all_cut', 'all_cens', 'all_tlsubs', 'all_srt', 'all_zoom', 'all_zoomamt', 'all_zoomfreq', 'all_teaser', 'all_teaserlen', 'all_teasersub', 'all_teaserflash', 'all_fade', 'all_shorts', 'all_thumb', 'all_meta',
+  const PREF_IDS = ['all_cut', 'all_cens', 'all_tlsubs', 'all_srt', 'all_zoom', 'all_zoomamt', 'all_zoomfreq', 'all_teaser', 'all_teaserlen', 'all_teasersub', 'all_teaserflash', 'all_fade', 'all_even', 'all_check', 'all_shorts', 'all_thumb', 'all_meta',
     'all_review', 'all_submask', 'all_calls', 's_min'];
   U.bindPrefs(PREF_KEY, PREF_IDS, () => showOpts());
   U.showVal('all_zoomamt', (v) => v + '%');
@@ -17,7 +17,7 @@
     $('all_zoomopts').style.display = $('all_zoom').checked ? '' : 'none';
     $('all_teaseropts').style.display = $('all_teaser').checked ? '' : 'none';
     $('all_shortsopts').style.display = $('all_shorts').checked ? '' : 'none';
-    const n = PREF_IDS.filter((id) => /^all_(cut|cens|tlsubs|srt|zoom|teaser|calls|fade|shorts|thumb|meta)$/.test(id) && $(id).checked).length;
+    const n = PREF_IDS.filter((id) => /^all_(cut|cens|tlsubs|srt|zoom|teaser|calls|fade|even|check|shorts|thumb|meta)$/.test(id) && $(id).checked).length;
     $('all_go').disabled = !n;
     $('all_go').textContent = n ? `${T('Hepsini yap')} (${n} ${T('adım')})` : T('Adım seç');
   }
@@ -47,9 +47,15 @@
     return () => { for (const [id, v] of Object.entries(old)) { const e = $(id); if (e.type === 'checkbox') e.checked = v; else e.value = v; } };
   }
 
+  // Calisma boyunca gecici ayarlar; duraklatinca kisinin kendi ayarlari geri gelir, surunce yeniden uygulanir
+  const held = [];
+  const hold = (map) => { held.push({ map, undo: override(map) }); };
+  const letGo = () => { for (const h of held.slice().reverse()) if (h.undo) { h.undo(); h.undo = null; } };
+  const holdAgain = () => { for (const h of held) if (!h.undo) h.undo = override(h.map); };
+
   // Adim listesinde canli durum (yalnizca gorunum): 'now' calisiyor, 'ok' bitti, 'bad' sorunlu
   const STEP_KEYS = [['Kesim', 'cut'], ['Küfürler aranıyor', 'cens'], ['Sansür', 'cens'], ['Altyazı (timeline)', 'tlsubs'], ['Zoom', 'zoom'], ['Başa fragman', 'teaser'], ['Abone paneli', 'calls'],
-    ['Karartma', 'fade'], ['Tam altyazı', 'srt'], ['Shorts', 'shorts'], ['Kapak', 'thumb'], ['Başlık ve açıklama', 'meta']];
+    ['Karartma', 'fade'], ['Ses dengeleme', 'even'], ['Yayın öncesi kontrol', 'check'], ['Tam altyazı', 'srt'], ['Shorts', 'shorts'], ['Kapak', 'thumb'], ['Başlık ve açıklama', 'meta']];
   const keyOf = (name) => (STEP_KEYS.find((x) => T(x[0]) === name) || [])[1];
   function mark(key, state) {
     const i = key && $('all_' + key), row = i && i.closest('.stepx');
@@ -65,6 +71,7 @@
   }
   function clearMarks() { STEP_KEYS.forEach((x) => mark(x[1], '')); }
 
+  A.pinned = () => (resumeFn ? '' : mainSeq);   // duraklatilmisken kullanici baska videoda calisabilir: onun isi acik sequence'e yapilir
   let mainSeq = '';   // "Hepsini yap"in isledigi sequence (hizli kesimden sonra yeni olusan)
   // Tek adim: kaynak isi (sourceJob) olarak calisir; sonucu ve hatasi rapora yazilir
   async function step(rep, name, fn, noFetch) {
@@ -133,25 +140,31 @@
     return out;
   }
   let running = false; // duraklatilmisken panel mesgul gorunmez: ikinci kez baslatilmasin
-  async function runAll() {
-    if (A.isBusy() || running) return;
+  // o.batch: toplu isin bir videosu. Donus: {ok, bad, stopped, fatal, msg, seqId}
+  async function runAll(o) {
+    const batch = !!(o && o.batch === true);
+    if (A.isBusy() || running) return null;
     running = true;
     if (window.ACFOCUS) window.ACFOCUS.start();
     const want = {};
-    for (const k of ['cut', 'cens', 'tlsubs', 'srt', 'zoom', 'teaser', 'calls', 'fade', 'shorts', 'thumb', 'meta']) want[k] = $('all_' + k).checked;
-    const review = $('all_review').checked;
+    for (const k of ['cut', 'cens', 'tlsubs', 'srt', 'zoom', 'teaser', 'calls', 'fade', 'even', 'check', 'shorts', 'thumb', 'meta']) want[k] = $('all_' + k).checked;
+    const review = $('all_review').checked && !batch;   // toplu iste kimse basinda beklemez
+    let fatal = '', lastSeq = '';
     const rep = [], t0 = Date.now();
     pausedMs = 0;
     A.resetCancel();   // onceki isin Durdur'u bu calismayi durdurmasin
     renderReport(rep);
     clearMarks();
+    const stepsOpen = $('all_steps').open;
+    $('all_steps').open = true;   // is surerken adimlarin durumu gorunur
     $('all_box').classList.add('run');
     document.body.classList.add('allrun');
     $('all_stop').style.display = 'block';
     let stopped = false;
     const mask = $('all_submask').checked;
-    const restore = override({ subs: want.tlsubs, cens: want.cens, subedit: review, censreview: false, fillreview: false, submask: mask, vr_mask: mask });
-    let restoreSrc = null, restoreBk = null, restoreStream = null;
+    held.length = 0;
+    hold({ subs: want.tlsubs, cens: want.cens, subedit: review, censreview: false, fillreview: false, submask: mask, vr_mask: mask });
+    let srcHeld = false, restoreStream = null;
     let srtFile = null, metaP = null;
     const stopCheck = () => { if (A.isCancelled() || stopped) { stopped = true; throw new Error(T('İptal edildi.')); } };
     // Duraklat: calisan adim bitince (Shorts'ta iki Shorts arasinda) bekler; Devam et ile surer, beklenen sure toplam sureye sayilmaz
@@ -160,12 +173,14 @@
       if (!pauseReq || stopped) return;
       const p0 = Date.now(), now = $('all_now').textContent;
       $('all_now').textContent = T('Duraklatıldı. Devam etmek için "Devam et"e bas.');
-      $('all_pause').textContent = T('Devam et');
+      pauseText('Devam et');
       $('all_pause').disabled = false;
+      letGo();
       log('ℹ ' + T('Hepsini yap duraklatıldı.'));
       await new Promise((res) => { resumeFn = res; });
       resumeFn = null; pauseReq = false;
-      $('all_pause').textContent = T('Duraklat');
+      holdAgain();
+      pauseText('Duraklat');
       $('all_now').textContent = now;
       if (!stopped) log('ℹ ' + T('Hepsini yap devam ediyor.'));
       pausedMs += Date.now() - p0;
@@ -186,7 +201,7 @@
     pauseHook = pausePoint;
     $('all_stop').onclick = () => { stopped = true; if (window.ACGAMEASK) window.ACGAMEASK.close(); $('stop').onclick(); if (resumeFn) resumeFn(); };
     $('all_pause').style.display = 'block';
-    $('all_pause').textContent = T('Duraklat');
+    pauseText('Duraklat');
     try {
       // 0) daha once islenmis sequence'e ikinci kez kesim/sansur/fragman yapilmaz (ust uste binip bozuyordu)
       const done = await workInfo();
@@ -212,7 +227,7 @@
       if ($('src').value === 'sel') {
         let nSel = 0;
         try { nSel = parseInt(String(await A.evalJSX('(function(){try{return userSelection(app.project.activeSequence).length;}catch(e){return 0;}})()')), 10) || 0; } catch (e) {}
-        if (!nSel) { restoreSrc = override({ src: 'a1' }); log('ℹ ' + T('Seçili klip yok: Hepsini yap tüm videoyu (A1) kullanıyor.')); }
+        if (!nSel) { hold({ src: 'a1' }); srcHeld = true; log('ℹ ' + T('Seçili klip yok: Hepsini yap tüm videoyu (A1) kullanıyor.')); }
       }
       // on kontrol: klipler bir kez okunur; kullanilabilir klip yoksa hicbir adim baslamadan tek acik mesajla durur.
       // Cok ses akisli kayitta konusmanin oldugu akis secilir (varsayilan 1. akis oyun sesi olabilir).
@@ -255,9 +270,9 @@
         if (!ok) throw new Error(T('Kesim tamamlanamadı, diğer adımlar yapılmadı.'));
         await gate();
         // kesimden sonra secim kalmaz: sonraki adimlar A1'in tamamini dinler
-        if (!restoreSrc && $('src').value === 'sel') restoreSrc = override({ src: 'a1' });
+        if (!srcHeld && $('src').value === 'sel') { hold({ src: 'a1' }); srcHeld = true; }
       }
-      if (!cutRan && $('backup').checked && (want.cens || want.zoom || want.teaser || want.calls || want.fade)) {
+      if (!cutRan && $('backup').checked && (want.cens || want.zoom || want.teaser || want.calls || want.fade || want.even || want.check)) {
         // kesim yoksa timeline'i degistiren adimlardan once TEK yedek (her adim ayri yedek alip aktif sequence'i karistirmasin)
         const info = await workInfo();
         const r = await A.backupOnce(info.seqId);
@@ -265,7 +280,7 @@
         if (r !== 'OK|once') log('ℹ ' + T('Sequence yedeği alındı (Project panelinde "Copy").'));
       }
       // yedek bir kez alindi (ya da kesim yeni sequence'te): adimlar ayrica yedek almaz
-      restoreBk = override({ backup: false });
+      hold({ backup: false });
       if (!cutRan && (want.cens || want.tlsubs)) {
         if (want.cens) {
           await step(rep, T('Küfürler aranıyor'), async () => { await $('censfind').onclick(); return $('censstat').className.indexOf('ok') >= 0 ? $('censstat').textContent.replace(/^✔\s*/, '').split(' · ')[0] : false; }, true);
@@ -285,6 +300,12 @@
           const r = await U.punchZoom(f, { track: 0, zoom: +$('all_zoomamt').value, fx: 0.5, fy: 0.5, freq: +$('all_zoomfreq').value, backup: false });
           return `${r.n} ${T('zoom eklendi')}`;
         });
+        await gate();
+      }
+
+      // 2a0) ses dengeleme: fragman da bu kliplerden kuruldugu icin ondan once
+      if (want.even && window.ACLOUD) {
+        await step(rep, T('Ses dengeleme'), (f) => window.ACLOUD.apply(f, {}));
         await gate();
       }
 
@@ -312,6 +333,12 @@
           if ($('ed_stat').className.indexOf('ok') < 0) throw new Error($('ed_stat').textContent.replace(/^⚠\s*/, '').split(' · toplam')[0]);
           return $('ed_stat').textContent.replace(/^✔\s*/, '').split(' · toplam')[0];
         }, true);
+        await gate();
+      }
+
+      // 2c) yayin oncesi kontrol: bosluk kapanirsa yerler kayar, o yuzden altyazi ve Shorts'tan once
+      if (want.check && window.ACFINAL) {
+        await step(rep, T('Yayın öncesi kontrol'), (f) => window.ACFINAL.run(f, { curse: want.cens, balance: false }));
         await gate();
       }
 
@@ -387,18 +414,18 @@
       }
 
     } catch (e) {
+      fatal = e.message;
       if (!rep.length || rep[rep.length - 1].msg !== e.message) rep.push({ name: T('Durdu'), ok: false, msg: e.message, ms: 0 });
     } finally {
-      mainSeq = '';
+      lastSeq = mainSeq; mainSeq = '';
       if (metaP) await metaP;   // arkada yazilan baslik / aciklama bitmeden (Durdur'da kapanmadan) yeni calisma baslamasin
       running = false;
       A.aiSoon(false);
       if (window.ACFOCUS) window.ACFOCUS.stop();
-      restore();
-      if (restoreSrc) restoreSrc();
+      letGo(); held.length = 0;
       if (restoreStream) restoreStream();
-      if (restoreBk) restoreBk();
       $('all_box').classList.remove('run');
+      $('all_steps').open = stepsOpen;
       document.body.classList.remove('allrun');
       clearMarks();
       $('all_stop').style.display = 'none';
@@ -410,10 +437,11 @@
       renderReport(rep, `${bad ? '⚠ ' + bad + ' ' + T('adımda sorun var') : '✔ ' + T('Hepsi bitti')} · ${T('toplam süre')} ${fmt((Date.now() - t0 - pausedMs) / 1000)}` + (srtFile ? ` · ${srtFile}` : ''));
       log(`${bad ? '⚠' : '✔'} ${T('Hepsini yap')}: ${rep.length - bad}/${rep.length} ${T('adım tamam')} (${fmt((Date.now() - t0 - pausedMs) / 1000)})`);
       if (window.ACCLEAN) window.ACCLEAN.run(); // edit bitti: eklentinin gecici dosyalari silinir
-      if (window.ACREMIND && !stopped && rep.some((r) => r.ok)) window.ACREMIND.check();   // Shorts ya da kapak yapilmadiysa render oncesi hatirlat
-      if (A.playDone) A.playDone(!bad);
-      if (window.ACNUDGE && !stopped && !bad) window.ACNUDGE.done('hepsi');
+      if (window.ACREMIND && !batch && !stopped && rep.some((r) => r.ok)) window.ACREMIND.check();   // Shorts ya da kapak yapilmadiysa render oncesi hatirlat
+      if (A.playDone && !batch) A.playDone(!bad);
+      if (window.ACNUDGE && !batch && !stopped && !bad) window.ACNUDGE.done('hepsi');
     }
+    return { ok: !fatal && rep.every((r) => r.ok), bad: rep.filter((r) => !r.ok).length, stopped, fatal: !!fatal, msg: fatal, seqId: lastSeq };
   }
 
   // duraklatma durumu (runAll disinda da dugme icin)
@@ -421,8 +449,11 @@
   $('all_pause').onclick = () => {
     if (resumeFn) { resumeFn(); return; }
     pauseReq = !pauseReq;
-    $('all_pause').textContent = pauseReq ? T('Bu adım bitince duraklar (iptal için bas)') : T('Duraklat');
+    pauseText(pauseReq ? 'Bu adım bitince duraklar (iptal için bas)' : 'Duraklat');
   };
+  // Is penceresi panelin ustunu kaplar: ayni dugme orada da var
+  function pauseText(s) { $('all_pause').textContent = $('bpause').textContent = T(s); }
+  $('bpause').onclick = () => $('all_pause').onclick();
   $('all_go').onclick = () => runAll();
-  window.ACALL = { runAll };
+  window.ACALL = { runAll, isRunning: () => running };
 })();

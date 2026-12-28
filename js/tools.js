@@ -9,8 +9,12 @@
   const path = require('path');
 
   // ---------- ortak ----------
+  const INFO_TRIES = 5, MOVED = /sequence de[gğ]i[sş]ti|sequence changed/i;
   async function jsx(fn, plan) {
-    const r = String(await A.evalJSXTimeout(fn + '(' + JSON.stringify(plan) + ')', 600000));
+    const call = async () => String(await A.evalJSXTimeout(fn + '(' + JSON.stringify(plan) + ')', 600000));
+    let r = await call();
+    // tam o anda baska sequence acilmis: islenen geri acilip bir kez daha denenir (fragman yarida kalmis olabilir, o tekrarlanmaz)
+    if (plan && plan.seqId && fn !== 'toolTeaser' && r.indexOf('ERR|') === 0 && MOVED.test(r)) { await A.ensureSeq(plan.seqId); r = await call(); }
     const q = r.split('|');
     if (q[0] !== 'OK') throw new Error(I18N(q.slice(1).join('|') || r));
     return q.slice(1);
@@ -18,10 +22,12 @@
   const I18N = (m) => (window.ACI18N ? window.ACI18N.tx(m) : m);
   // Is surerken (dinleme, an secimi dakikalar surer) baska sequence acildiysa once isin kendi sequence'i geri acilir
   async function seqInfo() {
-    await A.holdSeq();
-    const o = JSON.parse(String(await A.evalJSX('toolSeqInfo()')));
-    if (o.error) throw new Error(I18N(o.error));
-    return o;
+    for (let i = 0; i < INFO_TRIES; i++) {
+      const want = await A.holdSeq(), o = JSON.parse(String(await A.evalJSX('toolSeqInfo()')));
+      if (o.error) throw new Error(I18N(o.error));
+      if (!want || o.seqId === want) return o;   // geri acma ile okuma arasinda yine baska sequence acilmis olabilir: onun kimligi ASLA donmez
+    }
+    throw new Error(T('Başka bir sequence açılmış, işlenen sequence geri açılamadı: kalan adımlar yapılmadı.'));
   }
   // In/Out varsa o aralik, yoksa tum sequence
   function rangeOf(info) {

@@ -1,12 +1,15 @@
 """Chat Coliez'e sesle yazma: varsayilan mikrofonu dinler, konusma bitince yaziya doker.
 
 Ses yalnizca bellekte durur, dosyaya yazilmaz. Konusma modeli dinlerken yuklenir ki yazi hemen ciksin.
-Olaylar: {"asama": "ses", "seviye": 0-100}, {"asama": "ses_metin", "metin": o ana kadarki soz}, {"asama": "ses_yaziliyor"} (sustu), {"asama": "tamam", "metin": "..."}; mikrofon yoksa {"asama": "hata", "mesaj": ...}
+--loop: sesli arama (js/botcall.js). Model acik kalir; stdin'den gelen her satir (dur dosyasinin yolu) yeni bir dinleme baslatir.
+'BEKLE <dosya>' satiri: Chat Coliez konusurken mikrofon acik bekler. Dosya bos olusursa vazgecilir; icinde yol varsa son KEEP_BACK sn ile normal dinlemeye donulur, o yol dur dosyasidir.
+Olaylar: {"asama": "bekliyor", "db": siddet, "konusma": bool}, {"asama": "ses", "seviye": 0-100}, {"asama": "ses_metin", "metin": o ana kadarki soz}, {"asama": "ses_yaziliyor"} (sustu), {"asama": "tamam", "metin": "..."}; mikrofon yoksa {"asama": "hata", "mesaj": ...}
 """
 import argparse
 import ctypes
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -24,11 +27,21 @@ NO_SPEECH = 8.0              # bu surede konusma yoksa durur
 CHECK_EVERY = 0.25
 LOOK_BACK = 12               # sn; konusma aranan son bolum
 MIN_SEC = 0.3
+KEEP_BACK = 1.1              # sn; laf kesilince sozun basi bu kadar geriden alinir
+WAIT_LOOK = 1.5              # beklerken konusma aranan son bolum
+# Kodlayiciya kisa pencere VERILMEZ (denendi): gercek konusmada kelimeler bozuluyor ("Ne bileyim farkli mi" -> "Ne viri parkli miydi")
+SURE_MIN = -0.9              # aramada: model duydugundan bu kadar emin degilse soz uydurulmaz, 'duyamadim' denir (dogru cumleler -0,75'in ustunde)
+REPEAT_MAX = 2.4             # ayni sozu tekrar tekrar yazan cikti
+# Sessizlikte / gurultude uydurulan YouTube kaliplari: mikrofona soylenmez
+MADE_UP = re.compile(r'altyaz[ıi]\s*m\W*k|altyaz[ıi].*(haz[ıi]rla|taraf[ıi]ndan)|izledi[ğg]iniz i[çc]in te[şs]ekk[üu]r|abone olmay[ıi] (ve .*)?unutmay[ıi]n|subtitles? by|thanks? (you )?for watching', re.I)
 WAVE_MAPPER = 0xFFFFFFFF     # Windows'ta secili varsayilan mikrofon
 WHDR_DONE = 1
 NO_MIC = 'Mikrofon açılamadı. Mikrofonun takılı olduğunu ve Windows Ayarlar > Gizlilik > Mikrofon izninin açık olduğunu kontrol et.'
 MUTED = 'Mikrofondan hiç ses gelmiyor. Kapalı olabilir ya da Windows Ayarlar > Gizlilik > Mikrofon izni verilmemiş olabilir.'
 NO_VOICE = 'Ses duyulmadı. Mikrofona biraz daha yakın konuşup yeniden dene.'
+
+
+WAIT = 'BEKLE '
 
 
 def say(**kw):
@@ -87,6 +100,33 @@ class Mic:
         self.mm.waveInClose(self.h)
 
 
+def loudness(np, x):
+    return round(20 * float(np.log10(max(1e-5, float(np.sqrt(np.mean(x * x)))))), 1) if len(x) else -100.0
+
+
+def wait_for_cut(mic, np, flag, speech, tell, nap=time.sleep):
+    """Chat Coliez konusurken bekler. (dur dosyasi, o ana kadarki ses) ya da vazgecildiyse None"""
+    raw, since, talking, look, back = b'', 0, False, int(WAIT_LOOK * SR) * 2, int(KEEP_BACK * SR) * 2
+    while True:
+        got = mic.read()
+        raw = (raw + got)[-max(look, back):]
+        if os.path.exists(flag):
+            for _ in range(5):          # yazan taraf dosyayi olusturup sonra doldurur
+                with open(flag, encoding='utf-8') as f:
+                    to = f.read().strip()
+                if to:
+                    return to, raw[-back:]
+                nap(0.01)
+            return None
+        if not got:
+            nap(0.03)
+            continue
+        since += len(got)
+        if since >= int(CHECK_EVERY * SR) * 2:
+            since, talking = 0, speech(raw[-look:])
+        tell(asama='bekliyor', db=loudness(np, np.frombuffer(got, np.int16).astype(np.float32) / 32768), konusma=talking)
+
+
 def level(np, x):
     """Ekrandaki ses cubugu icin 0-100"""
     if not len(x):
@@ -95,11 +135,26 @@ def level(np, x):
     return int(max(0, min(100, (db + 55) * 2.2)))
 
 
-def ended(spans, total):
+def ended(spans, total, quiet=QUIET_END):
     """spans: [(bas, son)] sn. Konusma oldu ve QUIET_END kadardir sustuysa ya da hic konusulmadiysa True."""
     if spans:
-        return total - spans[-1][1] >= QUIET_END
+        return total - spans[-1][1] >= quiet
     return total >= NO_SPEECH
+
+
+def kept(segs, strict):
+    """Gercekten soylenen kisim. strict (arama): emin olunmayan soz yazilmaz"""
+    out = []
+    for s in segs:
+        text = s.text.strip()
+        if not text or MADE_UP.search(text) or s.compression_ratio > REPEAT_MAX or (strict and s.avg_logprob < SURE_MIN):
+            continue
+        out.append(text)
+    return ' '.join(out)
+
+
+class Failed(Exception):
+    pass
 
 
 class Ahead:
@@ -133,22 +188,38 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--model', required=True)
     ap.add_argument('--lang', default='tr')
-    ap.add_argument('--stop', required=True)
+    ap.add_argument('--stop', default='')
+    ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--cpu', action='store_true')
+    ap.add_argument('--quiet', type=float, default=QUIET_END)
     a = ap.parse_args()
     import job_object
     job_object.watch_panel()
-    try:
-        mic = Mic()       # agir kutuphanelerden once: ilk kelime kacmasin
-    except OSError:
-        say(asama='hata', mesaj=NO_MIC)
-        sys.exit(1)
-    import numpy as np
     box = {}
+    if a.loop:
+        sys.stdin.reconfigure(encoding='utf-8')
+        prepare(a, box).join()      # model ilk sozden once yuklenir. Beklenir: stdin okunurken baska is parcaciginda DLL yuklemek Windows'ta kilitleniyor
+        for line in sys.stdin:
+            try:
+                hear(a, line.strip(), box)
+            except Failed as e:
+                say(asama='hata', mesaj=str(e))
+        return
+    try:
+        hear(a, a.stop, box)
+    except Failed as e:
+        say(asama='hata', mesaj=str(e))
+        sys.exit(1)
+
+
+def prepare(a, box):
+    if 'loading' in box:
+        return box['loading']
 
     def load():
         try:
             import gpu_encoder
-            card = gpu_encoder.ready(a.model)      # kart varsa her okuma ~0,5 sn: soz konusurken yazilir
+            card = None if a.cpu else gpu_encoder.ready(a.model, a.loop)      # kart varsa her okuma ~0,5 sn: soz konusurken yazilir
             import fw_transcribe as F
             from faster_whisper.vad import VadOptions, get_speech_timestamps
             box['spans'] = lambda x: [(s['start'] / SR, s['end'] / SR) for s in get_speech_timestamps(x, VadOptions(min_silence_duration_ms=400))]
@@ -160,17 +231,44 @@ def main():
         except BaseException as e:  # noqa: BLE001 - ana akista bildirilir
             box['error'] = e
 
-    th = threading.Thread(target=load, daemon=True)
+    th = box['loading'] = threading.Thread(target=load, daemon=True)
     th.start()
+    return th
+
+
+def hear(a, flag, box):
+    wait = flag[len(WAIT):] if flag.startswith(WAIT) else ''
+    if wait and os.path.exists(wait):      # model yuklenirken konusma bitmis
+        say(asama='tamam', metin='')
+        return
+    try:
+        mic = Mic()       # agir kutuphanelerden once: ilk kelime kacmasin
+    except OSError:
+        raise Failed(NO_MIC) from None
+    import numpy as np
+    th = prepare(a, box)
     raw, checked, heard, last, live = b'', 0.0, False, None, 0.0
     floats = lambda b: np.frombuffer(b, np.int16).astype(np.float32) / 32768
+    if wait:
+        th.join()
+        cut = None
+        try:
+            if 'error' not in box:
+                cut = wait_for_cut(mic, np, wait, lambda b: bool(box['spans'](floats(b))), say)
+        finally:
+            if not cut:
+                mic.close()
+        if not cut:
+            say(asama='tamam', metin='')
+            return
+        flag, raw = cut
 
     def write(x):
-        segs, _ = box['model'].transcribe(x, language=box['lang'], beam_size=2, without_timestamps=True, condition_on_previous_text=False, vad_filter=True)
-        return ' '.join(s.text.strip() for s in segs).strip()
+        segs, _ = box['model'].transcribe(x, language=box['lang'], beam_size=5, without_timestamps=True, condition_on_previous_text=False, vad_filter=True)
+        return kept(segs, a.loop)
     ahead = Ahead(write, lambda t: say(asama='ses_metin', metin=t))
     try:
-        while len(raw) < MAX_SEC * SR * 2 and not os.path.exists(a.stop) and 'error' not in box:
+        while len(raw) < MAX_SEC * SR * 2 and not (flag and os.path.exists(flag)) and 'error' not in box:
             got = mic.read()
             if not got:
                 time.sleep(0.03)
@@ -189,7 +287,7 @@ def main():
                 elif spans and 'lang' in box and total - live >= LIVE_EVERY and ahead.idle():
                     live = total
                     ahead.start(total, floats(raw))
-                if ended(spans, total) if spans or not heard else True:
+                if ended(spans, total, a.quiet) if spans or not heard else True:
                     break
     finally:
         mic.close()
@@ -198,18 +296,15 @@ def main():
     if 'error' in box:
         raise box['error']
     if not any(raw):
-        say(asama='hata', mesaj=MUTED)
-        sys.exit(1)
+        raise Failed(MUTED)
     x = floats(raw)
     if len(x) < MIN_SEC * SR or not (heard or box['spans'](x)):
-        say(asama='hata', mesaj=NO_VOICE)
-        sys.exit(1)
+        raise Failed(NO_VOICE)
     text = ahead.take(last)
     if text is None:
         text = write(x)
     if not text:
-        say(asama='hata', mesaj=NO_VOICE)
-        sys.exit(1)
+        raise Failed(NO_VOICE)
     say(asama='tamam', metin=text)
 
 

@@ -46,3 +46,13 @@ test('main.js icindeki sabit Turkce log mesajlari cevriliyor', () => {
   const left = msgs.filter((x) => /[çğıöşüÇĞİÖŞÜ]/.test(I.tx(x)));
   assert.deepEqual(left, []);
 });
+test('every T(...) text in the panel has an English version', () => {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../js'), EN = require('../js/i18n.js').EN, missing = [];
+  for (const f of fs.readdirSync(dir).filter((x) => /\.js$/.test(x))) {
+    for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/(?<![\w$.])T\('((?:[^'\\]|\\.)*)'/g)) {
+      const s = m[1].replace(/\\(.)/g, '$1');
+      if (/[a-zçğıöşü]/i.test(s) && !(s in EN) && !(s.trim() in EN)) missing.push(`${f}: ${s}`);
+    }
+  }
+  assert.deepStrictEqual(missing, []);
+});

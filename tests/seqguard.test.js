@@ -152,7 +152,7 @@ test('subscribe panels go to the video that was listened to, not to the one open
 });
 test('every tool reads the sequence only after its own one is open again', () => {
   const src = read('js/tools.js');
-  assert.match(src, /async function seqInfo\(\) \{\n\s+await A\.holdSeq\(\);/);
+  assert.match(src, /async function seqInfo\(\) \{\n[^\n]+\n\s+const want = await A\.holdSeq\(\)/);
 });
 
 // ---------- denetim: duzeltmelerin kendi aciklari ----------
@@ -254,4 +254,8 @@ test('cut sequences carry no maker name: "(kesilmiş)" / "(cut)", never twice, o
   for (const n of ['A (Coliez)', 'A (kesilmiş)', 'A (cut)']) assert.ok(re.test(n), n);
   assert.ok(!re.test('A cut'));
   for (const f of ['js/main.js', 'js/allinone.js', 'js/viral.js', 'js/tools.js']) assert.doesNotMatch(read(f), /\} \(Coliez\)/, f);
+});
+test('while "do it all" is paused, buttons work on the open sequence, not on the paused video', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/allinone.js'), 'utf8');
+  assert.match(src, /A\.pinned = \(\) => \(resumeFn \? '' : mainSeq\)/);
 });

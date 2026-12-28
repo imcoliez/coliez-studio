@@ -36,7 +36,7 @@ function panel(on, opt = {}) {
   vm.createContext(sb); vm.runInContext(SRC, sb);
   const rows = () => { const n = []; const box = $('all_report'); for (const r of box.kids.filter((x) => /^arow/.test(x.cls)).slice(-20)) n.push([r.kids[1].kids[0].text, / ok/.test(r.cls), r.kids[1].kids[1].text]); return n; };
   Object.defineProperty($('all_report'), 'textContent', { set() { this.kids = []; }, get: () => '' });
-  return { run: () => win.ACALL.runAll(), calls, rows, $, st, logs };
+  return { all: () => win.ACALL, run: () => win.ACALL.runAll(), calls, rows, $, st, logs };
 }
 const find = (p, n) => p.rows().find((r) => r[0] === n);
 
@@ -131,4 +131,21 @@ test('the title is written for the cut video even if another one is opened while
     win: { ACSTUDIO: { P: { llama: () => 'gpu' } }, ACMETA: { make: async (f, o) => { names.push(o.name); return 'ok'; } } } });
   await p.run();
   assert.deepStrictEqual(names, ['v']);
+});
+test('pause: the person gets their own settings back, the run takes its own again on resume; it counts as running', async () => {
+  const p = panel(['zoom', 'fade'], { zoom: ({ $ }) => { assert.strictEqual($('backup').checked, false); $('all_pause').onclick(); } });
+  p.$('subs').checked = true;
+  const r = p.run();
+  await new Promise((x) => setTimeout(x, 60));
+  assert.ok(p.all().isRunning());
+  assert.deepStrictEqual([p.$('backup').checked, p.$('subs').checked, p.$('bpause').textContent], [true, true, 'Devam et']);
+  p.$('bpause').onclick();
+  await r;
+  assert.deepStrictEqual([p.$('backup').checked, p.$('subs').checked, p.all().isRunning()], [true, true, false]);
+  assert.strictEqual(p.calls.filter((c) => c === 'backup').length, 1);
+});
+test('batch: refuses to start while "do it all" is running or paused, so the PC is not shut down either', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/batch.js'), 'utf8'), run = src.slice(src.indexOf('async function run()'));
+  assert.ok(run.indexOf('ACALL.isRunning()') > 0 && run.indexOf('ACALL.isRunning()') < run.indexOf('running = true'));
+  assert.match(src, /path\.normalize\(/);
 });

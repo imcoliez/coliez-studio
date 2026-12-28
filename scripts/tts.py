@@ -38,7 +38,7 @@ VOICES = ('kadin', 'erkek', 'kadin_hikaye', 'erkek_hikaye')   # duz: tempolu, _h
 # Tempo ornek sesten gelir. Cumlenin basina '(hizli oku)' gibi tarif YAZILMAZ: 'acaba'yi 'akaba' okutuyor (denendi). Ses sonradan da hizlandirilmaz, bogukluk yapiyor.
 RATE = 48000
 NEED = 4300                  # MiB: kartta bu kadar yer yoksa islemcide okunur (rahat calismak icin ~6,2 GB ister; azinda suren bellege tasar, yine islemciden hizlidir)
-ROOMY = 6700                 # MiB: bundan az bos yer varsa dil modeli islemcide, yalnizca ses kismi kartta (hiz ayni, kartta 1,1 GB az; kart tasinca 3 kat yavasliyordu)
+ROOMY = 7100                 # MiB (tamami kartta 6330 tutuyor, olculdu; vram.MARGIN 720 bos kalmali): bundan az bos yer varsa dil modeli islemcide, yalnizca ses kismi kartta (hiz ayni, kartta 1,1 GB az; kart tasinca 3 kat yavasliyordu)
 LISTEN_ROOM = 1900           # MiB: dinleme modeli de karta sigar
 FREE_WAIT = 6.0              # sn: yazi modelinin kapanip yerini bosaltmasi
 OPEN_SEC, OPEN_CPU_SEC = 180, 420
@@ -293,6 +293,9 @@ class Reader:
         exe = llm.cpu_server(self.exe) if cpu else self.exe
         cmd = [exe, '-m', os.path.join(self.root, MODEL), '-mm', os.path.join(self.root, MMPROJ), '--host', '127.0.0.1', '--port', str(self.port),
                '-c', '2048', '-b', '256', '-ub', '128', '-np', '1', '--no-webui', '-ngl', '0' if cpu or self.free < ROOMY else '99'] + (['--no-mmproj-offload'] if cpu else [])
+        self._launch(cmd, cpu)
+
+    def _launch(self, cmd, cpu):
         self.proc, self._job = start(cmd, env=dict(os.environ, GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM='1'), stdout=subprocess.DEVNULL,
                                      stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         end = time.monotonic() + (OPEN_CPU_SEC if cpu else OPEN_SEC)

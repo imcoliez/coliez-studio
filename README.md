@@ -7,10 +7,11 @@
   <sub>Yazılar tuhaf görünüyorsa tarayıcının otomatik çevirisini kapat; bu sayfa zaten Türkçe.</sub>
 </p>
 
-<h3 align="center">Ham kaydı Premiere Pro'dan çıkmadan YouTube'a hazırla.</h3>
+<h3 align="center">Videonu ver, gerisini o yapsın.</h3>
 
 <p align="center">
-  Kesim, altyazı, sansür, fragman, YouTube Shorts, kapak, abone paneli ve sohbet edip iş yaptırabildiğin Chat Coliez tek yerde.<br>
+  Coliez Studio, Premiere Pro'nun içinde çalışan ücretsiz bir eklenti. Ham kaydını kurgulanmış, altyazılı, kapaklı bir YouTube videosuna çevirir.<br>
+  Hiç kurgu bilmesen de olur.<br>
   Ücretsiz. Hesap yok, abonelik yok, API anahtarı yok. Videon bilgisayarından çıkmaz.
 </p>
 
@@ -34,224 +35,202 @@
 
 ---
 
-## Tek tuş: Hepsini yap
+## Dört adımda video
 
-<img src="docs/img/panel-home.png" width="300" align="right" alt="Coliez Studio paneli, Ana sekme">
+<img src="docs/img/panel-home.png" width="330" align="right" alt="Coliez Studio ana ekranı: videonu seç, ne istediğini seç, düğmeye bas, videonu kaydet">
 
-Videonu timeline'a koy, istediğin adımları aç, **Hepsini yap**'a bas. Coliez Studio sırayla:
+Kurgu bilmene gerek yok. Paneli açınca seni bu ekran karşılar:
 
-1. Sessizlikleri ve boş anları keser.
-2. Küfürleri bulur, üstüne ördek sesi koyar.
-3. Ses patlamalarına kısa zoom, başa ve sona karartma ekler.
-4. Videonun en iyi anlarından başa bir fragman kurar.
-5. "Abone olun" dediğin yerlere abone paneli koyar.
-6. Altyazıyı dosya olarak çıkarır.
-7. Dikey YouTube Shorts videolarını hazırlar.
-8. 10 kapak seçeneği çizer; başlık, açıklama, bölüm ve etiket önerir.
+1. **Videonu seç.** Kaydını gösterirsin, Premiere'e kendisi koyar.
+2. **Ne istediğini seç.** Her şey, yalnızca uzun video ya da yalnızca Shorts.
+3. **Hepsini yap'a bas.** Kesim, sansür, altyazı, kapak ve gerisi sırayla yapılır. İstersen o sırada Chat Coliez ile oyun oynarsın.
+4. **Videoyu kaydet.** Tek bir MP4 dosyası çıkar, YouTube'a onu yüklersin.
 
-Her adım ayrı ayrı da çalışır. İşlem sürerken duraklatabilir ya da durdurabilirsin. Kesmeden önce sequence yedeği alınır, kaynak dosyalarına hiç dokunulmaz.
+Kurgu biliyorsan **Kendim seçeyim** ile her adımı tek tek açıp kapatır, bütün ince ayarlara **Diğer** sayfasından ulaşırsın.
 
-**Örnek:** 20 dakikalık bir oyun kaydında 204 kesim 40 saniyede yapıldı ve video 16 dakika 26 saniyeye indi. Konuşma önceden yazıya dökülmüştü; ilk seferde bu adım RX 7600 ile yaklaşık 4 dakika sürüyor.
+Asıl kaydına hiç dokunulmaz. Kesmeden önce timeline'ının yedeği alınır, istediğin an duraklatır ya da durdurursun.
 
 <br clear="both">
 
+### Tek tuşla ne yapılır?
+
+| Adım | Ne olur |
+|---|---|
+| Sessizlikleri kes | Boş yerler gider, söylediğin hiçbir kelime kesilmez |
+| Küfürleri sansürle | Küfür susar, üstüne ördek sesi gelir |
+| Zoom ve karartma | Ses patlamalarında kısa yakınlaşma, başta ve sonda yumuşak geçiş |
+| Sesi dengele | Kısık konuşma duyulur, bağırma kulak tırmalamaz |
+| Başa fragman | Videonun en iyi anları 15-25 saniyede, en başta |
+| Abone paneli | "Abone olun" dediğin anda ve heyecanlı yerlerde alttan çıkar |
+| Shorts | En iyi anlar dikey, altyazılı video olur |
+| Kapak | 10 kapak seçeneği çizilir |
+| Başlık ve açıklama | Açıklama, bölümler ve etiketler hazır yazılır |
+| Yayın öncesi kontrol | Açık kalan küfür, siyah boşluk ve ses patlaması bulunur, düzeltilir |
+
+Örnek: 20 dakikalık bir oyun kaydında 204 kesim 40 saniyede yapıldı, video 16 dakika 26 saniyeye indi. Konuşma önceden yazıya dökülmüştü; bu adım ilk seferde RX 7600 ekran kartıyla yaklaşık 4 dakika sürüyor.
+
 ## Çıktı örnekleri
 
-Aşağıdakiler Coliez Studio'nun bir Warband kaydından kendi ürettiği çıktılar. Yazılar, kareler ve logo elle düzeltilmedi.
+Aşağıdakileri Coliez Studio bir Warband kaydından kendisi üretti. Yazılar, kareler ve logo elle düzeltilmedi.
 
 <p align="center">
   <img src="docs/img/ornek-ciktilar.jpg" alt="Kendiliğinden hazırlanan iki YouTube kapağı, bir Shorts kapağı ve altyazılı Shorts karesi">
 </p>
 
-## Özellikler, tek tek
+## Chat Coliez
 
-### Chat Coliez
+<img src="docs/img/panel-chat.png" width="290" align="right" alt="Chat Coliez sohbet ekranı">
 
-<img src="docs/img/panel-chat.png" width="270" align="right" alt="Chat Coliez sohbet ekranı">
+Premiere'in içinde yaşayan kurgucu arkadaşın. Her şeyi senin bilgisayarında çalışır: kota yok, hesap yok, ücret yok.
 
-Panelin içindeki yardımcın. Bilgisayarında çalışan ücretsiz bir yapay zekâ; kota, hesap ya da abonelik yok.
+**İşi ona yaptırırsın.** "10 kapak yap", "sessizlikleri kes", "5 Shorts çıkar" yazman yeter. İş sohbetin içinde ilerler, istediğin an durdurursun.
 
-- **Her konuda konuşur:** soru sor, fikir al, dertleş. Açık videonu, yapılan kesimi, kapakları, Shorts'ları ve bağlı kanalını bilir.
-- **İşi yaptırırsın:** "10 kapak yap", "sessizlikleri kes" ya da "5 Shorts çıkar" yazman yeterli. Her iş canlı durumuyla sohbette görünür, istediğin an durdurursun.
-- **Premiere'i görür:** "projemde kaç klip var", "imleç nerede", "zoom açık mı" diye sor; projene ve panele o an bakıp cevaplar. "12:30'a git", "işaret koy", "projeyi kaydet" de yazabilirsin.
-- **İş sürerken de açılır:** kapak çizilirken ya da altyazı hazırlanırken sohbet edebilirsin.
-- **Mikrofonla konuş:** söylediklerin sen konuşurken yazıya dönüşür.
-- **Başlık ve kapak fikri verir:** kanalının başlık düzenine bakar, oyunun tam adını ve serideki sıradaki numarayı yazar, hangisini neden önerdiğini söyler.
-- **İnternet varsa araştırır:** Vikipedi, Steam, YouTube ve haber arşivinden bakar; istersen kaynağını da verir. İnternet yoksa bildikleriyle cevap verir.
-- **Kendisi de yazar:** iş bitince sırada ne olduğunu, günün ilk açılışında kanalından haberi yazar. Ayarlar'dan kapatabilirsin.
-- **Düzenli sohbetler:** ayrı sohbetler aç, grupla, tek tıkla temizle ya da geri al.
+**Projeni görür.** "Projemde kaç klip var", "zoom açık mı" diye sor, o an bakıp söyler. "12:30'a git", "projeyi kaydet" de dersin.
 
-Tam bir kurgucudur: çaysız çalışmaz, render yüzde doksan dokuzda takılınca sinirlenir, bol bol söylenir. İş sürerken pencerede onu çalışırken görürsün; kapakta fırçası, kesimde makası elindedir, iş uzadıkça masasında çay bardakları birikir. Tutup sallayabilir, fırlatabilir, Ayarlar'dan susturabilirsin.
+**Telefonla konuşursun.** Sağ üstteki ahizeye bas, sesli konuş. Render sürerken de açar. O konuşurken araya girersen susar, seni dinler.
 
-Yapay zekâ yanılabilir; önemli bilgileri kontrol et. Resimleri göremez, yazıyla çalışır.
+**Görsele bakar.** Kapağını ya da ekran görüntünü sohbete bırak, yorumunu söyler.
+
+**Fikir verir.** Kanalının başlık düzenini öğrenir, ona uygun başlık ve kapak fikri önerir, neden önerdiğini de anlatır.
+
+**Araştırır.** İnternet varsa Vikipedi, Steam, YouTube ve haber arşivine bakar; "kaynak ver" dersen gösterir. İnternet yoksa bildiğiyle cevaplar.
+
+**Huyu vardır.** Çaysız çalışmaz, render yüzde doksan dokuzda takılınca söylenir, sen ona "aga" dersen o da sana der. Tutup sallayabilir, fırlatabilir, Ayarlar'dan susturabilirsin.
+
+Yapay zekâ yanılabilir, önemli bilgileri kontrol et.
 
 <br clear="both">
 
-[Kesim](#kesim) · [Altyazı](#altyazı) · [Küfür sansürü](#küfür-sansürü) · [Fragman](#fragman) · [Shorts](#youtube-shorts) · [Kapak](#kapak) · [Abone paneli](#abone-paneli) · [Yayın bilgileri](#yayın-bilgileri) · [Diğer araçlar](#diğer-araçlar)
+## Oyunlar
+
+**Kurgu programında oyun ne arıyor?** Kurgu ve render sürerken ekrana bakıp beklemek sıkıcı. İşi zaten Chat Coliez yapıyor, sen de o sırada onunla bir el atıyorsun. İş arkada devam eder, bitince haber verir.
+
+<p align="center">
+  <img src="docs/img/oyunlar.png" alt="Oyun seçme ekranı, okey, tavla ve dama masaları">
+</p>
+
+| Oyun | Nasıl |
+|---|---|
+| **Okey** | Dört kişilik: sen, Chat Coliez, Şakir Usta ve Nuri Dayı. Gösterge, okey, çiftten bitme |
+| **Tavla** | 3, 5 ya da 7 puana kadar, mars iki puan |
+| **Pişti** | 51, 101 ya da 151 puana kadar |
+| **21** | Çift el, sigorta ve ipucu |
+| **Satranç** | Üç seviye, beyaz ya da siyah, ipucu ve geri alma |
+| **Türk daması** | Üç seviye, en çok taş yeme zorunluluğu ve uçan dama |
+
+- **Nasıl oynanır:** her oyunun kısa bir özeti vardır, oyun sürerken de soru işaretinden açılır.
+- **Çay parası:** bütün oyunların kesesi ortaktır. Kazandıkça çayın birikir. Gerçek para yoktur ve hiçbir zaman istenmez.
+- **Başarımlar:** her oyunun kendi başarımları ve galibiyet serisi vardır, toplam 42 başarım.
+- **Laf atar:** "Render da bende, el de bende" der, kaybedince mazeret bulur.
+- Yarım kalan oyun saklanır, internet gerekmez.
+
+## Özellikler, tek tek
+
+Her adım tek başına da çalışır. Aşağıdakilerden **Shorts**, **Kapak** ve **Yayın** üst menüde, ötekiler **Diğer** sayfasındadır.
+
+<p align="center">
+  <img src="docs/img/panel-more.png" width="49%" alt="Diğer sayfası: Kes, Altyazı, Kanal, Araçlar, Ayarlar, Oyunlar">
+  <img src="docs/img/panel-shorts.png" width="49%" alt="Shorts sayfası">
+</p>
 
 ### Kesim
 
-<img src="docs/img/panel-cut.png" width="270" align="right" alt="Kes sekmesi">
+Konuşmadığın yerleri bulup keser. Yalnızca ses seviyesine bakmaz: önce konuşmayı kelime kelime dinler, sonra keser. Fısıltı, kısık söylenen kelime ve cümle sonu bu yüzden kaybolmaz.
 
-Konuşmadığın yerleri bulup keser. Yalnızca ses seviyesine bakmaz: önce konuşmayı kelime kelime dinler, sonra keser. Kısık söylenen kelimeler ve cümle sonları bu yüzden korunur.
+**Nasıl kullanılır:** Diğer > Kes. Tempoyu seç (Sakin, Normal, Hızlı, Hareketli), **Sessiz yerleri bul ve kes**'e bas. Önce görmek istersen **Analiz et**: kesilecek yerler grafikte kırmızı çıkar, listeden dinler, istemediğinin işaretini kaldırır, sonra **Kes** dersin.
 
-**Nasıl kullanılır**
-1. **Kes** sekmesinde neyin analiz edileceğini seç: seçili klipler ya da bir ses track'i.
-2. Tempoyu seç: **Sakin**, **Normal**, **Hızlı**, **Hareketli** ya da **Özel**.
-3. **Analiz et**. Ses grafiğinde kesilecek yerler kırmızı görünür; kaç kesim olacağını ve yeni süreyi okursun.
-4. Listeden istediğin yeri dinle, kesilmesini istemediğinin tikini kaldır, sonra **Kes**.
-
-**Ayarlayabildiklerin**
-- Eşik, en kısa sessizlik, kenar payı ve kelime çevresi payı.
-- "Eee / ııı" dolgu sesleri. Varsayılan ayarda kesmeden önce sana sorar.
-- Kesim noktalarına kısa ses geçişi.
-- Kesme yöntemi. Binlerce kesimli videolarda **Yeni sequence (hızlı)** orijinale hiç dokunmaz.
-
-<br clear="both">
+**İnce ayar isteyene:** eşik, en kısa sessizlik, kenar payı, "eee / ııı" dolgu seslerini bulma, kesim yerlerine ses geçişi. Binlerce kesimli videoda **Yeni sequence (hızlı)** yöntemi vardır.
 
 ### Altyazı
 
-Konuşmayı yazıya döker, her kelimeyi söylendiği ana yerleştirir. Türkçe ve İngilizce çalışır, kesimden sonraki yeni zamanlara göre hazırlanır.
+Konuşmayı yazıya döker, her kelimeyi söylendiği ana koyar. Türkçe ve İngilizce çalışır.
 
-- **Yedi stil:** Klasik, Oyun, TikTok, Tek kelime, Kutulu, Neon, Sade. Renk, boyut, konum ve satır uzunluğu değişir.
-- **Yapay zekâ denetimi:** Altyazı çıktıktan sonra bilgisayarındaki yapay zekâ metni baştan okur ve yanlış duyulan kelimelere öneri getirir. Her öneri kendi sesinle yeniden karşılaştırılır; sese uymayan düzeltme yapılmaz. Düzeltilen metin fragmanda, Shorts'ta ve altyazı dosyasında ortak kullanılır.
-- **Üç çıktı:** renk vurgulu animasyonlu katman, Premiere'de düzenlenebilen altyazı track'i ya da SRT dosyası.
-- **Kontrol ekranı:** emin olunamayan kelimeler sarı görünür. Saate basınca o yer çalar, yanlışı orada düzeltirsin.
-- **Düzeltme sözlüğü:** hep yanlış yazılan bir kelimeyi bir kez öğretirsin, sonraki videolarda kendiliğinden düzelir. Ekler korunur: `Fornayt'ta` yazısı `Fortnite'ta` olur.
+- **Yedi stil:** Klasik, Oyun, TikTok, Tek kelime, Kutulu, Neon, Sade. Renk, boyut ve yer değişir.
+- **İkinci kontrol:** yapay zekâ yazıyı baştan okur, yanlış duyulan kelimeyi bulur. Önerdiği düzeltme sesinle yeniden karşılaştırılır; sese uymuyorsa yapılmaz.
+- **Söylemediğin söz yazılmaz.** Emin olunamayan kelime sarı görünür, saatine basınca o yer çalar.
+- **Düzeltme sözlüğü:** hep yanlış yazılan kelimeyi bir kez öğret, sonraki videolarda kendiliğinden düzelsin.
+- Animasyonlu katman, Premiere altyazısı ya da SRT dosyası olarak çıkar.
 
 ### Küfür sansürü
 
-Küfürleri kelime zamanıyla bulur, asıl sesi yalnızca o kelime boyunca kısar ve üstüne ördek sesi koyar. Klip kesilmez, istersen geri alabilirsin.
-
-1. **Altyazı** sekmesinde **Küfürleri bul**'a bas.
-2. Çıkan listeyi dinle, istemediğinin tikini kaldır.
-3. **Seçilenleri sansürle**.
-
-Küfür ve hakaret listeleri düzenlenebilir. Ördek yerine kendi sesini seçebilir, altyazıda küfürleri yıldızlatabilirsin.
+Küfürleri kelime zamanıyla bulur, yalnızca o kelimeyi kısar ve üstüne ördek sesi koyar. Klip kesilmez. **Küfürleri bul**'a bas, listeyi dinle, **Seçilenleri sansürle**. Listeyi düzenleyebilir, ördek yerine kendi sesini koyabilirsin.
 
 ### Fragman
 
-Videonun başına 15-25 saniyelik bir fragman koyar. Bilgisayarındaki yapay zekâ konuşmanın tamamını okur, olayları çıkarır ve hepsini yan yana koyup puanlar: ilgi çekiyor mu, öncesini bilmeden anlaşılıyor mu, komik ya da şaşırtıcı bir doruğu var mı?
-
-- En güçlü an ilk sırada oynar, diğerleri videodaki sırasıyla gelir.
-- Her parça cümle başında başlar, vurucu cümleyi ve tepkisini içerir, lafı yarıda kesmez.
-- Vurucu cümlede görüntü hafifçe yaklaşır, altyazı senin seçtiğin stilde gelir.
-- Videonun ilk dakikası ve sonu kullanılmaz; final baştan söylenmiş olmaz.
-
-**Nasıl kullanılır:** Ana sekmede **Başa fragman**'ı aç, süreyi seç, **Hepsini yap**'a bas. Timeline'a ayrı klipler olarak gelir; istersen yerini değiştirir ya da silersin.
+Yapay zekâ konuşmanın tamamını okur, olayları yan yana koyup puanlar ve en iyilerinden 15-25 saniyelik bir giriş kurar. En güçlü an ilk sırada oynar. Parçalar cümle başında başlar, lafı yarıda kesmez; videonun sonu baştan söylenmez.
 
 ### YouTube Shorts
 
-<img src="docs/img/panel-shorts.png" width="270" align="right" alt="Shorts ve Kapak sekmesi">
+En iyi anları bulur, 100 üzerinden puanlar, dikey ve altyazılı MP4 yapar.
 
-Fragmanla aynı seçimi kullanır: yapay zekânın bulduğu en iyi anlara 100 üzerinden puan verir ve her birini dikey, altyazılı MP4 olarak çıkarır.
-
-**Puan kartı:** her anın altında kanca, anlaşılırlık, doruk, paylaşılma, enerji ve tempo ayrı ayrı görünür. Yapay zekâ o anı neden seçtiğini ve klibi nasıl güçlendireceğini de yazar. Farenle üstüne gelince an kendiliğinden oynar, tıklayınca büyür. İstemediğin anın işaretini kaldırırsın.
-
-**Nasıl kullanılır**
-1. Hazır ayarı seç: **Viral**, **Enerjik**, **Sade** ya da **Özel**.
-2. Klip uzunluğunu (15-90 saniye) ve sayısını (1-15) seç.
-3. Önce görmek istersen **Sadece anları bul**, hazırsan **Viral Shorts çıkar**.
-
-**Ayarlayabildiklerin**
-- Vurgu zoom'u, sarsıntı, flaş ve ritimli hafif zoom.
-- Arka plan: tam ekran, bulanık ya da siyah bant.
-- Üstte başlık, kanal yazısı ve sonda bitiş yazısı.
-- Her Shorts'ta kanalının adı ve resmiyle abone paneli: konuşmada istediysen tam o anda, istemediysen klibin ortasında çıkar. İstemezsen kapatırsın.
-- Instagram Reels ile uyumlu: yazılar, panel ve kapak iki uygulamanın da düğmelerinin altında kalmaz. Panel düğmesinde "Abone ol" ya da "Takip et" seçersin.
-- Konuşmayı netleştirme ve sesi -14 LUFS'a eşitleme.
-- **Dikey video açıklaması:** bir videodan çıkan bütün Shorts'lar için tek metin, senin açıklama şablonunla ve bölümsüz. YouTube Shorts, Instagram Reels ve TikTok'a aynen yapıştırırsın; Shorts'ların yanına "Dikey video açıklaması.txt" olarak da kaydedilir.
-- Her Shorts için oyun logolu 1080x1920 kapak; istemezsen tek anahtarla kapatırsın. Uzun videonun kapağıyla aynı yapay zekâ çizer; yazıyı sonradan değiştirir, yazının ve logonun yerini sürükleyerek ayarlarsın.
-
-<br clear="both">
+- **Neden bu an?** Kanca, anlaşılırlık, doruk, paylaşılma, enerji ve tempo puanları ayrı ayrı görünür, seçilme nedeni yazılır.
+- **Önce izle:** fareyi anın üstüne getir, kendiliğinden oynar.
+- **Hazır ayarlar:** Viral, Enerjik, Sade ya da Özel. Süre 15-90 saniye, sayı 1-15.
+- **Abone paneli:** her Shorts'ta kanalının adı ve resmiyle çıkar, istersen kapatırsın.
+- **Tek açıklama:** bir videodan çıkan bütün dikey videolar için YouTube Shorts, Instagram Reels ve TikTok'a uyan ortak metin yazılır.
+- Yazılar, panel ve kapak bu uygulamaların düğmelerinin altında kalmaz.
 
 ### Kapak
 
-Videonun en iyi anlarından kareler seçer, bilgisayarındaki yapay zekâ bu karelerden yola çıkarak filmden alınmış gibi duran kapaklar çizer. O anda olanı anlatan kısa bir yazı ve oyunun logosu da eklenir. Her video için 10 seçenek çıkar, istersen 3 ya da 5'e indirirsin.
+Videonun iyi anlarından kareler seçer, bilgisayarındaki yapay zekâ bunlardan film karesi gibi kapaklar çizer. Her video için 10 seçenek çıkar, her biri ayrı bir andan.
 
-- **Her oyunda çalışır:** oyunu ezberden değil, senin karenden çizer. Kanalında ilk kez oynadığın ya da az bilinen bir oyun da olur. Karakterin duruşu ve sahne korunur, ekrandaki göstergeler temizlenir.
-- **Aydınlık ve canlı:** varsayılan tarz parlak ve renklidir, küçük boyda da kolay seçilir. İstersen altın ışık, gün batımı, yakın plan ya da gece gibi başka bir tarza geçersin.
-- **Yazı ve logo sahnenin içinde:** karakterin arkasına girer, sahnenin ışığını ve dumanını alır. Yazı resme işlenmez; panelden istediğin an değiştirirsin, Türkçe harfler bozulmaz.
-- **İstediğini düz Türkçeyle yaz:** "arkada patlama olsun" ya da "gece yap" yazman yeterli, seçtiğin kapak buna göre yeniden çizilir. Beğenmezsen geri alırsın.
-- **Tarzını öğrenir:** beğendiğin kapağa tıkladıkça sonraki videoların kapakları o tarzda gelir. Bu bilgi yalnızca senin bilgisayarında durur, istediğin an sıfırlarsın.
-- **Tamamen yerel ve ücretsiz:** kota ya da hesap yok, videondan hiçbir kare dışarı gönderilmez.
+- **Her oyunda çalışır.** Ezberden değil senin karenden çizer; karakterinin kıyafeti ve silahı aynı kalır.
+- **Düz Türkçeyle değiştirirsin.** "Arkada patlama olsun", "gece yap" yaz, yeniden çizilsin. Beğenmezsen geri al.
+- **Yazı her an değişir.** Resme işlenmez, Türkçe harfler bozulmaz. Yazıyı, logoyu ve bölüm numarasını sürükleyerek yerleştirirsin.
+- **YouTube'da nasıl durur?** Kapağını ana sayfada, öteki videoların arasında, bilgisayar ve telefon boyunda gösterir.
+- **Tarzını öğrenir.** Beğendiğine tıkladıkça sonraki kapaklar o tarzda gelir.
 
-Kapağı çizen yapay zekâ, 4 GB ya da daha fazla bellekli ayrı bir ekran kartı ister. Kartın yoksa ya da daha küçükse kapaklar videodaki kareyle hazırlanır; yazı, logo ve düzenleme aynı kalır.
-
-- **Oyun logosu:** oyunu videodan kendisi tanır. Adı elle yazarsan yazarken arar, bulduğu logoları resimli liste olarak gösterir; tıkladığın bütün kapaklara gelir. Yanlış yazılan oyun adını da düzeltir.
-- **Bölüm numarası:** istersen köşeye #1, #2 gibi numara koyar. Köşesini, boyutunu, rengini ve başındaki yazıyı sen seçersin.
-
-Beğendiğine tıkla ve düzenle:
-- **Yazı:** metin, yazı tipi, boyut, eğim ve yazı tarzı (altın, çelik, ateş, buz, neon ve diğerleri) ya da kendi rengin.
-- **Kendi karakterin:** oyundaki karakterinin kıyafeti ve silahı korunur. Yüzünün göründüğü anlar öne alınır; karakter hiç görünmüyorsa oyundan bir sahne kullanılır.
-- **Kare:** önceki ya da sonraki kareye geç, parlaklık, kontrast ve yakınlaştırmayı ayarla.
-- **Düzen:** yazıyı, logoyu ve bölüm numarasını kapağın üstünde sürükle ya da tek tuşla yazının yerini değiştir.
-- **İşaret ve çerçeve:** daire, ok ve renkli çerçeve.
-
-Beğendiğin kapaklara tıklayıp işaretle; yalnızca seçtiklerin 1280x720 PNG ya da JPG olarak kaydedilir.
-
-**Hatırlatma:** kesim bitince bu videodan Shorts ya da kapak yapmadıysan panel render almadan önce hatırlatır.
+Çizim 4 GB ya da daha fazla bellekli ayrı bir ekran kartı ister. Kartın yoksa kapaklar videodaki kareyle hazırlanır, düzenleme aynı kalır.
 
 ### Abone paneli
 
-Videoda "abone olun", "beğenin" ya da "yorumlara yazın" dediğin yerleri bulur. Tam o anda ekranın altından kanalının adı ve resmiyle bir panel çıkar; imleç ne istediysen ona, istediğin sırayla tıklar.
-
-- Farklı söyleyişleri ve ekleri tanır: "abone olmayı unutmayın", "bir like atın", "yorumlarda buluşalım".
-- "Abonelik ücreti" ya da "yorum yapmıyorum" gibi çağrı olmayan cümlelerde çıkmaz.
-- Videoda hiç istemesen de uzun videonun heyecanlı anlarında en az 3 panel çıkar. Sayıyı **Hiç söylemesem de en az** ayarından değiştirirsin ya da kapatırsın.
-- **İmlecin olduğu yere ekle** ile timeline'da istediğin noktaya kendin de koyarsın.
-- Ad ve resim bağladığın kanaldan gelir, istersen değiştirirsin.
-- **Önizleme** ile panelin içinde izler, **Videoya ekle** ile tek başına kullanırsın. **Hepsini yap** içinde de bir adımdır.
+"Abone olun", "beğenin", "yorumlara yazın" dediğin anı bulur; alttan kanalının adı ve resmiyle bir panel çıkar, imleç ne istediysen ona tıklar. Hiç istemesen de uzun videoda heyecanlı anlara en az 3 panel koyar. Sayısını değiştirir ya da kapatırsın.
 
 ### Yayın bilgileri
 
-<img src="docs/img/panel-pub.png" width="270" align="right" alt="Yayın sekmesi">
+<img src="docs/img/panel-pub.png" width="290" align="right" alt="Yayın sayfası">
 
 YouTube'a yüklerken yazman gerekenleri hazırlar.
 
-- **Başlık:** Chat Coliez'e "bu videoya başlık öner" yaz ya da düğmesine bas. Öneriler kanalının düzeninde gelir, dosyaya da kaydedilir.
-- **Açıklama:** kendi şablonunu bir kez yapıştırırsın, yalnızca değişen yerler doldurulur. Videoda olanları sırasıyla anlatır, sonunda videoyla ilgili bir soru sorar, beğeni ve abone ister. **Sistem bilgilerimi ekle** bilgisayarının özelliklerini kendisi yazar.
+- **Açıklama:** şablonunu bir kez yapıştırırsın, değişen yerler her videoda doldurulur.
 - **Bölümler:** yaklaşık dakikada bir, zaman damgalı.
-- **Etiketler:** oyunun aranan adları, videoda gerçekten geçen olaylar ve kanalının adı. İnternet varsa Türkiye'deki izleyicilerin o oyun için kullandığı sözlere de bakar.
-- **Linkler:** şablonundaki adresler YouTube'da tıklanabilir çıkar; başında `https://` yoksa kendisi ekler.
-- Hepsi videonun klasörüne ayrı metin dosyaları olarak da kaydedilir.
+- **Etiketler:** insanların o oyun için gerçekten arattığı sözler ve videoda geçen olaylar.
+- **Başlık:** Chat Coliez'e "bu videoya başlık öner" yaz.
+
+Hepsi kopyala düğmesiyle alınır, videonun klasörüne ayrı metin dosyaları olarak da kaydedilir.
 
 <br clear="both">
 
-### Kanal ekranı
+### Kanal
 
-<img src="docs/img/panel-chan.png" width="270" align="right" alt="Kanal sekmesi">
+Kanalının adını yaz ya da bağlantısını yapıştır. Giriş yapılmaz, yalnızca herkese açık bilgi okunur. Abone, izlenme, son videolar, en çok izlenenler ve hangi oyunun daha çok izlendiği tek ekranda görünür. Birden fazla kanal bağlayabilirsin; her kanalın sohbeti, şablonu, etiketi ve ayarı ayrı durur.
 
-Kanalını bağlayınca abone, toplam izlenme ve video sayın, son videon ve son Shorts'unun durumu, son 10 videonun izlenmesi, en çok izlenenler ve hangi oyunun daha çok izlendiği tek ekranda görünür. Kullandıkça son günlerdeki artış da eklenir. Videolara ve kutulara tıklayınca YouTube'da açılır.
-
-Kanalını bağlamak için adını yazıp listeden seçmen ya da kanalının ya da kendi videolarından birinin bağlantısını yapıştırman yeterli. Bilgiler kendiliğinden yenilenir. Giriş yapılmaz, yalnızca herkese açık bilgi okunur.
-
-Birden fazla kanalın varsa hepsini bağlayabilirsin. Üstteki kanal resmine basınca ya da Chat Coliez'e "diğer kanala geç" yazınca kanal değişir. Her kanalın sohbetleri, açıklama şablonu, etiketleri, kapak tarzı, Shorts ve kesim ayarları ayrı durur.
-
-<br clear="both">
-
-### Diğer araçlar
+### Araçlar
 
 | Araç | Ne işe yarar |
 |---|---|
-| **Otomatik zoom** | Silah, çarpışma ve bağırma anlarına kısa ve yumuşak yakınlaşma ekler |
-| **Başta ve sonda karartma** | Görüntüyü ve sesi yumuşakça açar, kapatır |
-| **Tekrar çekilen cümleler** | Aynı cümleyi iki kez söylediğin yerleri bulur, son denemeni bırakır |
-| **Shorts / Reels'e çevir** | Sequence'in 9:16, 4:5 ya da 1:1 kopyasını oluşturur, orijinale dokunmaz |
-| **Metni sese çevir** | Yazdığın metni hazır bir kadın ya da erkek sesiyle Türkçe okur. İki okuyuş tarzı vardır: **Tempolu** (canlı, hızlı) ve **Hikâye** (sakin, masal anlatır gibi). Sayı, tarih ve kısaltmaları doğru okur; her parçayı dinleyip düzeltebilir, yeniden okutabilir, dosyaya ya da timeline'a alabilirsin. Ses yapaydır ve ticari kullanıma açıktır |
+| **Metni sese çevir** | Yazını hazır bir kadın ya da erkek sesiyle, Tempolu ya da Hikâye tarzında Türkçe okur. Ses yapaydır, ticari kullanıma açıktır |
+| **Tekrar çekilen cümleler** | İki kez söylediğin yerleri bulur, son denemeni bırakır |
+| **Otomatik zoom** | Silah, çarpışma ve bağırma anlarına yumuşak yakınlaşma ekler |
+| **Shorts / Reels'e çevir** | Sequence'inin dikey ya da kare kopyasını yapar |
 | **Konuşana göre kamera** | Çok kameralı çekimde konuşanın kamerasını açar |
 | **Kesimlere video geçişi** | Seçtiğin geçişi bütün kesimlere ekler |
-| **Efekt kütüphanem** | Kendi ses, video ve görsel klasörünü bağlar, tek tıkla timeline'a koyar |
-| **Nazik / Tam güç** | Nazik modda bilgisayarın rahat kalır, Tam güç işi en hızlı bitirir. Çalışırken de değişir |
+| **Yayın öncesi kontrol** | Açık kalan küfrü, siyah boşluğu ve ses patlamasını düzeltir |
+| **Başta ve sonda karartma** | Görüntüyü ve sesi yumuşakça açar, kapatır |
+| **Efekt kütüphanem** | Kendi ses, video ve görsel klasörünü bağlar, tek tıkla koyar |
+
+**Birden çok video:** Ana sayfanın altında. Videoları seç, sırayla yapılsın, bitenler MP4 olarak çıksın. İstersen sonunda bilgisayar kapanır; önce geri sayım çıkar, vazgeçebilirsin.
+
+**Nazik / Tam güç:** Nazik'te bilgisayarın rahat kalır, Tam güç işi en hızlı bitirir. Üstten, iş sürerken de değiştirirsin.
 
 ### Dosyaların nerede
 
-Her videonun çıktıları tek klasörde toplanır: `Masaüstü\Coliez Studio\<video adı>\` içinde `Altyazı`, `Shorts`, `Kapak` ve `Açıklama`. `Açıklama` klasöründe `Başlıklar`, `Açıklama`, `Bölümler` ve `Etiketler` ayrı metin dosyalarıdır; açıp YouTube'a yapıştırırsın. İş bitince eklenti kendi geçici dosyalarını siler; videona ve timeline'da kullanılan dosyalara dokunmaz.
+Her şey tek klasörde: `Masaüstü\Coliez Studio\<video adı>\` içinde `Altyazı`, `Shorts`, `Kapak` ve `Açıklama`. İş bitince eklenti kendi geçici dosyalarını siler; videona ve timeline'da kullanılan dosyalara dokunmaz.
 
 ## Kurulum
 
 1. **[ColiezStudioKurulum.exe](https://github.com/imcoliez/coliez-studio/releases/latest/download/ColiezStudioKurulum.exe)** dosyasını indir ve aç.
-2. **Kur**'a bas. Ekran kartını tanır, gereken her şeyi indirir ve çalıştığını dener.
+2. **Kur**'a bas. Ekran kartını tanır, gereken her şeyi indirir. Sonunda her özelliği küçük bir işle dener, çalışmayanı kendisi onarır.
 3. Premiere Pro'yu aç: **Pencere > Uzantılar > Coliez Studio**.
 
 <p align="center">
@@ -275,7 +254,7 @@ Python, ffmpeg ya da model indirmekle uğraşmazsın. İnternet koparsa indirme 
 | **Premiere Pro** | 2020 (14.0) ve sonrası. 2025 sürümünde test edildi |
 | **Bellek** | 8 GB yeter; başlık, kapak yazısı ve an seçimi için 16 GB önerilir |
 | **Ekran kartı** | AMD, NVIDIA ve Intel Arc kartlar işi hızlandırır. Kart yoksa işlemciyle, daha yavaş çalışır. Kapak çizen yapay zekâ için 4 GB ya da daha fazla bellekli kart gerekir |
-| **Disk ve indirme** | 4 GB ve üstü ekran kartında yaklaşık 18 GB indirme, kurulumdan sonra yaklaşık 20 GB yer; kurulum sırasında 27 GB boş alan olmalı. 12 GB ve üstü kartta daha büyük yazı modeli de iner: yaklaşık 20 GB indirme, 32 GB boş alan. Kart yoksa ya da küçükse yaklaşık 12 GB indirme, 20 GB boş alan yeter |
+| **Disk ve indirme** | 4 GB ve üstü ekran kartında yaklaşık 23 GB indirme, kurulumdan sonra yaklaşık 25 GB yer; kurulum sırasında 32 GB boş alan olmalı. 12 GB ve üstü kartta daha büyük yazı modeli de iner: yaklaşık 25 GB indirme, 37 GB boş alan. Kart yoksa ya da küçükse yaklaşık 16 GB indirme, 25 GB boş alan yeter |
 
 macOS, Premiere Elements ve Premiere Rush desteklenmiyor.
 
@@ -328,6 +307,7 @@ Buna göre tasarlandı: bütün parçaların sürümü sabit ve yedeği bu depod
 |---|---|
 | Uzantılar menüsünde görünmüyor | Kurulumu tekrar çalıştır, Premiere'i tamamen kapatıp aç |
 | Premiere'i yeni sürüme yükselttikten sonra kayboldu | Kurulumu bir kez daha çalıştır, yeni sürüme izin verir |
+| Bir özellik çalışmıyor | **Diğer > Ayarlar > Her şeyi dene**: hangisinin bozuk olduğunu gösterir, tek düğmeyle onarır |
 | "ffmpeg yok" ya da "Motor yok" yazıyor | Kurulumu tekrar çalıştır, eksikleri tamamlar |
 | Çok fazla ya da çok az kesiyor | Başka bir **Tempo** seç ya da **İnce ayar**'dan eşiği değiştir |
 | Mikrofon yerine oyun sesi analiz ediliyor | **Ayarlar > Gelişmiş analiz > Ses akışı**'nı mikrofon kanalına ayarla |
@@ -351,7 +331,7 @@ Buna göre tasarlandı: bütün parçaların sürümü sabit ve yedeği bu depod
 powershell -ExecutionPolicy Bypass -File "$env:APPDATA\Adobe\CEP\extensions\ColiezAutoCut\scripts\uninstall.ps1" -RemoveFiles
 ```
 
-Eklentiyi ve yapay zekâ modellerini siler, Premiere ayarını eski hâline getirir. Projelerinde kullandığın abone panellerine ve `Masaüstü\Coliez Studio` klasöründeki çıktılarına dokunmaz. Konuşmayı yazıya döken modeller (yaklaşık 3,5 GB) başka programlarla ortak bir klasörde durur; istersen `%USERPROFILE%\.cache\huggingface\hub` içindeki adı `faster-whisper` geçen klasörleri de sil.
+Eklentiyi ve yapay zekâ modellerini siler, Premiere ayarını eski hâline getirir. **Ayarların, sohbetlerin ve kanal bilgilerin silinmez:** eklentiyi yeniden kurunca ya da başka bir Premiere sürümünde açınca kaldığın yerden devam edersin. Onları da silmek istersen komutun sonuna `-RemoveSettings` ekle. Projelerinde kullandığın abone panellerine ve `Masaüstü\Coliez Studio` klasöründeki çıktılarına dokunmaz. Konuşmayı yazıya döken modeller (yaklaşık 3,5 GB) başka programlarla ortak bir klasörde durur; istersen `%USERPROFILE%\.cache\huggingface\hub` içindeki adı `faster-whisper` geçen klasörleri de sil.
 
 </details>
 
@@ -375,6 +355,7 @@ Mimari, klasör yapısı ve sürüm çıkarma adımları [geliştirici kılavuzu
 | [FFmpeg](https://ffmpeg.org) | Ses ve video işleme | GPL / LGPL |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Yerel dil modelini çalıştırma | MIT |
 | [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) | An seçimi, kapak yazısı, başlık, açıklama | Apache-2.0 |
+| [Gemma 4 E4B](https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF) | Chat Coliez'in sesli araması | Apache-2.0 |
 | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) | Kapak çizen modeli çalıştırma | MIT |
 | [FLUX.2 klein 4B](https://huggingface.co/unsloth/FLUX.2-klein-4B-GGUF) | Kapak resmini çizme | Apache-2.0 |
 | [YOLOX-S](https://github.com/Megvii-BaseDetection/YOLOX) | Karede insan olup olmadığını anlama | Apache-2.0 |

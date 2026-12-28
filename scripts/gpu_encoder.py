@@ -16,6 +16,7 @@ import time
 
 MODEL = 'large-v3-turbo'
 ONNX = 'encoder_turbo_fp16.onnx'
+SMALL = 'encoder_turbo_q4f16.onnx'      # sesli arama: 0,85 GB (asli 1,66); karti ses ve yazi modeliyle paylasir. 71 kelimede 5 fark (asli 3), cumle basi 0,6 sn
 PROBE_FILE = 'speech_gpu.json'
 PROBE_TIMEOUT = 120
 RETRY_SEC = 24 * 3600   # 'olmadi' karari kalici degil: deneme aninda oyun acik ya da kart bellegi dolu olabilir
@@ -23,6 +24,7 @@ SLOW_SEC = 1.2          # denemede parca basina bundan yavas kart (tumlesik) isl
 STALL_SEC = 4.0         # is sirasinda art arda STALL_MAX parca bu kadar surerse kart bellegi dolu demektir
 STALL_MAX = 3
 SAME_MIN = 0.98         # deneme sonucunun asil modelle benzerligi (kosinus)
+SAME_SMALL = 0.75       # 4 bitlik kopyada 0,83 cikiyor
 MELS, FRAMES = 128, 3000
 
 
@@ -31,10 +33,10 @@ def folder():
     return os.path.join(la, 'ColiezAutoCut', 'runtime')
 
 
-def files(rt=None):
+def files(rt=None, small=False):
     """(paket klasoru, model) ya da None: ikisi de kurulum tarafindan dogrulanmis olmali."""
     base = os.path.join(rt or folder(), 'speech')
-    pkg, onnx = os.path.join(base, 'pkg'), os.path.join(base, ONNX)
+    pkg, onnx = os.path.join(base, 'pkg'), os.path.join(base, SMALL if small else ONNX)
     if os.path.isfile(os.path.join(pkg, '.kurulum-tamam')) and os.path.isfile(onnx) and os.path.isfile(onnx + '.ok'):
         return pkg, onnx
     return None
@@ -105,7 +107,7 @@ def probe_main(pkg, onnx):
         best = min(best, time.time() - t)
     same = similarity(sample(y), REFERENCE)
     print('GPU_ENC %.3f %.4f' % (best, same), flush=True)
-    return 0 if same >= SAME_MIN and best <= SLOW_SEC else 1
+    return 0 if same >= (SAME_SMALL if onnx.endswith(SMALL) else SAME_MIN) and best <= SLOW_SEC else 1
 
 
 def stamp(onnx):
@@ -126,7 +128,7 @@ def stamp(onnx):
 
 
 def works(pkg, onnx):
-    path, st = os.path.join(folder(), PROBE_FILE), stamp(onnx)
+    path, st = os.path.join(folder(), 'call_' + PROBE_FILE if onnx.endswith(SMALL) else PROBE_FILE), stamp(onnx)
     try:
         with open(path, encoding='utf-8') as f:
             d = json.load(f)
@@ -186,9 +188,9 @@ class Encoder:
         self.sess = None
 
 
-def ready(name):
+def ready(name, small=False):
     """Bu is kartta yapilabilir mi. faster_whisper yuklenmeden ONCE cagrilir (onnxruntime surumu ona gore secilir)."""
-    f = files() if sys.platform == 'win32' and name in (MODEL, 'turbo') else None
+    f = files(small=small) if sys.platform == 'win32' and name in (MODEL, 'turbo') else None
     return f if f and works(*f) and use_package(f[0]) else None
 
 

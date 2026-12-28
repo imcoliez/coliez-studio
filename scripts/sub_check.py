@@ -57,6 +57,7 @@ def bare(w):
 
 
 BUDGET_SEC = 150             # yavas bilgisayarda (kart dolu, islemci) sure siniri: once en supheli parcalar okunur, kalan az supheliler atlanir
+PICK_BUDGET_SEC = 60
 LOW_P = 0.5
 NEAR = 1                     # supheli satirin iki yanindan okunan satir: supheli yeri olmayan uzun bolumler modele hic okutulmaz
 
@@ -242,8 +243,12 @@ def pick(llm, game, names, choices):
     geldigi modele soylenmez, yerleri de degisir: hep ayni harfi secme egilimi sonucu bozmasin."""
     who = (' Videoda geçebilecek özel adlar: %s.' % ', '.join(n for n in names if n)) if any(names) else ''
 
+    t0 = time.time()
+
     def one(k):
         part = choices[k:k + PICK_BATCH]
+        if time.time() - t0 > PICK_BUDGET_SEC:   # yavas bilgisayar: kararsiz kalan yerlerde ilk dinleyis kalir
+            return [''] * len(part)
         rows, keys = [], [str(n + 1) for n in range(len(part))]
         for n, c in enumerate(part):
             x, y = (c['a'], c['b']) if (k + n) % 2 else (c['b'], c['a'])

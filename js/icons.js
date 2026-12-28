@@ -13,6 +13,7 @@
     chan: 'M4 20V11M10 20V5M16 20v-7M21 20H3',
     tools: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
     set: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM10.2 5.6L10.5 3.1L13.5 3.1L13.8 5.6L15.3 6.3L17.2 4.7L19.3 6.8L17.7 8.7L18.4 10.2L20.9 10.5L20.9 13.5L18.4 13.8L17.7 15.3L19.3 17.2L17.2 19.3L15.3 17.7L13.8 18.4L13.5 20.9L10.5 20.9L10.2 18.4L8.7 17.7L6.8 19.3L4.7 17.2L6.3 15.3L5.6 13.8L3.1 13.5L3.1 10.5L5.6 10.2L6.3 8.7L4.7 6.8L6.8 4.7L8.7 6.3z',
+    more: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
     mute: 'M4 9.5v5h4l5 4v-13l-5 4zM17 10l4 4M21 10l-4 4',
     mic: 'M12 15a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21M9 21h6',
     zoom: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20M10.5 8v5M8 10.5h5',
@@ -26,12 +27,14 @@
     repeat: 'M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3',
     camera: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z',
     swap: 'M3 6h8v12H3zM13 6h8v12h-8zM9 12h6',
+    wave: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4',
+    check: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
     game: 'M7.5 7h9a5 5 0 0 1 5 5.5c0 2.5-.8 5-2.8 5-1.600 0-2.200-2-3.700-2h-6c-1.500 0-2.100 2-3.700 2-2 0-2.800-2.500-2.800-5A5 5 0 0 1 7.500 7zM8.500 10v3.500M6.800 11.700h3.500M15 11h.5M17.500 12.800h.5',
     folder: 'M3 6h6l2 2h10v11H3z'
   };
   const AT = [
-    ['.stepx', { all_cut: 'cut', all_cens: 'mute', all_zoom: 'zoom', all_fade: 'fade', all_teaser: 'film', all_calls: 'bell', all_srt: 'file', all_tlsubs: 'subs', all_shorts: 'shorts', all_thumb: 'image', all_meta: 'text' }],
-    ['details.tool', { box_1: 'text', box_2: 'bell', tl_ch: 'list', tl_rep: 'repeat', tl_zoom: 'zoom', tl_sh: 'shorts', tl_cam: 'camera', tl_tr: 'swap', tl_edge: 'fade', tl_lib: 'folder', tl_tts: 'mic' }]
+    ['.stepx', { all_cut: 'cut', all_cens: 'mute', all_zoom: 'zoom', all_fade: 'fade', all_even: 'wave', all_check: 'check', all_teaser: 'film', all_calls: 'bell', all_srt: 'file', all_tlsubs: 'subs', all_shorts: 'shorts', all_thumb: 'image', all_meta: 'text' }],
+    ['details.tool', { box_1: 'text', box_2: 'bell', tl_ch: 'list', tl_rep: 'repeat', tl_zoom: 'zoom', tl_sh: 'shorts', tl_cam: 'camera', tl_tr: 'swap', tl_edge: 'fade', tl_even: 'check', tl_batch: 'list', tl_lib: 'folder', tl_tts: 'mic' }]
   ];
 
   function icon(name, cls) {
@@ -43,6 +46,8 @@
   const chip = (name) => { const c = document.createElement('span'); c.className = 'chip'; c.appendChild(icon(name)); return c; };
 
   document.querySelectorAll('.tab[data-tab]').forEach((b) => { if (P[b.dataset.tab]) b.insertBefore(icon(b.dataset.tab), b.firstChild); });
+  const games = document.getElementById('go_games');
+  if (games) games.insertBefore(icon('game'), games.firstChild);
   document.querySelectorAll('.tile[data-go]').forEach((b) => { if (P[b.dataset.go]) b.insertBefore(chip(b.dataset.go), b.firstChild); });
   document.querySelectorAll(AT[0][0]).forEach((l) => { const i = l.querySelector('input'), n = i && AT[0][1][i.id]; if (n) i.insertAdjacentElement('afterend', chip(n)); });
   const game = document.querySelector('.gamerow');

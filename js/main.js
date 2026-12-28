@@ -107,7 +107,8 @@
     throw new Error(T('Başka bir sequence açılmış, işlenen sequence geri açılamadı: kalan adımlar yapılmadı.'));
   }
   let jobSeq = '';   // suren isin (sourceJob) klipleri hangi sequence'ten okundu
-  const holdSeq = () => ensureSeq(jobSeq);
+  // Klip okumayan isler (karartma, gecis) kendi sequence'ini bilmez: "Hepsini yap" surerken onunki sabittir (allinone.js pinned)
+  const holdSeq = async () => { const id = jobSeq || (window.ACF.pinned ? window.ACF.pinned() : ''); await ensureSeq(id); return id; };
   function setProgress(x) { $('prog').style.width = Math.round(100 * x) + '%'; }
   function fmt(sec) {
     sec = Math.max(0, Math.round(sec));
@@ -192,13 +193,15 @@
     return '';
   };
   const expandEnv = (s) => String(s).replace(/%([^%]+)%/g, (m, k) => envVal(k) || m);
+  let shellFolders = '';
   function knownFolderReg(val) {
     // chcp 65001: "Masaüstü" gibi Turkce yollar OEM kod sayfasinda bozulmasin (test edildi)
     // verbatim: cmd /s /c "..." ic tirnaklari ters bolulu kacisla anlamiyor
-    const out = String(execFileSync(((process.env.SystemRoot || process.env.windir || 'C:\\Windows') + '\\System32\\cmd.exe'), ['/d', '/s', '/c',
-      `"chcp 65001>nul & reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders" /v ${val}"`],
+    // iki klasor de ayni anahtarda: kayit defteri bir kez okunur
+    if (!shellFolders) shellFolders = String(execFileSync(((process.env.SystemRoot || process.env.windir || 'C:\\Windows') + '\\System32\\cmd.exe'), ['/d', '/s', '/c',
+      `"chcp 65001>nul & reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders""`],
     { windowsHide: true, encoding: 'utf8', timeout: KNOWN_REG_MS, windowsVerbatimArguments: true }) || '');
-    const m = out.match(new RegExp('^\\s*' + val + '\\s+REG_(?:EXPAND_)?SZ\\s+(.+?)\\s*$', 'mi'));
+    const m = shellFolders.match(new RegExp('^\\s*' + val + '\\s+REG_(?:EXPAND_)?SZ\\s+(.+?)\\s*$', 'mi'));
     return m ? expandEnv(m[1]) : '';
   }
   function knownFolderPs(name) {
@@ -347,6 +350,7 @@
     return pr;
   }
 
+  const probeAgain = (file) => { probeCache.delete(file); };
   async function ffmpegVersion() {
     const r = await runProc(ffmpegPath(), ['-version']);
     return (r.text.split(/\r?\n/)[0] || '?');
@@ -1953,19 +1957,34 @@
     const C = window.ACSUBCHECK;
     llmNext = !!C && C.enabled();
     let tr;
-    try { tr = await getTranscript(g, label); } finally { llmNext = false; }
+    try { tr = await cursesHeard(g, await getTranscript(g, label), label); } finally { llmNext = false; }
     if (!C || !C.wants(tr, $('sublang').value)) return tr;
     const segs = await C.run(tr.segs, g.media, g.stream, label);
     if (!segs) return tr;
-    const x = Object.assign({}, tr, { segs, chk: C.VERSION });
+    return keepTranscript(g, Object.assign({}, tr, { segs, chk: C.VERSION }));
+  }
+  function keepTranscript(g, x) {
     transcripts.set(g.key, x);
     protCache.clear();
-    const cf = $('usecache').checked ? trCacheFile(g.media, g.stream, tr.sig) : null;
+    const cf = $('usecache').checked ? trCacheFile(g.media, g.stream, x.sig) : null;
     if (cf) {
-      try { fs.writeFileSync(cf, JSON.stringify({ lo: x.lo, hi: x.hi, segs, speech: x.speech, quiet: x.quiet || [], unheard: x.unheard || [], lang: x.lang || '', chk: x.chk })); }
+      try { fs.writeFileSync(cf, JSON.stringify({ lo: x.lo, hi: x.hi, segs: x.segs, speech: x.speech, quiet: x.quiet || [], unheard: x.unheard || [], lang: x.lang || '', chk: x.chk, crs: x.crs })); }
       catch (e) { log('ℹ ' + T('Transkript önbelleğe yazılamadı: ') + e.message); }
     }
     return x;
+  }
+  // Yanlis yazilan kufurler sesle karsilastirilip duzeltilir (js/cursefix.js); sansur, altyazi, fragman ve Shorts ayni duzeltilmis yaziyi okur
+  async function cursesHeard(g, tr, label) {
+    const F = window.ACCURSE, lang = $('sublang').value === 'auto' ? tr.lang : $('sublang').value;
+    if (!F || tr.crs === F.VERSION || (lang && lang !== 'tr')) return tr;
+    let r = null;
+    try { r = await F.run(tr.segs, g.media, g.stream, curseRules(), (items) => scoreTexts(items, label)); } catch (e) {
+      if (cancel) throw e;
+      log('⚠ ' + T('Küfürlerin yazılışı denetlenemedi: ') + e.message);
+    }
+    if (!r) return tr;
+    if (r.picks.length) log(`✔ ${r.picks.length} ${T('küfrün yazılışı sesle düzeltildi.')}`);
+    return keepTranscript(g, Object.assign({}, tr, { segs: r.segs, crs: F.VERSION }));
   }
   const speechOf = (key) => { const t = transcripts.get(key); return t ? t.speech : null; };
   // Son transkriptlerin tanidigi dil (altyazi yazim kurallari icin; "Dil: otomatik"te kullanilir)
@@ -2375,6 +2394,7 @@
     const t = e.target;
     if (!censorState || !t.dataset || t.dataset.ci === undefined) return;
     censorState.items[+t.dataset.ci].on = t.checked;
+    censorState.items[+t.dataset.ci].kept = !t.checked;   // bilerek acik birakildi: yayin oncesi kontrol dokunmaz
     renderCensorList();
   });
   $('censlist').addEventListener('click', async (e) => {
@@ -2702,7 +2722,7 @@
   async function runPs(name, args) {
     const script = path.join(extDir(), 'scripts', name);
     let pending = ''; // yarim gelen satiri sonraki parcaya sakla (ceviri tam satir ister)
-    const emit = (l) => { if (l.trim() && !/^(EXT[A-Z]+|LATEST)\b/.test(l.trim())) log(l.trimEnd()); };
+    const emit = (l) => { if (l.trim() && !/^(EXT[A-Z]+|LATEST|ADIM|ILERLEME|PLAN)\b/.test(l.trim())) log(l.trimEnd()); };
     const r = await runProc(((process.env.SystemRoot || process.env.windir || 'C:\\Windows') + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...args, '-Lang', I18N.lang, '-Panel'], {
       keep: 20000,
       onText: (t) => {
@@ -2845,7 +2865,7 @@
   }
   $('updcheck').onclick = manualUpdateCheck;
   $('updcheck2').onclick = manualUpdateCheck;
-  $('updnow').onclick = () => { $('updbar').style.display = 'none'; $('updateall').onclick(); };
+  $('updnow').onclick = () => { if (busy) { log('ℹ ' + T('Önce çalışan iş bitsin.')); return; } $('updbar').style.display = 'none'; $('updateall').onclick(); };
   $('updlater').onclick = () => { $('updbar').style.display = 'none'; };
   setTimeout(() => { checkUpdates(false).catch(() => {}); }, 8000);
   // Panelden guncelleyen ya da Kur.bat ile kuran kisi: yapay zeka parcalarini yalnizca kurulum programi getirir
@@ -3055,6 +3075,7 @@
   // ---------- sistem testi / log ----------
   $('selftest').onclick = async () => {
     log(`— Sistem testi (Coliez Studio v${VERSION}) —`);
+    const exam = window.ACEXAM ? window.ACEXAM.start() : null;
     log('Eklenti klasörü: ' + extDir());
     const ff = ffmpegPath();
     log('ffmpeg yolu: ' + ff + (ff === 'ffmpeg' ? ' (bin klasöründe yok, PATH aranacak)' : ''));
@@ -3071,6 +3092,7 @@
     const eng = await detectEngine(true);
     log('Konuşma tanıma: ' + (eng ? $('enginestat').textContent : 'motor yok') + ' | model: ' + $('submodel').value);
     log(String(await evalJSX('selfTest()')));
+    await exam;
     log('— test bitti —');
   };
   // Arayuz dili: secim kaydedilir, panel yeniden yuklenir
@@ -3149,7 +3171,9 @@
     name = TAB_MOVED[name] || name;
     if (!document.querySelector(`.tabpane[data-pane="${name}"]`)) name = 'home'; // eski surumden kalan (Dolgu) sekme
     document.body.dataset.tab = name;
-    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+    const own = document.querySelector(`.tab[data-tab="${name}"]`), inMore = !!own && !own.closest('.tabs');   // "Diğer"in icindeki sayfa
+    document.querySelectorAll('.tab').forEach((b) => { b.classList.toggle('on', b.dataset.tab === name); b.classList.toggle('ic-sayfa', inMore && b.dataset.tab === 'more'); });
+    if (inMore) $('back_name').textContent = own.textContent;
     document.querySelectorAll('.tabpane').forEach((q) => q.classList.toggle('on', q.dataset.pane === name));
     try { localStorage.setItem('coliezautocut_tab', name); } catch (e) {}
   }
@@ -3195,9 +3219,9 @@
 
   // Araclar sekmesi (js/tools.js) bu yardimcilari kullanir
   window.ACF = {
-    $, T, log, fmt, ytTime, copyText, exportDir, outDir, stamp, num, tick, fileUrlOf, ffmpegPath, runProc, probeMedia,
+    $, T, log, fmt, ytTime, copyText, exportDir, outDir, stamp, num, tick, fileUrlOf, ffmpegPath, runProc, probeMedia, probeAgain,
     evalJSX, evalJSXTimeout, fetchClips, timelineWords, trustedWords, sourceJob, analyzeMedia, playMedia, curseRules, mediaGroups, setProgress,
-    ensureSeq, holdSeq, checkCutLength, generateSubtitles, styledSubtitles, relisten, scoreTexts, transcriptModel, detectedLang, D, S, WIN,
+    ensureSeq, holdSeq, findCurses, applyCensor, keptCurses: () => (censorState ? censorState.items.filter((w) => w.kept).map((w) => w.text) : []), checkCutLength, generateSubtitles, styledSubtitles, relisten, scoreTexts, transcriptModel, detectedLang, D, S, WIN,
     VERSION, detectEngine, extDir, runOneClick, playDone, desktopDir, videoDir, videoFound, rootDir, runPs, closeModal: () => $('mclose').onclick(),
     stopAudio: () => { if (audioEl) audioEl.pause(); }, clearWordCache: () => protCache.clear(),
     aiSoon: (on) => { aiAhead = !!on; if (window.ACSTUDIO && window.ACSTUDIO.hold) window.ACSTUDIO.hold(aiAhead); }, isBusy: () => busy, isCancelled: () => cancel, resetCancel: () => { cancel = false; }, baseVideoName, preflight, setAutoStreams, backupOnce, procs, killAll

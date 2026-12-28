@@ -60,7 +60,7 @@
   const TABS = /^(?:ana|kes|altyazi|shorts|kapak|yayin|kanal|araclar|ayarlar|settings|tools|channel|publish)$/;
   function direct(s) {
     const t = s.match(/^(?:bana )?(\S+)(?: \S+)? (?:sekme|sayfa|bolum)(?:si|sine|sini|sayfasini|yi|u|unu|une)?(?: ne)? (?:ac|git|gec|gecir|goster)$/) || s.match(/^open (?:the )?(\S+) tab$/);
-    return t && TABS.test(t[1]) ? { id: 'sekme_ac', deger: t[1] } : null;
+    return t && (TABS.test(t[1]) || t[1] === 'diger' || t[1] === 'more') ? { id: 'sekme_ac', deger: t[1] } : null;
   }
   // "kanalimi bagla: Ben Coliez" / "Ben Coliez kanalini bagla"
   function link(text) {
@@ -139,7 +139,7 @@
 
   // ---------- paneldeki ayarlar ----------
   // all_shcover: Shorts sekmesindeki vr_cover'in ana sekmedeki esi, ayar bir kez sunulur
-  const SKIP = /^(?:all_go|all_game|all_shcover|th_game|all_stop|all_pause|stop|m(?:stop|report|close)|bstop|viewall|censfilein|th_go|vr_auto|vr_find|oneclick|analyze|subonly|m_go|th_save|th_wishgo|vr_cwishgo|th_wish|vr_cwish|v_channel|ch2_find|ch2_change|th_n|vr_n|m_desc|m_tags|diagsave2|censfind|censapply)$/;
+  const SKIP = /^(?:all_go|all_game|all_shcover|th_game|all_stop|all_pause|stop|m(?:stop|report|close)|bstop|bpause|viewall|censfilein|th_go|vr_auto|vr_find|oneclick|analyze|subonly|m_go|th_save|th_wishgo|vr_cwishgo|th_wish|vr_cwish|v_channel|ch2_find|ch2_change|th_n|vr_n|m_desc|m_tags|diagsave2|censfind|censapply)$/;
   // Ekranda yan yana duran, tek basina adi belli olmayan ayarlar
   const NAMES = { vr_cl1: 'Birinci satırın yazısı', vr_cl2: 'İkinci satırın yazısı', th_l1: 'Birinci satırın yazısı', th_l2: 'İkinci satırın yazısı', vr_csize: 'Kapak yazısının boyutu', th_size: 'Kapak yazısının boyutu', vr_clogosize: 'Oyun logosunun boyutu', vr_barcol: 'İlerleme çubuğunun rengi', vr_hooktxt: 'Üst başlık metni', vr_hookdur: 'Üst başlığın süresi', vr_hookcol: 'Üst başlığın rengi', vr_endpre: 'Hazır bitiş yazısı', vr_end: 'Bitiş yazısının metni', vr_endsec: 'Bitiş yazısının süresi', vr_endcol: 'Bitiş yazısının rengi', vr_endstyle: 'Bitiş yazısının görünümü', vr_endboxcol: 'Bitiş yazısının kutu rengi', th_owncol: 'Kapak yazısının kendi rengi', th_glowcol: 'Karakter ışığının rengi', th_mark: 'İşaretin şekli', th_mcol: 'İşaretin rengi', th_eppos: 'Bölüm numarasının köşesi', subcolor: 'Altyazı vurgu rengi', subsize: 'Altyazı boyutu', subpreset: 'Altyazı stili', vr_len: 'Shorts klip uzunluğu (süre)' };
   const area = (id, tab) => (/^th_/.test(id) ? 'Kapak' : /^vr_c(?!over|lean)/.test(id) ? 'Shorts kapağı' : /^vr_/.test(id) ? 'Shorts' : tab);

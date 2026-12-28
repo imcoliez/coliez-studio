@@ -5,8 +5,10 @@
   if (!A || !C || !st || !$('ch2_all')) return;
   const { T, log } = A, SURE_MS = 4000, SOON_MS = 700, fs = require('fs');
   const nameOf = (x) => x.info.ad || x.info.kulp || T('Kanal');
-  const busy = () => A.isBusy() || st.isRunning() || document.body.classList.contains('allrun') || !!(root.ACBOT && root.ACBOT.running());
-  const free = () => { if (busy()) throw new Error(T('Süren iş bitince kanal değiştirebilirsin.')); };
+  const jobs = () => A.isBusy() || st.isRunning() || document.body.classList.contains('allrun');
+  const busy = () => jobs() || !!(root.ACBOT && root.ACBOT.running());
+  const refuse = () => { throw new Error(T('Süren iş bitince kanal değiştirebilirsin.')); };
+  const free = () => { if (busy()) refuse(); };
   let leaving = false;
   function reload() { leaving = true; setTimeout(() => root.location.reload(), SOON_MS); }   // sohbetteki is karti kaydedilsin
   function go(id) {
@@ -25,7 +27,7 @@
       : all.find((x) => names(x).includes(q)) || (all.filter((x) => names(x).some((n) => n.includes(q))).length === 1 ? all.find((x) => names(x).some((n) => n.includes(q))) : null);
     if (!hit) throw new Error(`${T('Hangi kanal')}: ${all.map(nameOf).join(', ')}`);
     if (hit.on) throw new Error(T('Zaten bu kanaldasın.'));
-    if (A.isBusy()) free();
+    if (jobs()) refuse();   // sohbetten istendiginde sohbetin kendi cevabi is sayilmaz
     C.plan(hit.id); reload();
   }
   function remove(id) {
@@ -74,7 +76,7 @@
       b.onclick = menu;
     });
   }
-  root.ACCHANBAR = { draw, go, byName };
+  root.ACCHANBAR = { draw, go, byName, free };
   draw();
   const s = C.state;
   if (s.moved) { const on = C.list().find((x) => x.on); if (on) log(`✔ ${T('Etkin kanal')}: ${nameOf(on)}`); }

@@ -93,6 +93,13 @@ def long_list(ch, ytdlp, lang, ids=None):
              'begeni': None, 'sure': e.get('duration')} for e in d.get('entries') or [] if e.get('id')]
 
 
+def shorts_list(ch, ytdlp, lang):
+    """RSS calismazsa son Shorts'lar kanalin Shorts sekmesinden (tarih ve begeni orada yok)."""
+    d = ci.ytdlp_json(ytdlp, ['--playlist-items', '1-15', '--extractor-args', 'youtube:lang=' + lang, ci.channel_url(ch, 'shorts')], ci.TIMEOUT * 2)
+    return [{'id': e.get('id') or '', 'baslik': e.get('title') or '', 't': e.get('timestamp'), 'izlenme': e.get('view_count'),
+             'begeni': None, 'sure': None} for e in d.get('entries') or [] if e.get('id')]
+
+
 def with_titles(counts, titled):
     """Sayilar Ingilizce, basliklar kanalin dilindeki listeden: Turkce sayfadaki '1,2 B' (bin) yt-dlp'de milyar okunuyor."""
     if not counts:
@@ -156,7 +163,15 @@ def collect(ch, ytdlp, out, lang):
     if not a.get('abone') and not longs and not rss:
         raise RuntimeError('Kanal istatistikleri alınamadı. İnternet bağlantını kontrol et.')
     same = old if old.get('id') == cid and cid else {}
+    listed = bool(longs)
     longs, shorts = merge(rss, longs) if longs or rss else (same.get('uzun', []), same.get('shorts', []))
+    if not rss and listed:
+        # YouTube'un RSS adresi calisan kanalda da 404 donebiliyor: "Kanal bulunamadi" yazilmaz, Shorts da bos kalmaz
+        errors[:] = [e for e in errors if not e.startswith('rss:')]
+        quiet = []
+        counts = tried(quiet, 'shorts', lambda: shorts_list(ch, ytdlp, 'en'), [])
+        titled = tried(quiet, 'shorts', lambda: shorts_list(ch, ytdlp, lang), []) if counts else []
+        shorts = with_titles(counts, titled) if counts else same.get('shorts', [])
     pic = lambda lst, n: ci.save_image('https://i.ytimg.com/vi/%s/mqdefault.jpg' % lst[0]['id'], os.path.join(out, n)) if lst else ''  # noqa: E731
     top = sorted((v for v in longs if v.get('izlenme') is not None), key=lambda v: -v['izlenme'])[:TOP]
     with ThreadPoolExecutor(max_workers=TOP) as ex:

@@ -26,16 +26,17 @@
   function makeHost(o) {
     let cur = null, timer = null, hold = 0, idle = o.idleMs;
     const arm = () => { clearTimeout(timer); if (cur && !hold) timer = setTimeout(close, idle); };
-    function close() { clearTimeout(timer); const c = cur; cur = null; if (c) { c.done(''); o.kill(c.p); } }
+    function close() { clearTimeout(timer); const c = cur; cur = null; if (c) { c.done(''); o.kill(c.p); } return c ? c.over : Promise.resolve(); }   // sonuc: surec gercekten bitti (kart bosaldi)
     function ready() {
       clearTimeout(timer);
       if (cur) return cur.port;
       const me = {};
       me.port = new Promise((res) => { me.done = res; });
+      me.over = new Promise((res) => { me.end = res; });
       try { me.p = o.spawn(); } catch (e) { return Promise.resolve(''); }
       cur = me;
-      const gone = () => { me.done(''); if (cur === me) { cur = null; clearTimeout(timer); } };
-      me.p.stdout.on('data', lineReader(o.StringDecoder, (l) => { const m = /^PORT (\d+(?::cpu|:dar|:pencere)?)$/.exec(l.trim()); if (m) me.done(m[1]); }));
+      const gone = () => { me.done(''); me.end(); if (cur === me) { cur = null; clearTimeout(timer); } };
+      me.p.stdout.on('data', lineReader(o.StringDecoder, (l) => { const m = /^PORT (\d+(?::cpu|:dar|:pencere|:tel|:telcpu)?)$/.exec(l.trim()); if (m) me.done(m[1]); }));
       me.p.stderr.on('data', () => {});
       if (me.p.stdin) me.p.stdin.on('error', () => {});
       me.p.on('error', gone);

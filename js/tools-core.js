@@ -287,10 +287,11 @@
     }
     return teaserRange(words, s, Math.max(m.hitEnd, s + o.min - 0.5), Object.assign({}, o, { back: 0.6, fwd: 1.5 }));
   }
-  // Fragman sirasi: en guclu an once (ilk saniyede yakalar), kalanlar videodaki sirasiyla
+  // Fragman sirasi: izleyeni en cok durduran giris (yapay zekanin 'open' puani, yoksa anin puani) once, kalanlar videodaki sirasiyla
+  const openOf = (p) => (p.open === undefined ? p.score * 0.8 : p.open);
   function hookFirst(picks) {
     if (picks.length < 2) return picks.slice();
-    const top = picks.reduce((a, b) => (b.score > a.score ? b : a));
+    const top = picks.reduce((a, b) => (openOf(b) > openOf(a) ? b : a));
     return [top].concat(picks.filter((p) => p !== top).sort((a, b) => a.s - b.s));
   }
 
@@ -320,21 +321,24 @@
 
   // Fragman anlari: skor sirali adaylardan (s,e,score) birbirinden uzak, toplamda ~target sn olanlari secer; zaman sirasiyla dondurur.
   // o: {target, skip (bastan atlanacak sn), spread (iki an arasi en az sn), maxN, range(it) -> {s,e}}
-  function teaserPicks(items, o) {
+  function teaserPicks(list, o) {
     const c = Object.assign({ target: 20, skip: 60, spread: 20, maxN: 4, until: Infinity, floor: 0, range: (it) => ({ s: it.s, e: it.e }) }, o || {});
+    // giris puani olan anlar one alinir: iyi giris listenin altinda kalip disarida kalmasin
+    const rank = (it) => (it.open === undefined ? it.score : it.score * 0.6 + it.open * 0.4);
+    const items = list.slice().sort((a, b) => rank(b) - rank(a));
     const out = [];
     let sum = 0;
     for (const it of items) {
       if (out.length >= c.maxN || sum >= c.target - 1.5) break;
       if (it.s < c.skip || it.e > c.until) continue;
-      if (out.length >= 2 && it.score < c.floor) break;   // zayif anla uzatma: kisa ama guclu fragman
+      if (out.length >= 2 && it.score < c.floor) continue;   // zayif anla uzatma: kisa ama guclu fragman
       const r = c.range(it);
       if (out.some((x) => r.s < x.e + c.spread && x.s < r.e + c.spread)) continue;
       if (out.length && sum + (r.e - r.s) > c.target + 3) continue;
-      out.push({ s: r.s, e: r.e, score: it.score, hit: it.hit });
+      out.push({ s: r.s, e: r.e, score: it.score, hit: it.hit, open: it.open });
       sum += r.e - r.s;
     }
-    if (!out.length && items.length) { const r = c.range(items[0]); out.push({ s: r.s, e: r.e, score: items[0].score, hit: items[0].hit }); }
+    if (!out.length && items.length) { const r = c.range(items[0]); out.push({ s: r.s, e: r.e, score: items[0].score, hit: items[0].hit, open: items[0].open }); }
     return out.sort((a, b) => a.s - b.s);
   }
 
@@ -510,11 +514,18 @@
     const col = assCol(o.endColor || '#FFD600');
     if (o.endStyle === 'kutu') {
       const back = assCol(o.endBoxColor || '#000000', '30');
-      return `Style: End,Impact,${size},${col},&H00FFFFFF,${back},&H00000000,-1,0,0,0,100,100,0,0,3,${Math.round(size * 0.25)},0,5,0,0,0,1`;
+      return `Style: End,Impact,${size},${col},&H00FFFFFF,${back},&H00000000,-1,0,0,0,100,100,0,0,3,${Math.round(size * 0.25)},0,5,${Math.round(W * SIDE)},${Math.round(W * SIDE)},0,1`;
     }
     // kenarli; serit stilinde arkadaki tam genislik bant ayrica cizilir
-    return `Style: End,Impact,${size},${col},&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,${Math.round(size * 0.1)},${o.endStyle === 'serit' ? 0 : 2},5,0,0,0,1`;
+    return `Style: End,Impact,${size},${col},&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,${Math.round(size * 0.1)},${o.endStyle === 'serit' ? 0 : 2},5,${Math.round(W * SIDE)},${Math.round(W * SIDE)},0,1`;
   }
+  const FIT = typeof window !== 'undefined' && window.ACTEXTFIT ? window.ACTEXTFIT : require('./textfit.js');
+  const SIDE = 0.07, END_GROW = 1.18, HOOK_ROWS = 2, END_ROWS = 3;
+  // Sigmayan yazi kucultulur: uzun kelime ya da uzun kanal adi kenardan tasip yarim kalmasin
+  const fitTag = (text, W, o) => {
+    const s = FIT.fit(String(text).split(/\s+/).filter(Boolean), Object.assign({ font: 'Impact', width: W * (1 - 2 * SIDE) }, o));
+    return s < o.size ? `{\\fs${s}}` : '';
+  };
   function overlayAss(o) {
     const W = o.w, H = o.h, hook = String(o.hook || '').trim(), wm = String(o.wm || '').trim(), endTxt = String(o.end || '').trim();
     if (!hook && !wm && !endTxt && !(o.flashes && o.flashes.length)) return null;
@@ -534,9 +545,9 @@
     const end = Math.max(0.1, o.dur);
     if (hook) {
       const he = o.hookDur > 0 ? Math.min(end, o.hookDur) : end;
-      ev.push(`Dialogue: 1,${assT(0)},${assT(he)},Hook,,0,0,0,,{\\fad(150,200)}${assEsc(hook)}`);
+      ev.push(`Dialogue: 1,${assT(0)},${assT(he)},Hook,,0,0,0,,{\\fad(150,200)}${fitTag(hook, W, { size: hs, pad: hs * 0.5, lines: HOOK_ROWS })}${assEsc(hook)}`);
     }
-    if (wm) ev.push(`Dialogue: 0,${assT(0)},${assT(end)},Wm,,0,0,0,,${assEsc(wm)}`);
+    if (wm) ev.push(`Dialogue: 0,${assT(0)},${assT(end)},Wm,,0,0,0,,${fitTag(wm, W, { font: 'Arial', size: ws, lines: 1 })}${assEsc(wm)}`);
     // flas: vurgu anlarinda bir anlik beyaz parlama
     for (const t of o.flashes || []) {
       if (t < 0 || t >= end) continue;
@@ -552,7 +563,7 @@
         const bh = Math.round(endSize(o, hs) * 1.7), by = Math.round(y - bh / 2);
         ev.push(`Dialogue: 2,${assT(t0)},${assT(end)},Dim,,0,0,0,,{\\an7\\pos(0,${by})\\fad(150,0)\\1c&H${assCol(o.endBoxColor || '#000000').slice(4)}&\\1a&H18&\\p1}m 0 0 l ${W} 0 ${W} ${bh} 0 ${bh}{\\p0}`);
       }
-      ev.push(`Dialogue: 2,${assT(t0)},${assT(end)},End,,0,0,0,,${pos}${END_ANIM[o.endAnim] || END_ANIM.pop}${assEsc(endTxt)}`);
+      ev.push(`Dialogue: 2,${assT(t0)},${assT(end)},End,,0,0,0,,${pos}${fitTag(endTxt, W, { size: endSize(o, hs), pad: endSize(o, hs) * 0.5, grow: END_GROW, lines: END_ROWS })}${END_ANIM[o.endAnim] || END_ANIM.pop}${assEsc(endTxt)}`);
     }
     return head.concat(ev).join('\n') + '\n';
   }

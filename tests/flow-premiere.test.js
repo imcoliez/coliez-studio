@@ -15,6 +15,8 @@ class Prop {
   at(t) { return (this.keys || []).find((k) => near(k[0], t.seconds)); }
   addKey(t) { if (!this.at(t)) { this.keys.push([t.seconds, this.getValueAtTime(t)]); this.keys.sort((a, b) => a[0] - b[0]); } }
   setValueAtKey(t, v) { const k = this.at(t); if (!k) throw new Error('anahtar kare yok'); k[1] = v; }
+  getKeys() { return this.keys ? this.keys.map((k) => new Time(k[0])) : undefined; }
+  getValueAtKey(t) { const k = this.at(t); return k ? k[1] : 0; }
   setInterpolationTypeAtKey() {}
   removeKeyRange(a, b) { this.keys = this.keys.filter((k) => k[0] < a.seconds - 1e-6 || k[0] > b.seconds + 1e-6); }
   getValueAtTime(t) {
@@ -39,7 +41,7 @@ function makePremiere(o = {}) {
       const v = track.kind === 'v'; this.comps = v ? [['AE.ADBE Opacity', [new Prop(100)]], ['AE.ADBE Motion', [new Prop([0.5, 0.5]), new Prop(100)]]] : [['AE.ADBE Audio Volume', [new Prop(false), new Prop(0.17782794)]]]; }
     copyTo(track, s, e, i) { const c = new Clip(track, this.item, s, e, i); c.name = this.name; c.disabled = this.disabled; c.comps = this.comps.map(([n, p]) => [n, p.map((x) => x.copy())]); c.trs = this.trs.map((x) => x.slice()); return c; }
     get projectItem() { return this.item; }
-    get start() { return new Time(this.s); } get end() { return new Time(this.e); } get inPoint() { return new Time(this.i); } get outPoint() { return new Time(this.i + this.e - this.s); }
+    get start() { return new Time(this.s); } get end() { return new Time(this.e); } set end(t) { this.e = t.seconds; } get inPoint() { return new Time(this.i); } get outPoint() { return new Time(this.i + this.e - this.s); }
     get components() { return list(this.comps.map(([matchName, p]) => ({ matchName, properties: list(p, 'numItems') })), 'numItems'); }
     getSpeed() { return 1; } isSpeedReversed() { return 0; }
     move(t) { this.s += t.seconds; this.e += t.seconds; }
@@ -76,7 +78,7 @@ function makePremiere(o = {}) {
       for (let i = 0; i < nv; i++) this.videoTracks.push(new Track(this, 'v', i + 1));
       for (let i = 0; i < na; i++) this.audioTracks.push(new Track(this, 'a', i + 1));
       this.projectItem = new Item(name, '', this);
-      const me = this, wrap = (m) => m && { get start() { return new Time(m.s); }, get name() { return m.name || ''; }, set name(v) { m.name = v; }, set end(v) { m.e = v && v.seconds !== undefined ? v.seconds : v; }, setColorByIndex() {}, set comments(v) { m.note = v; }, m };
+      const me = this, wrap = (m) => m && { get start() { return new Time(m.s); }, set start(v) { m.s = v.seconds; }, get end() { return new Time(m.e === undefined ? m.s : m.e); }, get name() { return m.name || ''; }, set name(v) { m.name = v; }, set end(v) { m.e = v && v.seconds !== undefined ? v.seconds : v; }, setColorByIndex() {}, set comments(v) { m.note = v; }, m };
       this.markers = { createMarker(s) { me.touched(); const m = { s: +s }; me.marks.push(m); me.marks.sort((a, b) => a.s - b.s); return wrap(m); }, getFirstMarker: () => wrap(me.marks[0]), getNextMarker: (x) => wrap(me.marks[me.marks.indexOf(x.m) + 1]), get numMarkers() { return me.marks.length; } };
     }
     touched() { this.writes++; if (w.active !== this) w.problems.push(`${this.name} açık değilken değiştirildi`); }

@@ -31,6 +31,7 @@ LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 SLOTS = 3                    # ekran kartinda ayni anda yazilan cevap (olcum: 3 parca 36 -> 24 sn); islemcide faydasi yok
 CTX = 16384                  # butun cevaplarin ortak hafizasi (-kvu)
 CTX_TIGHT = 12288            # kartta yer dar: tek cevap, kucuk hafiza; modelin daha cok katmani kartta kalir
+CTX_CALL = 4096              # sesli arama (--call): kucuk model, tek cevap, kisa gecmis
 ROOM_FULL = 5200             # MiB; model + SLOTS cevap bu kadar yere tamamen sigiyor (olcum: 5133)
 GPU_ARGS = ('-kvu', '-ub', '256')   # -ub 256: hesap bellegi yari yariya, hiz ayni
 CTX_CPU = 8192               # CPU'da kucuk baglam: RAM ve hiz icin
@@ -74,6 +75,15 @@ def cpu_server(exe):
     return exe
 
 
+EYES = 'mmproj-gemma-4-12b-F16.gguf'
+
+
+def eyes(model):
+    """Sohbete atilan gorselleri okuyan parca; kurulu degilse '' (yalnizca yazi)."""
+    p = os.path.join(os.path.dirname(model), EYES)
+    return p if os.path.basename(model).startswith('gemma-4-12b') and os.path.isfile(p) and os.path.isfile(p + '.ok') else ''
+
+
 def free_port():
     s = socket.socket()
     s.bind(('127.0.0.1', 0))
@@ -84,9 +94,11 @@ def free_port():
 
 class Llm:
     """llama-server'i baslatir; ekran kartinda (Vulkan) acilmazsa bir kez CPU ile yeniden dener."""
-    cpu = tight = False
+    cpu = tight = call = False
+    blind = False                # gorsel parcasiyla acilamadi: onsuz acilir
 
-    def __init__(self, exe, model, gpu_layers=-1):
+    def __init__(self, exe, model, gpu_layers=-1, call=False):
+        self.call = call
         self.proc = None
         self.shared = False
         self.lock = threading.Lock()
@@ -115,7 +127,8 @@ class Llm:
                     return False
         except Exception:  # noqa: BLE001 - kapanmis: kendi sunucusunu acar
             return False
-        self.port, self.shared, self.cpu, self.tight = int(port), True, kind == 'cpu', kind in ('dar', 'pencere')
+        self.port, self.shared, self.cpu, self.tight = int(port), True, kind in ('cpu', 'telcpu'), kind in ('dar', 'pencere')
+        self.call = kind.startswith('tel')
         return True
 
     def _shared_gone(self):
@@ -126,7 +139,7 @@ class Llm:
             LOCAL.open('http://127.0.0.1:%d/health' % self.port, timeout=5).close()
             return False
         except Exception:  # noqa: BLE001
-            self.shared, self.cpu = False, False
+            self.shared, self.cpu, self.call = False, False, False
             progress(asama='model_yukleniyor')
             try:
                 self._start_gpu(self.exe, self.model, -1)
@@ -143,6 +156,7 @@ class Llm:
         try:
             return self._start(exe, model, gpu_layers, KV_Q8 + type(KV_Q8)(fit))
         except Exception:  # noqa: BLE001
+            self.blind = True
             return self._start(exe, model, gpu_layers)
 
     def _to_cpu(self):
@@ -155,13 +169,15 @@ class Llm:
     def _start(self, exe, model, gpu_layers, extra=()):
         self.port = free_port()
         env = dict(os.environ, GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM='1')
-        ctx = CTX_CPU if self.cpu else CTX_TIGHT if self.tight else CTX
+        ctx = self.context()
         cmd = [exe, '-m', model, '--port', str(self.port), '--host', '127.0.0.1', '-c', str(ctx), '--no-webui']
         # bir yer fazla: panelde is surerken sohbet sira beklemez ve okudugu rehber hafizada kalir (js/studio.js 'talk')
-        cmd += ['-np', str(self.slots() + (0 if self.cpu else 1))] + ([] if self.cpu else list(GPU_ARGS))
+        cmd += ['-np', str(self.slots() + (0 if self.cpu or self.call else 1))] + ([] if self.cpu else list(GPU_ARGS))
         if gpu_layers >= 0:  # verilmezse llama.cpp ekran kartinin bos bellegine gore katmanlari kendisi sigdirir
             cmd += ['-ngl', str(gpu_layers)]
         cmd += list(extra)
+        if eyes(model) and not self.blind:   # islemcide durur: kartta yer tutmaz, yazi hizini degistirmez
+            cmd += ['--mmproj', eyes(model), '--no-mmproj-offload']
         flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
         self.proc, self._job = start(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
         try:
@@ -191,7 +207,10 @@ class Llm:
         raise RuntimeError('Yazi modeli zamaninda acilmadi.')
 
     def slots(self):
-        return 1 if self.cpu or self.tight else SLOTS
+        return 1 if self.cpu or self.tight or self.call else SLOTS
+
+    def context(self):
+        return CTX_CALL if self.call else CTX_CPU if self.cpu else CTX_TIGHT if self.tight else CTX
 
     def map(self, fn, items):
         """fn'i parcalara ayni anda uygular, sonuclar sirali doner."""
@@ -321,11 +340,11 @@ def extract_events(llm, lines, game, info, creator=''):
 
 
 def serve(argv):
-    """llm.py --serve <llama-server> <model>: sunucuyu acar, "PORT n" (":cpu" islemcide, ":dar" kartta yer az) yazar, stdin kapanana (panel birakana) kadar acik tutar."""
+    """llm.py --serve <llama-server> <model> [--call]: sunucuyu acar, "PORT n" (":cpu" islemcide, ":dar" kartta yer az) yazar, stdin kapanana (panel birakana) kadar acik tutar."""
     os.environ.pop('COLIEZ_LLM_PORT', None)
-    llm = Llm(argv[0], argv[1])
+    llm = Llm(argv[0], argv[1], call=argv[2:3] == ['--call'])
     try:
-        print('PORT %d%s' % (llm.port, ':cpu' if llm.cpu else (':pencere' if vram.windows_hog() else ':dar') if llm.tight else ''), flush=True)
+        print('PORT %d%s' % (llm.port, (':telcpu' if llm.cpu else ':tel') if llm.call else ':cpu' if llm.cpu else (':pencere' if vram.windows_hog() else ':dar') if llm.tight else ''), flush=True)
         # model sunucusu cokerse (surucu, bellek) bu surec de biter: panel olu kapiyi dagitmaz, sonraki iste yenisini acar
         threading.Thread(target=lambda p=llm.proc: (p.wait(), os._exit(1)), daemon=True).start()
         sys.stdin.read()
@@ -334,4 +353,4 @@ def serve(argv):
 
 
 if __name__ == '__main__' and sys.argv[1:2] == ['--serve']:
-    serve(sys.argv[2:4])
+    serve(sys.argv[2:5])

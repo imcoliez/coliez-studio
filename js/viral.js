@@ -236,7 +236,7 @@
     const curse = (w) => !!flags[idx.get(w)];
     // once yapay zeka: olayi anlayarak secer. Yetmezse (ya da kurulu degilse) ses + kelime puanlamasi tamamlar.
     const game = (window.ACTHUMB ? window.ACTHUMB.gameOf(f.clips[0] && f.clips[0].media, info.name, tw.words) : '');
-    const smart = window.ACMOMENTS ? await window.ACMOMENTS.find({ words: tw.words, clips: f.clips, loud, game, lang: tw.lang, covers: (opts && opts.covers) || 0, whys: opts && (opts.teaser || opts.detached) ? 0 : n,
+    const smart = window.ACMOMENTS ? await window.ACMOMENTS.find({ words: tw.words, clips: f.clips, loud, game, lang: tw.lang, covers: (opts && opts.covers) || 0, quick: !!(opts && opts.teaser), whys: opts && (opts.teaser || opts.detached) ? 0 : n,
       bad: window.ACCOVERTEXT ? window.ACCOVERTEXT.badWords({ flags: new Set(tw.words.filter((w, i) => flags[i])) }) : [] }) : null;
     const noAi = !smart && !!(window.ACMOMENTS && window.ACMOMENTS.failed && window.ACMOMENTS.failed());
     const items = [];
@@ -934,7 +934,7 @@
     let off = 0;
     for (const p of picks) {
       const ws = vr.words.filter((w) => w.s >= p.s - 0.05 && w.e <= p.e + 0.05)
-        .map((w) => Object.assign({}, w, tr ? cleanWord(w) : null, { s: Math.max(0, w.s - p.s) + off, e: Math.min(p.e - p.s, w.e - p.s) + off, _o: w })).filter(readable);
+        .map((w) => Object.assign({}, w, tr ? cleanWord(w) : null, { s: Math.max(0, w.s - p.s) + off, e: Math.min(p.e - p.s, w.e - p.s) + off, _o: w })).filter(readable).filter((w) => !$('vr_nofill').checked || !S.isFillerWord(w.text));
       if (ws.length) lines.push(...S.buildLines(ws, { maxChars: Math.round(A.num('submax', 38, 10)), mask: flags ? (w) => flags.has(w._o) : null, lang: $('sublang').value, detected: vr.lang }));
       off += p.e - p.s;
     }
@@ -954,7 +954,9 @@
     const lim = { min: TEASER_PMIN, max: TEASER_PMAX, total: vr.end, gap: SNAP_GAP, loudAt };
     const range = (it) => (it.hit != null ? X.teaserCut(vr.words, it, lim) : X.teaserRange(vr.words, it.s, it.e, Object.assign({ back: SNAP_BACK, fwd: SNAP_FWD }, lim)));
     const picks = X.teaserPicks(items, { target, skip: Math.min(TEASER_SKIP, vr.end * 0.1), spread: TEASER_SPREAD, maxN: TEASER_MAXN, until: vr.end * TEASER_TAIL, floor: TEASER_FLOOR, range });
-    return placeTeaser(X.hookFirst(picks), o, vr);
+    const order = X.hookFirst(picks), M = window.ACMOMENTS, own = M && M.opening && M.opening(), best = order[0] && order[0].open;
+    if (best !== undefined && own !== undefined) log(`ℹ ${T('İlk saniyelerin çekiciliği')}: ${T('eski giriş')} ${own}/100, ${T('yeni giriş')} ${best}/100`);
+    return placeTeaser(order, o, vr);
   }
   // picks: [{s, e}] timeline araliklari; verilen sirayla art arda basa konur
   async function placeTeaser(picks, o, vr) {
@@ -979,7 +981,8 @@
     let subs = '';
     if (o && o.subs) {
       try {
-        const got = await hearTwice(picks.map((p) => ({ words: vr.words.filter((w) => w.s >= p.s - 0.05 && w.e <= p.e + 0.05), pieces: piecesOf(vr.f.clips, p.s, p.e) })), vr, T('Fragman altyazısı'));
+        let got = await hearTwice(picks.map((p) => ({ words: vr.words.filter((w) => w.s >= p.s - 0.05 && w.e <= p.e + 0.05), pieces: piecesOf(vr.f.clips, p.s, p.e) })), vr, T('Fragman altyazısı'));
+        if (!got && isTr(vr.lang)) got = picks.map((p) => window.ACTRUST.trusted(vr.words.filter((w) => w.s >= p.s - 0.05 && w.e <= p.e + 0.05), null));   // ikinci dinleyis yoksa yalnizca guvenilen sozler
         if (got) { const words = got.reduce((a, b) => a.concat(b), []), f = S.findProfane(words, A.curseRules()); vr = Object.assign({}, vr, { words, flags: new Set(words.filter((w, i) => f[i])) }); }
       } catch (e) { if (A.isCancelled()) throw e; log('⚠ ' + T('Fragman altyazısı') + ': ' + e.message); }
       const lines = teaserSubLines(picks, vr);

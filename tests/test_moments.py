@@ -78,6 +78,28 @@ def test_find_survives_broken_output():
     assert len(got) >= 1 and got[0]['puan'] > 70
 
 
+def test_openings_rate_the_top_moments_and_the_own_start():
+    items = [{'ilk': i * 3, 'vurus': i * 3 + 1, 'son': i * 3 + 2, 'tur': 'komik', 'olay': 'o%d' % i, 'puan': 90 - i} for i in range(10)]
+
+    class Fake:
+        def __init__(self, bad=False):
+            self.bad = bad
+
+        def chat(self, prompt, temp, tokens, schema=None, seed=0, repeat=1.0):
+            assert '{' not in prompt and len(schema['required']) == m.OPEN_TOP + 1
+            return '{bozuk' if self.bad else json.dumps({k: {'dur': int(k) % 10 + 1, 'merak': 5, 'net': 5} for k in schema['required']})
+    got, own = m.openings(Fake(), '', items, lines(40))
+    assert [x.get('giris') is not None for x in got] == [True] * 8 + [False] * 2 and own is not None
+    assert m.openings(Fake(True), '', items, lines(40)) == (items, None)
+    assert m.openings(Fake(), '', [], lines(4)) == ([], None)
+
+
+def test_known_moments_are_reused_only_when_they_fit():
+    ok = [{'ilk': 0, 'vurus': 1, 'son': 2, 'olay': 'x', 'puan': 70}]
+    assert m.known(ok, lines(5)) == ok
+    assert m.known(ok, lines(2)) == [] and m.known(None, lines(5)) == [] and m.known([{'ilk': 0}], lines(5)) == []
+
+
 def test_prompts_without_a_known_game():
     seen = []
 

@@ -251,11 +251,13 @@ const near = writeRef(it.img, path.join(dir, `r${i}.jpg`), size, it.zoom || (it.
       if (!ready()) return stat(T('Kapak yapay zekâsı kurulu değil. Kurulumu çalıştır.'), 'err');
       busy = drawing = true; sync(); stat(T('Çiziliyor, yaklaşık yarım dakika sürer.'));
       try {
+        let put = false;
         const frame = d.frame, src = o.wish && d.pic ? d.pic : frame, n = await paint([{ img: src, look: o.look || d.look, wish: o.wish, zoom: o.wish && !d.pic ? CS.zoomOf(d.look) : undefined }], { game: h.game(), tall: h.tall,
-          onDone: (i, pic, mask) => { if (d.frame !== frame) return; push(d); Object.assign(d, { pic, mask, look: o.look || d.look, subject: undefined, grade: null }); h.redraw(d); h.save(d); } });
-        stat(n ? '✔ ' + T('Kapak yenilendi') : T('Çizilemedi, kapak olduğu gibi kaldı.'), n ? 'ok' : 'err');
-        if (A.playDone) A.playDone(!!n);
-        return n;
+          onDone: (i, pic, mask) => { if (d.frame !== frame) return; put = true; push(d); Object.assign(d, { pic, mask, look: o.look || d.look, subject: undefined, grade: null }); h.redraw(d); h.save(d); } });
+        const ok = !!n && put;   // cizilirken kare degistiyse resim konmaz
+        stat(ok ? '✔ ' + T('Kapak yenilendi') : T('Çizilemedi, kapak olduğu gibi kaldı.'), ok ? 'ok' : 'err');
+        if (A.playDone) A.playDone(ok);
+        return ok;
       } catch (e) { stat(e.message, 'err'); if (A.playDone) A.playDone(false); } finally { busy = drawing = false; sync(); }
     }
     fx.onchange = () => { const d = h.cur(); if (!d) return; d.fx = fx.value; h.redraw(d); h.save(d); learn(h.video(), d, h.game()); };

@@ -85,3 +85,43 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - Karşı inceleme bulguları düzeltildi: "%50 / yüzde 50 / 50'ye" yine sayı sayılıyor; "bırak, bura, artı" ada çevrilmiyor; "emin, zafer" gibi sözler kişi adı sayılmıyor; açıklama yazılamazsa önceki videonunki ekranda kalmıyor.
 - `AGENTS.md` ve `SHARED_WORK.md` kullanıcı paketine girmez.
 - Testler: Node 497/497, Python dosyalarının hepsi geçti. Denenmedi: gerçek Premiere'de panel.
+
+## 2026-12-28: bağlantılar, kimlik, oyun masası (Claude alt ajanı)
+- baglantilar.json + js/links.js; Chat Coliez kimlik cevapları modelsiz; Oyun masası (pişti, 21, okey, satranç): js/oyun-*.js, css/oyun.css, tests/oyun.test.js.
+- Testler: Node 544 testte 543 geçti; kalan 1 (tests/flow.test.js, başka sequence açılınca geçiş efekti yanlış videoya) o sırada düzenlenen kesim kodunda. test_bot.py OK. Premiere içinde denenmedi.
+
+## 2026-12-28: Chat Coliez ile sesli arama (Claude alt ajanı)
+- js/botcall.js, css/botcall.css, scripts/call_voice.py, tools/telefon_sesleri.py, sounds/tel/; bot.js'te cevap yakalama ve listen(phone); bot.py'de 'phone' notu. Testler: tests/botcall.test.js, tests/test_call_voice.py.
+
+## 2026-12-28: küfür yazımı, ağza alışma, görsel, panel taraması (Claude)
+- `js/cursefix.js`: yanlış duyulan küfür ses karşılaştırmasıyla düzelir; emin olunmazsa dokunulmaz. "Hepsini yap" sırasında başka sequence açılırsa hiçbir adım ona işlenmez (`A.pinned`).
+- `js/botstyle.js`: hitap (aga, kanka...) 2-3 kullanımdan sonra öğrenilir; küfür öğrenilmez, mesaj saklanmaz.
+- `js/botpic.js` + `scripts/bot.py` `with_pics()` + `scripts/llm.py` `EYES`: görsel inceleme; parça (175 MB) işlemcide durur. `setup-ai.ps1` yazı modeli seçerken yalnızca `gemma*.gguf` dosyalarına bakar (görsel parçası yazı modeli sanılmasın).
+- Panel taraması: toplu işte adında "%" olan dosya eklenemiyordu; "bitince kapat" iş sırasında kaldırılınca yine kapatıyordu; kapak çizilirken kare değişince "yenilendi" yazıyordu; Shorts kapağında sağ tık yanlış kapağı çizdiriyordu.
+
+## 2026-12-28 Sesli arama hızlandırma (Claude) - COMMIT EDİLMEDİ, YAYINLANMADI
+- Neden: ilk ses 7-16 sn sürüyordu. Ses artık akarak gelir (`tel_parca`), cevabın ilk cümlesi yazı sürerken okunur (`ACCALL.partial`), dinleyici açık kalır (`dictate.py --loop`), işlemcide kısa pencere taranır (6,5 -> 1,5 sn).
+- 8 GB kart: önce ses modeli (küçük kopya `voxcpm2-ses-q8.gguf`, `scripts/voice_small.py` ilk aramada üretir), sonra yazı modeli yerleşir (`tel_yer`, `ACSTUDIO.room`).
+- Ölçüm (gerçek model, Premiere kapalı): soru bitince ilk ses 4,6-6,8 sn; kapak sorusunda 11 sn (rehber okunuyordu, telefonda kaldırıldı; sonrası ölçülmedi).
+- Ölçüm betiği scratchpad'de `tel_uc.js`. Hedef 1-3 sn'ye henüz inmedi: dar kartta yazı modelinin katmanları işlemciye taşıyor.
+- Kalan: yeniden ölçüm, mikrofonla gerçek deneme, Premiere açıkken kart yeri, görsel okuma hızı, bütün testler, commit, yayın (`yayin.sh`), GitHub tanım yazısı.
+
+## 2026-12-28 gece: telefon, donma, hata düzeltmeleri, oyunlar (Claude)
+
+- Telefon: yanlış duymanın sebebi kısaltılmış dinleme penceresiydi, kaldırıldı. Kulak küçük modelle kartta (`encoder_turbo_q4f16.onnx`), yazı `gemma-4-E4B` ile (`llm/telefon`). Ölçüm (Premiere kapalı): duyma 0,5-0,8 sn, ses 1,7-2,6 sn'de başlar, kartta en çok 7170 MiB.
+- Donma: iki model takımı aynı anda karta yüklenince bilgisayar kilitlendi. Kural: aynı anda tek deneme, 720 MiB boş kalır, eski süreçler önce denetlenir.
+- Düzeltilenler (her birinin testi var): duraklatılmışken başka iş yanlış videoya gitmiyor; ses dengeleme iki kez uygulanmıyor; öteki kanalların görselleri silinmiyor; toplu iş her aşamada duruyor; bağlı ses iki kez kaymıyor; devre dışı klip boşluk sayılmıyor; video dosyası sansür klasörüne gitmiyor; render adında % yok.
+- Oyunlar: yeni seçme ve giriş ekranı, ahşap ıstaka, yüzler, puan pulları (`js/oyun-cizim.js`, `css/oyun-tema.css`); 21'de sigorta ve ipucu, piştide bitiş puanı, satrançta siyahla oynama, ipucu ve alınan taşlar.
+
+## 2026-12-29: sade menü, kurulum sınavı, YouTube önizlemesi, yeni oyunlar, GitHub sayfası (Claude)
+- Neden: kullanıcı hiç edit bilmeyenin de kullanabileceği bir menü istedi. Üstte 4 sekme, ana ekran 4 adım (`js/home.js`), gerisi "Diğer" sayfasında.
+- `scripts/exam.py` + `js/exam.js`: altı özellik gerçekten deneniyor. Bu bilgisayarda altısı da geçti; kartta en çok 6722 MiB.
+- Sınavın bulduğu: Metni sese çevir kartta 720 MiB payı aşıyordu (7584 / 8176). `tts.py` ROOMY 6700 -> 7100: dar yerde dil kısmı işlemcide, en çok 6194 MiB.
+- `js/ytlook.js`, `js/callecho.js`, tavla, Türk daması, ortak çay kesesi, 42 başarım, nasıl oynanır özetleri.
+- Oyunları oynayan ajanın buldukları düzeltildi: 21'de çay bitince ölü düğme, dar panelde kesilen skor, okeyde ve piştide sayılmayan başarımlar, kısa panelde okey düğmeleri. Test: tests/tavla.test.js.
+- README.md ve README.en.md baştan yazıldı, ekran görüntüleri yenilendi.
+- İkinci ajanın buldukları düzeltildi: satranç düşünürken en uzun donma 183 ms -> 20 ms (aynı hamle), taş seçme simgeleri, damada iki yol varsa soruluyor, geri alınan hamle başarımda iki kez sayılmıyor.
+- `oyun-masa.js` içinde aynı ad iki kez tanımlanınca oyun ekranı boş kaldı; birim testleri görmedi. Kalıcı test: tests/syntax.test.js bütün js dosyalarını okur.
+- Premiere'de gerçek deneme (92 sn'lik deneme videosu, kapaksız): Video seç 0,5 sn; Hepsini yap 10/10 adım, 4:43. Premiere ve Discord açıkken kartta yer kalmayınca yazı modeli yarı işlemcide çalışıyor, açıklama adımı bu yüzden yavaş.
+- Ayarlar kalıcı: panelin deposu (localStorage) geçici klasörde ve Premiere sürümüne bağlıydı. `js/ayar.js` her değişikliği `%LOCALAPPDATA%\ColiezAutoCut\ayar\ayarlar.json` dosyasına da yazar, depo boşsa geri yükler. `uninstall.ps1 -RemoveFiles` ayar, kanal ve logoları artık silmez (`-RemoveSettings` ile silinir). Test: tests/ayar.test.js.
+- Denenmedi: gerçek mikrofonla telefonda laf kesme, temiz bilgisayarda kurulum, ana ekrandaki Videoyu kaydet düğmesi.

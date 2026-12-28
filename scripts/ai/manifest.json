@@ -60,6 +60,21 @@
    "card": true
   },
   {
+   "id": "speech-encoder-small",
+   "dest": "speech/encoder_turbo_q4f16.onnx",
+   "size": 369974078,
+   "sha256": "aafd3383f1aa372db0825a885730ebbbae7e34871ec0460428663c69641a63d0",
+   "urls": [
+    "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/onnx/encoder_model_q4f16.onnx",
+    "https://github.com/imcoliez/coliez-studio/releases/download/ai-1/speech__encoder_turbo_q4f16.onnx"
+   ],
+   "kind": "file",
+   "group": "ai",
+   "parts": 0,
+   "vram_min": 4,
+   "card": true
+  },
+  {
    "id": "gemma",
    "dest": "llm/models/gemma-4-12b-it-Q4_K_M.gguf",
    "size": 7121861440,
@@ -86,6 +101,32 @@
    "group": "ai",
    "parts": 3,
    "vram_max": 12
+  },
+  {
+   "id": "gemma-eyes",
+   "dest": "llm/models/mmproj-gemma-4-12b-F16.gguf",
+   "size": 175115840,
+   "sha256": "91f086971e56d7a7d8d39e271873fccdb49541bd259d6e02c401a4f1cb7a219e",
+   "urls": [
+    "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/fc034cfff751157913579611efad8462ac1be606/mmproj-F16.gguf",
+    "https://github.com/imcoliez/coliez-studio/releases/download/ai-1/llm__models__mmproj-gemma-4-12b-F16.gguf"
+   ],
+   "kind": "file",
+   "group": "ai",
+   "parts": 0
+  },
+  {
+   "id": "gemma-phone",
+   "dest": "llm/telefon/gemma-4-E4B-it-Q4_0.gguf",
+   "size": 4590807392,
+   "sha256": "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2",
+   "urls": [
+    "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/8903cb408c7df39cde2ed15fac397e6d7be92951/gemma-4-E4B-it-Q4_0.gguf",
+    "https://github.com/imcoliez/coliez-studio/releases/download/ai-1/llm__telefon__gemma-4-E4B-it-Q4_0.gguf"
+   ],
+   "kind": "file",
+   "group": "ai",
+   "parts": 3
   },
   {
    "id": "yt-dlp",

@@ -6,10 +6,11 @@
   <a href="README.md">Türkçe</a> · <b>English</b>
 </p>
 
-<h3 align="center">Turn a raw recording into a YouTube video without leaving Premiere Pro.</h3>
+<h3 align="center">Give it your video, it does the rest.</h3>
 
 <p align="center">
-  Cuts, subtitles, censoring, Shorts, a teaser, thumbnails, a subscribe panel and Chat Coliez, an assistant you can talk to, all in one place.<br>
+  Coliez Studio is a free extension that works inside Premiere Pro. It turns a raw recording into an edited YouTube video with subtitles and thumbnails.<br>
+  You don't need to know how to edit.<br>
   Free. No account, no subscription, no API key. Your video never leaves your computer.
 </p>
 
@@ -26,144 +27,194 @@
 
 ---
 
-## Features in detail
+## A video in four steps
 
-Put your video on the timeline, choose the steps you want and press **Do everything**. Each step also works on its own. The interface is available in English and Turkish and follows Premiere's language.
+<img src="docs/img/panel-home.png" width="330" align="right" alt="Coliez Studio home screen">
 
-### Chat Coliez
+You don't need to know how to edit. This is the first thing you see (the panel is available in English too):
 
-<img src="docs/img/panel-chat.png" width="270" align="right" alt="Chat Coliez">
+1. **Pick your video.** Show it your recording and it goes into Premiere by itself.
+2. **Choose what you want.** Everything, only the long video, or only Shorts.
+3. **Press Do everything.** Cuts, censoring, subtitles, thumbnails and the rest run one after another. Play a game with Chat Coliez meanwhile.
+4. **Save the video.** You get one MP4 file to upload to YouTube.
 
-Your assistant inside the panel: a free AI that runs on your computer, with no quota, account or subscription.
+If you do know how to edit, **Let me choose** turns every step on or off, and all the fine settings are on the **More** page.
 
-- **Talks about anything** and knows your open video, cuts, thumbnails, Shorts and connected channel.
-- **Does the work:** write "make 10 thumbnails", "cut the silences" or "make 5 Shorts". Each job shows its live progress and can be stopped.
-- **Sees Premiere:** ask "how many clips are in my project", "where is the playhead" or "is zoom on"; it looks at your project and the panel at that moment. You can also write "go to 12:30", "add a marker" or "save the project".
-- **Stays open during jobs:** you can chat while thumbnails are drawn or subtitles are prepared.
-- **Voice input:** your words appear while you speak.
-- **Title and thumbnail ideas** in your channel's own style, with the full game name and the next episode number.
-- **Looks things up** on Wikipedia, Steam, YouTube and a news archive when you are online, and shows sources if you ask. Offline, it answers from what it knows.
-- **Writes first** when a job ends or on the first start of the day. You can turn this off in Settings.
-- **Has a temper:** he runs on tea, grumbles about renders stuck at 99% and works at his own desk in the progress window, with a brush for thumbnails and scissors for cuts. Settings can mute him.
-- **Tidy chats:** separate chats, groups, one-click clearing with undo.
-
-The little character follows your mouse, takes tea breaks and falls asleep. You can grab, shake and throw it.
-
-The AI can be wrong, so check important facts. It works with text and cannot see pictures.
+Your original recording is never touched. Your timeline is backed up before cutting, and you can pause or stop at any time.
 
 <br clear="both">
+
+### What one button does
+
+| Step | What happens |
+|---|---|
+| Cut silences | Empty parts go, no spoken word is lost |
+| Censor swearing | The word is muted and a duck sound covers it |
+| Zoom and fades | Short zooms on loud moments, soft start and end |
+| Even out the sound | Quiet speech is heard, shouting doesn't hurt |
+| Teaser | The best moments in 15-25 seconds, right at the start |
+| Subscribe panel | Slides in when you ask for it and at exciting moments |
+| Shorts | The best moments become vertical clips with subtitles |
+| Thumbnails | 10 thumbnail options are painted |
+| Title and description | Description, chapters and tags are written for you |
+| Check before publishing | Missed swearing, black gaps and audio bursts are found and fixed |
+
+Example: 204 cuts in a 20-minute recording took 40 seconds and brought it down to 16:26. The speech had already been transcribed; the first time, that step takes about 4 minutes on an RX 7600.
+
+## Sample output
+
+Coliez Studio made these from a Warband recording. The text, frames and logo were not corrected by hand.
+
+<p align="center">
+  <img src="docs/img/ornek-ciktilar.jpg" alt="Two YouTube thumbnails, a Shorts cover and a Shorts frame with subtitles">
+</p>
+
+## Chat Coliez
+
+<img src="docs/img/panel-chat.png" width="290" align="right" alt="Chat Coliez">
+
+Your editor friend who lives inside Premiere. It all runs on your computer: no quota, no account, no fee.
+
+**Give it the work.** Write "make 10 thumbnails", "cut the silences" or "make 5 Shorts". The job runs inside the chat and you can stop it at any time.
+
+**It sees your project.** Ask how many clips you have or whether zoom is on. Tell it to go to 12:30 or save the project.
+
+**Call it.** Press the phone at the top right and talk, even during a render. Interrupt it and it stops to listen. Its voice is Turkish.
+
+**Show it a picture.** Drop a thumbnail or a screenshot into the chat for a review.
+
+**Ask for ideas.** It learns how your channel writes titles, suggests matching ones and says why.
+
+**It looks things up** on Wikipedia, Steam, YouTube and a news archive when you are online, and shows sources if you ask. Offline, it answers from what it knows.
+
+**It has a temper.** It runs on tea, grumbles about renders stuck at 99% and picks up the way you talk. You can shake it, throw it, or mute it in Settings.
+
+The AI can be wrong, so check important facts.
+
+<br clear="both">
+
+## Games
+
+**Why are there games in an editing tool?** Waiting for editing and rendering is boring. Chat Coliez is doing the work anyway, so you play a round together. The job keeps running and it tells you when it is done.
+
+<p align="center">
+  <img src="docs/img/oyunlar.png" alt="Game menu, okey, backgammon and draughts tables">
+</p>
+
+| Game | How |
+|---|---|
+| **Okey** | Four players: you, Chat Coliez and two regulars |
+| **Backgammon** | To 3, 5 or 7 points, a gammon counts double |
+| **Pişti** | To 51, 101 or 151 points |
+| **21** | Splits, insurance and hints |
+| **Chess** | Three levels, either colour, hints and undo |
+| **Turkish draughts** | Three levels, forced largest capture and flying kings |
+
+- **How to play:** every game has a short summary, also available during play.
+- **Tea money:** all games share one purse. There is no real money and it never asks for any.
+- **Achievements:** each game has its own, plus win streaks. 42 in total.
+- Unfinished games are kept, and no internet is needed.
+
+## Features one by one
+
+Every step also works on its own. **Shorts**, **Thumbnails** and **Publish** are in the top menu, the others are on the **More** page.
+
+<p align="center">
+  <img src="docs/img/panel-more.png" width="49%" alt="More page">
+  <img src="docs/img/panel-shorts.png" width="49%" alt="Shorts page">
+</p>
 
 ### Cutting
 
-<img src="docs/img/panel-cut.png" width="270" align="right" alt="Cut tab">
+Finds and removes the parts where you don't speak. It listens to the speech word by word before it cuts, so whispers, quiet words and sentence endings are kept.
 
-Finds the parts where nobody speaks and removes them. It recognizes the words first and cuts afterwards, so quiet words and sentence endings are kept.
+**How to use it:** More > Cut. Choose a pace and press **Find and cut the silent parts**. To look first, press **Analyze**: the parts to be cut are red in the graph, you can listen to each one, untick it, and then press **Cut**.
 
-1. Choose what to analyze: the selected clips or an audio track.
-2. Pick a pace, from calm to fast, or set your own.
-3. Analyze. The parts to be cut are red on the waveform, with the number of cuts and the new length.
-4. Listen to any item in the list, untick what you want to keep, then cut.
-
-You can adjust the threshold, the shortest silence and the margins, find filler sounds and add short audio crossfades. The fast method builds a new sequence and never touches the original.
-
-<br clear="both">
+**Fine tuning:** threshold, shortest silence, margins, "umm" detection, short audio fades. For thousands of cuts there is a faster method that builds a new sequence.
 
 ### Subtitles
 
-Word-timed subtitles in Turkish and English, matched to the timing after the cut.
+Writes down the speech and puts every word at the moment it is said. Works in Turkish and English.
 
-- **Seven styles**, with adjustable color, size, position and line length.
-- **AI proofreading:** after transcription, the AI on your computer reads the whole text and suggests fixes for misheard words. Every suggestion is compared with your actual recording; if it does not match the sound, it is not used. The corrected text is shared by the teaser, Shorts and the subtitle file.
-- **Three outputs:** an animated layer, an editable Premiere caption track or an SRT file.
-- **Review screen:** uncertain words are yellow. Click the time to hear that moment and fix it.
-- **Correction dictionary:** teach a word once and it is fixed in every later video.
+- **Seven styles**, with your own colour, size and position.
+- **Second check:** the AI rereads the text and looks for misheard words. A correction is compared with your voice again and dropped if it doesn't match.
+- **Nothing you didn't say is written.** Uncertain words are yellow; click the time to hear them.
+- **Correction dictionary:** teach a word once and it is fixed in later videos.
+- Animated layer, Premiere captions or an SRT file.
 
-### Profanity censoring
+### Censoring
 
-Finds swear words by word timing, lowers the original audio only for that word and adds a duck sound. You can check the list first, edit the word lists and use your own sound.
+Finds swearing by word timing, mutes only that word and puts a duck sound over it. The clip isn't cut. You can edit the list and use your own sound.
 
 ### Teaser
 
-Builds a 15 to 25 second teaser at the start of the video. The AI on your computer reads everything you said, finds the events and scores them side by side: is it gripping, does it make sense on its own, does it have a funny or surprising peak?
-
-- The strongest moment plays first, the rest follow in order.
-- Every piece starts at the beginning of a sentence and includes the punch line and the reaction.
-- The picture moves in slightly on the punch line, with subtitles in your chosen style.
-- The first minute and the ending are never used, so nothing is spoiled.
+The AI reads the whole conversation, compares the events and builds a 15-25 second opening from the best ones. The strongest moment plays first, sentences aren't cut in half and the ending isn't given away.
 
 ### YouTube Shorts
 
-<img src="docs/img/panel-shorts.png" width="270" align="right" alt="Shorts and Thumbnail tab">
+Finds the best moments, scores them out of 100 and makes vertical MP4 clips with subtitles.
 
-Uses the same AI selection as the teaser: scores the best moments out of 100 and exports vertical MP4 files with subtitles.
-
-- **Score card:** hook, clarity, peak, shareability, energy and pace for every moment, why the AI picked it and how to make the clip stronger.
-
-- 1 to 15 clips, each 15 to 90 seconds long.
-- Zooms on loud moments, shake, flash and a choice of backgrounds.
-- Title, channel name and closing text.
-- Clearer speech and audio leveled to -14 LUFS.
-- An editable 1080x1920 cover for every clip, drawn by the same AI.
-- **Vertical video description:** one text for all the Shorts made from a video, using your own description template, without chapters. Paste it as it is into YouTube Shorts, Instagram Reels and TikTok. It is written in Turkish and saved next to the Shorts as "Vertical video description.txt" ("Dikey video açıklaması.txt" when the panel is in Turkish).
-
-<br clear="both">
+- **Why this moment?** Hook, clarity, peak, shareability, energy and pace are shown separately, with the reason.
+- **Watch first:** hover over a moment and it plays.
+- **Presets:** Viral, Energetic, Simple or Custom. 15-90 seconds, 1-15 clips.
+- **Subscribe panel** with your channel's name and picture; you can turn it off.
+- **One description** for all vertical clips of a video, for YouTube Shorts, Instagram Reels and TikTok.
+- Text, panel and cover stay clear of those apps' buttons.
 
 ### Thumbnails
 
-Takes frames from the best moments, and the AI on your computer turns them into 10 thumbnails that look like film stills. A short text about the moment and the game's logo are added.
+Picks frames from the best moments, and the AI on your computer paints film-like thumbnails from them. Each of the 10 options comes from a different moment.
 
-- **Works with every game:** it draws from your own frame, not from memory, so a game you have never filmed before is fine too. The character's pose and the scene are kept, on-screen gauges are removed.
-- **Bright and vivid** by default, so it stands out at small size. Golden light, sunset, close-up and night styles are one click away.
-- **Text and logo sit inside the scene:** behind the character, with the scene's light and smoke. The text is never baked in; change it in the panel whenever you like.
-- **Ask in plain words:** write "add an explosion behind" and the thumbnail is redrawn. You can undo it.
-- **Learns your style:** click the ones you like and the next videos follow that style. This stays on your computer and can be reset.
-- **Game logo:** it recognizes the game by itself; if you type a name, it searches while you type, even if you misspell it.
-- **Episode number** such as #1 in a corner, if you want it.
+- **Works with any game.** It paints from your frame, not from memory; your character keeps its outfit and weapon.
+- **Change it in plain words:** "add an explosion behind", "make it night". Undo if you don't like it.
+- **The text stays editable** and can be dragged, like the logo and episode number.
+- **How it looks on YouTube:** shows your thumbnail on a home page among other videos, on a computer or a phone.
+- **Learns your taste** from the ones you pick.
 
-The thumbnail AI needs a dedicated graphics card with 4 GB of memory or more. Without one, thumbnails are made from the video frame; text, logo and editing stay the same. Click the ones you like; only your picks are saved, as a 1280x720 PNG or JPG. After cutting, the panel reminds you before you render if this video has no Shorts or thumbnail yet.
+Painting needs a dedicated graphics card with 4 GB of memory or more. Without one, thumbnails are made from the video frame itself and editing stays the same.
 
 ### Subscribe panel
 
-Finds the places where you ask viewers to subscribe, like or comment. At that exact moment a panel with your channel's name and picture slides up, and the cursor clicks what you asked for, in the order you asked. It works in Turkish and English. Preview it in the panel, or add it with one button.
+Finds the moments where you ask viewers to subscribe, like or comment. A panel with your channel's name and picture slides in and the cursor clicks what you asked for. If you never ask, at least 3 panels appear at exciting moments of a long video. You can change the number or turn it off.
 
-Even if you never ask, a long video gets at least 3 panels at its most exciting moments; you can change that number or turn it off. You can also add one yourself at the playhead.
+### Publishing
 
-### Publishing details
+<img src="docs/img/panel-pub.png" width="290" align="right" alt="Publish page">
 
-<img src="docs/img/panel-chan.png" width="270" align="right" alt="Channel tab">
+- **Description:** paste your template once; the changing parts are filled in for every video.
+- **Chapters:** about one a minute, with timestamps.
+- **Tags:** words people really search for, and what happens in the video.
+- **Title:** ask Chat Coliez.
 
-- **Titles:** ask Chat Coliez. Suggestions follow your channel's own style and are saved to a file too.
-- **Description** from your own template. Only the changing parts are filled in, ending with a question about the video and a request to like and subscribe.
-- **Chapters** with timestamps, about one every minute.
-- **Tags** made from the game's common names, things that really happen in the video and your channel name. When online, it also checks which words viewers use for that game.
-- **Links** in your template come out clickable on YouTube; a missing `https://` is added for you.
-- Everything is also saved as separate text files in the video's folder.
-- **Channel statistics:** subscribers, total views, your latest video and Short, the last 10 videos, your most viewed videos and average views by game on one screen. Click any of them to open it on YouTube.
-
-Type your channel's name and pick it from the list, or paste a channel or video link. There is no sign-in; only public information is read.
+Copy each one with a button. They are also saved as text files in the video's folder.
 
 <br clear="both">
 
-### Other tools
+### Channel
+
+Type your channel's name or paste its link. There is no sign-in, only public information is read. Subscribers, views, latest videos and which game does best are on one screen. You can link several channels; each keeps its own chats, template, tags and settings.
+
+### Tools
 
 | Tool | What it does |
 |---|---|
-| **Auto zoom** | Adds short, soft zooms on shots, crashes and shouting |
-| **Fades** | Opens and closes the picture and audio smoothly |
-| **Repeated takes** | Finds sentences you said twice and keeps the last one |
-| **Vertical copy** | Makes a 9:16, 4:5 or 1:1 copy of the sequence |
-| **Text to speech** | Reads your Turkish text aloud in a ready-made female or male voice, in an **Energetic** or a calm **Story** style. Reads numbers, dates and abbreviations properly; listen to, fix or re-read any part, then save the file or put it on the timeline. The voice is synthetic and may be used commercially |
-| **Camera by speaker** | Shows the camera of whoever is speaking |
-| **Transitions** | Adds a transition to every cut |
-| **Effects library** | Connects your own sounds, videos and images |
+| **Text to speech** | Reads your text in Turkish with a ready-made female or male voice, energetic or storytelling. The voice is synthetic and cleared for commercial use |
+| **Repeated sentences** | Finds sentences you said twice and keeps the last take |
+| **Automatic zoom** | Adds soft zooms on shots, crashes and shouting |
+| **Convert to Shorts / Reels** | Makes a vertical or square copy of your sequence |
+| **Camera by speaker** | Switches to the camera of the person speaking |
+| **Transitions on cuts** | Adds a transition to every cut |
+| **Check before publishing** | Fixes missed swearing, black gaps and audio bursts |
+| **Fade in and out** | Opens and closes picture and sound softly |
+| **My effects library** | Links your own folder of sounds, videos and pictures |
 
-### Example output
+**Several videos:** at the bottom of the home page. Pick them, they are edited in order and saved as MP4. It can shut the computer down at the end, after a countdown you can cancel.
 
-<p align="center">
-  <img src="docs/img/ornek-ciktilar.jpg" alt="Two automatic YouTube thumbnails, a Shorts cover and a subtitled Shorts frame">
-</p>
+**Gentle / Full power:** Gentle keeps your computer comfortable, Full power finishes fastest. Switch at the top, even during a job.
 
-<p align="center"><sub>Made by Coliez Studio from a Warband recording, with no manual edits.</sub></p>
+### Where your files are
+
+Everything is in one folder: `Desktop\Coliez Studio\<video name>\`. The extension deletes its own temporary files when a job ends and doesn't touch your video or files used on the timeline.
 
 ## Install
 
@@ -179,7 +230,7 @@ If Windows shows "Windows protected your PC", choose *More info > Run anyway*. T
 | **Premiere Pro** | 2020 (14.0) or later. Tested on 2025 |
 | **Memory** | 8 GB is enough; 16 GB is recommended for titles, thumbnail text and moment selection |
 | **Graphics card** | AMD, NVIDIA and Intel Arc cards speed things up. Without one it runs on the CPU, more slowly. The thumbnail AI needs 4 GB of graphics memory or more |
-| **Disk and download** | With a 4 GB or larger graphics card, about 18 GB to download and 20 GB once installed; keep 27 GB free during setup. Cards with 12 GB or more also get a larger writing model: about 20 GB to download, 32 GB free. Without such a card, about 12 GB to download and 20 GB free. |
+| **Disk and download** | With a 4 GB or larger graphics card, about 23 GB to download and 25 GB once installed; keep 32 GB free during setup. Cards with 12 GB or more also get a larger writing model: about 25 GB to download, 37 GB free. Without such a card, about 16 GB to download and 25 GB free. |
 
 macOS, Premiere Elements and Premiere Rush are not supported.
 
@@ -198,7 +249,7 @@ Close Premiere, open PowerShell and run:
 powershell -ExecutionPolicy Bypass -File "$env:APPDATA\Adobe\CEP\extensions\ColiezAutoCut\scripts\uninstall.ps1" -RemoveFiles
 ```
 
-It deletes the extension and the AI models and restores the Premiere setting. The subscribe panels used in your projects and your output in `Desktop\Coliez Studio` are left alone. The speech recognition models (about 3.5 GB) live in a folder shared with other programs; if you like, also delete the folders with `faster-whisper` in their name under `%USERPROFILE%\.cache\huggingface\hub`.
+It deletes the extension and the AI models and restores the Premiere setting. **Your settings, chats and channel info are kept**, so a reinstall or another Premiere version picks up where you left off; add `-RemoveSettings` to delete them too. The subscribe panels used in your projects and your output in `Desktop\Coliez Studio` are left alone. The speech recognition models (about 3.5 GB) live in a folder shared with other programs; if you like, also delete the folders with `faster-whisper` in their name under `%USERPROFILE%\.cache\huggingface\hub`.
 
 ## License
 

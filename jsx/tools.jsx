@@ -531,3 +531,221 @@ function toolWorkInfo() {
   } catch (e) { return '{"error":"' + esc(e.toString()) + '"}'; }
 }
 
+
+// ---------- ses dengeleme ----------
+// Klibin ses ayarini dB egrisiyle carpar: var olan noktalar (sansurun sifirlari dahil) korunur. keys: [[klip ici sn, dB]]
+function dbMul(keys, t) {
+  var i;
+  if (t <= keys[0][0]) return Math.pow(10, keys[0][1] / 20);
+  for (i = 1; i < keys.length; i++) {
+    if (t <= keys[i][0]) {
+      var a = keys[i - 1], b = keys[i], r = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0;
+      return Math.pow(10, (a[1] + (b[1] - a[1]) * r) / 20);
+    }
+  }
+  return Math.pow(10, keys[keys.length - 1][1] / 20);
+}
+function scaleLevel(clip, x) {
+  var p = levelParam(clip), i, keys = x.keys || [[0, x.one]], ip = clip.inPoint.seconds, len = clip.end.seconds - clip.start.seconds;
+  if (!p) return false;
+  if (!p.isTimeVarying() && !x.keys) { p.setValue(Math.min(1, p.getValue() * dbMul(keys, 0)), 0); return true; }
+  var vary = p.isTimeVarying(), base = vary ? 0 : p.getValue(), pts = [], old = vary ? p.getKeys() : null;
+  for (i = 0; old && i < old.length; i++) {
+    var ks = old[i].seconds;
+    pts.push([ks, p.getValueAtKey(old[i]) * dbMul(keys, ks - ip), old[i]]);
+  }
+  for (i = 0; i < keys.length; i++) {
+    var at = ip + Math.max(0, Math.min(len, keys[i][0])), near = false, k;
+    for (k = 0; k < pts.length; k++) if (Math.abs(pts[k][0] - at) < 0.005) { near = true; break; }
+    if (!near) pts.push([at, (vary ? p.getValueAtTime(mkTime(at)) : base) * dbMul(keys, at - ip), 0]);
+  }
+  if (!vary) p.setTimeVarying(true);
+  // once butun eski degerler okundu, sonra yazilir: yeni nokta aradaki hesabi degistirmesin
+  for (i = 0; i < pts.length; i++) if (!pts[i][2]) p.addKey(mkTime(pts[i][0]));
+  for (i = 0; i < pts.length; i++) p.setValueAtKey(pts[i][2] || mkTime(pts[i][0]), Math.max(0, Math.min(1, pts[i][1])), 0);
+  return true;
+}
+// Ses ayarlarinin ozeti (nokta sayisi | toplami): dengelenmis mi, geri mi alinmis (Ctrl+Z) anlasilsin
+function toolLevelSig(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), at = seq.audioTracks, t, j, k, n = 0, sum = 0;
+    for (t = 0; t < at.numTracks; t++) for (j = 0; j < at[t].clips.numItems; j++) {
+      var p = levelParam(at[t].clips[j]);
+      if (!p) continue;
+      if (p.isTimeVarying()) {
+        var ks = p.getKeys();
+        n += ks.length + 1;
+        for (k = 0; k < ks.length; k++) sum += p.getValueAtKey(ks[k]) * (j % 97 + 1);
+      } else sum += p.getValue() * (j % 97 + 1);
+    }
+    return "OK|" + n + "|" + sum.toFixed(3);
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+// plan: {seqId, media: [konusma dosyalari], clips: [{s, e, one | keys}]}. Ayni kaydin butun ses track'leri birlikte ayarlanir
+function toolLevels(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), at = seq.audioTracks, media = {}, i, t, j, n = 0, bad = 0;
+    for (i = 0; i < plan.media.length; i++) media[normPath(plan.media[i])] = 1;
+    for (i = 0; i < plan.clips.length; i++) {
+      var x = plan.clips[i], ok = false;
+      for (t = 0; t < at.numTracks; t++) {
+        if (isLocked(at[t])) continue;
+        var cl = at[t].clips;
+        for (j = Math.max(0, lowerBound(cl, x.s) - 1); j < cl.numItems; j++) {
+          var c = cl[j], st = c.start.seconds, mp = "";
+          if (st > x.s + 0.02) break;
+          if (Math.abs(st - x.s) > 0.02 || Math.abs(c.end.seconds - x.e) > 0.02) continue;
+          try { mp = c.projectItem ? c.projectItem.getMediaPath() : ""; } catch (e0) {}
+          if (!media[normPath(mp)]) continue;
+          try { if (scaleLevel(c, x)) ok = true; } catch (e1) {}
+        }
+      }
+      if (ok) n++; else bad++;
+    }
+    return "OK|" + n + "|" + bad;
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+
+// ---------- yayin oncesi kontrol ----------
+// Verilen anlarda konusma dosyasi duyuluyor mu: "OK|1,0,..." (1 = duyuluyor)
+function toolHeard(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), at = seq.audioTracks, media = {}, out = [], i, t, j;
+    for (i = 0; i < plan.media.length; i++) media[normPath(plan.media[i])] = 1;
+    for (i = 0; i < plan.at.length; i++) {
+      var x = plan.at[i], loud = 0;
+      for (t = 0; t < at.numTracks && !loud; t++) {
+        try { if (at[t].isMuted()) continue; } catch (e0) {}
+        var cl = at[t].clips;
+        for (j = Math.max(0, lowerBound(cl, x) - 1); j < cl.numItems; j++) {
+          var c = cl[j], mp = "";
+          if (c.start.seconds > x) break;
+          if (c.end.seconds <= x) continue;
+          try { mp = c.projectItem ? c.projectItem.getMediaPath() : ""; } catch (e1) {}
+          if (!media[normPath(mp)]) continue;
+          var v = 1;
+          try { if (c.disabled) v = 0; } catch (e2) {}
+          if (v) {
+            var p = levelParam(c);
+            if (p) { try { v = p.isTimeVarying() ? p.getValueAtTime(mkTime(c.inPoint.seconds + x - c.start.seconds)) : p.getValue(); } catch (e3) { v = 1; } }
+          }
+          if (v > 0.002) { loud = 1; break; }
+        }
+      }
+      out.push(loud);
+    }
+    return "OK|" + out.join(",");
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+// Butun kliplerin yerleri: bosluk hesabi panelde yapilir
+function toolSpans(id) {
+  try {
+    var seq = toolSeq(id), out = [], k, t, i, sets = [seq.videoTracks, seq.audioTracks];
+    for (k = 0; k < 2; k++) for (t = 0; t < sets[k].numTracks; t++) {
+      var cl = sets[k][t].clips, one = [];
+      for (i = 0; i < cl.numItems; i++) { var off = false; try { off = !!cl[i].disabled; } catch (e0) {}
+        // boydan boya saydam vurgulu altyazi goruntu sayilmaz: altindaki bosluk gizlenmesin
+        if (/^altyazi_vurgulu_/i.test(String(cl[i].name))) off = true;
+        if (!off) one.push("[" + cl[i].start.seconds + "," + cl[i].end.seconds + "]"); }
+      out.push('{"k":"' + (k ? "a" : "v") + '","t":' + t + ',"lock":' + (isLocked(sets[k][t]) && cl.numItems > 0 ? "true" : "false") + ',"c":[' + one.join(",") + ']}');
+    }
+    return '{"tracks":[' + out.join(",") + ']}';
+  } catch (e) { return '{"error":"' + esc(e.toString()) + '"}'; }
+}
+// Hicbir track'te klip olmayan araliklari kapatir. plan.gaps: [[s, e]] (artan sirada)
+function toolCloseGaps(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), sets = [seq.videoTracks, seq.audioTracks], k, t, i, g, moved = 0;
+    if (seq.captionTracks && seq.captionTracks.numTracks) return "ERR|Altyazi track'i var: bosluk kapatilirsa altyazi kayar.";
+    for (k = 0; k < 2; k++) for (t = 0; t < sets[k].numTracks; t++) if (sets[k][t].clips.numItems > 0 && isLocked(sets[k][t])) return "ERR|Kilitli track var (" + sets[k][t].name + "): kilidi acip tekrar dene.";
+    // kapatilmis (devre disi) klibin durdugu yer bosluk sayilmaz: ustune baska klip binerdi
+    var free = [];
+    for (g = 0; g < plan.gaps.length; g++) {
+      var clear = true;
+      for (k = 0; k < 2; k++) for (t = 0; t < sets[k].numTracks; t++) {
+        var tc = sets[k][t].clips;
+        for (i = 0; i < tc.numItems; i++) if (tc[i].start.seconds < plan.gaps[g][1] - 0.01 && tc[i].end.seconds > plan.gaps[g][0] + 0.01) clear = false;
+      }
+      if (clear) free.push(plan.gaps[g]);
+    }
+    plan.gaps = free;
+    // yerler once okunur: Premiere bagli ses / goruntuyu birlikte kaydirirsa ayni klip ikinci kez kaymaz
+    var at0 = [[], []];
+    for (k = 0; k < 2; k++) for (t = 0; t < sets[k].numTracks; t++) { at0[k][t] = []; for (i = 0; i < sets[k][t].clips.numItems; i++) at0[k][t].push(sets[k][t].clips[i].start.seconds); }
+    // bastan sona: her klip onundeki bosluklarin toplami kadar sola kayar, onundeki klip coktan kaymis olur
+    for (k = 0; k < 2; k++) for (t = 0; t < sets[k].numTracks; t++) {
+      var cl = sets[k][t].clips, starts = at0[k][t];
+      for (i = 0; i < starts.length; i++) {
+        var d = 0;
+        for (g = 0; g < plan.gaps.length; g++) if (plan.gaps[g][1] <= starts[i] + 0.002) d += plan.gaps[g][1] - plan.gaps[g][0];
+        var left = cl[i].start.seconds - (starts[i] - d);
+        if (d > 0 && left > 0.002) { cl[i].move(mkTime(-left)); moved++; }
+      }
+    }
+    var ms = seq.markers, m = ms.getFirstMarker(), list = [];
+    while (m) { list.push(m); m = ms.getNextMarker(m); }
+    for (i = 0; i < list.length; i++) {
+      var s0 = list[i].start.seconds, e0 = list[i].end.seconds, dm = 0;
+      for (g = 0; g < plan.gaps.length; g++) if (plan.gaps[g][1] <= s0 + 0.002) dm += plan.gaps[g][1] - plan.gaps[g][0];
+      if (dm > 0) { try { list[i].start = mkTime(s0 - dm); list[i].end = mkTime(e0 - dm); } catch (e2) {} }
+    }
+    return "OK|" + plan.gaps.length + "|" + moved;
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+// Goruntusu cok kisa eksik kalan yer (kesim yuvarlamasi): biten klip bosluk kadar uzatilir
+function toolFillDark(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), n = 0, g, t, i;
+    for (g = 0; g < plan.gaps.length; g++) {
+      var a = plan.gaps[g][0], b = plan.gaps[g][1], ok = false;
+      for (t = 0; t < seq.videoTracks.numTracks && !ok; t++) {
+        if (isLocked(seq.videoTracks[t])) continue;
+        var cl = seq.videoTracks[t].clips;
+        for (i = Math.max(0, lowerBound(cl, a) - 1); i >= 0 && i < cl.numItems; i++) {
+          if (cl[i].start.seconds >= a) break;
+          if (Math.abs(cl[i].end.seconds - a) > 0.01) continue;
+          cl[i].end = mkTime(b);
+          ok = Math.abs(cl[i].end.seconds - b) < 0.02;
+          break;
+        }
+      }
+      if (ok) n++;
+    }
+    return "OK|" + n;
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+
+// ---------- toplu is ve render ----------
+// Projedeki islenebilir videolar (kesilmis, fragman, Shorts gibi eklentinin urettigi sequence'ler haric)
+function toolSeqList() {
+  try {
+    var s = app.project.sequences, i, out = [], act = app.project.activeSequence ? app.project.activeSequence.sequenceID : "";
+    for (i = 0; i < s.numSequences; i++) {
+      var q = s[i], nm = String(q.name), v = q.videoTracks.numTracks ? q.videoTracks[0].clips : null, len = 0, mp = "";
+      if (/\((Coliez|kesilmi\u015f|cut)\)|- Fragman|- Viral \d|- Shorts/.test(nm) || !v || !v.numItems) continue;
+      try { len = v[v.numItems - 1].end.seconds; mp = v[0].projectItem ? v[0].projectItem.getMediaPath() : ""; } catch (e0) {}
+      if (!mp) continue;
+      out.push('{"id":"' + esc(q.sequenceID) + '","name":"' + esc(nm) + '","len":' + len + ',"media":"' + esc(mp) + '","open":' + (q.sequenceID === act ? "true" : "false") + '}');
+    }
+    return '{"list":[' + out.join(",") + ']}';
+  } catch (e) { return '{"error":"' + esc(e.toString()) + '"}'; }
+}
+// Diskteki videoyu iceri alir, kendi ayariyla yeni sequence yapar
+function toolAddVideo(plan) {
+  try {
+    var top = app.project.rootItem, it = findItemByPath(top, plan.path, 3);
+    if (!it) { app.project.importFiles([plan.path], true, top, false); it = findItemByPath(top, plan.path, 3); }
+    if (!it) return "ERR|Video iceri alinamadi.";
+    var sq = app.project.createNewSequenceFromClips(plan.name, [it], app.project.rootItem);
+    if (!sq) return "ERR|Videodan sequence olusturulamadi.";
+    return "OK|" + sq.sequenceID;
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+// Premiere render bitene kadar burada bekler; panel ayri surec oldugu icin calismaya devam eder
+function toolRender(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), r = seq.exportAsMediaDirect(new File(plan.out).fsName, new File(plan.preset).fsName, 0), f = new File(plan.out);
+    if (!f.exists || f.length < 1000) return "ERR|Render alinamadi: " + String(r).replace(/\|/g, " ");
+    return "OK|" + f.length;
+  } catch (e) { return "ERR|" + e.toString(); }
+}

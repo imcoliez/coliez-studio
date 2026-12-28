@@ -16,6 +16,40 @@ class DictateTest(unittest.TestCase):
         self.assertTrue(D.ended([(1, 4)], 4 + D.QUIET_END))
         self.assertFalse(D.ended([(1, 4), (6, 9)], 9.2))
 
+    def test_unsaid_words_are_dropped_in_calls(self):
+        from types import SimpleNamespace as S
+        seg = lambda text, sure=-0.3, again=1.2: S(text=text, avg_logprob=sure, compression_ratio=again)
+        self.assertEqual(D.kept([seg(' Kapak yapalım.'), seg(' İzlediğiniz için teşekkür ederim.'), seg(' Altyazı M.K.')], True), 'Kapak yapalım.')
+        self.assertEqual(D.kept([seg('Konuştana lad.', -1.3)], True), '')
+        self.assertEqual(D.kept([seg('Alçak sesle söylendi', -1.3)], False), 'Alçak sesle söylendi')      # yazma kutusunda kisi gorup duzeltir
+        self.assertEqual(D.kept([seg('ha ha ha ha', -0.2, 5.0)], True), '')
+
+    def test_waiting_mic_keeps_the_start_of_the_words(self):
+        import tempfile
+        import numpy as np
+        flag, told = os.path.join(tempfile.mkdtemp(), 'kes'), []
+
+        class Mic:
+            n = 0
+
+            def read(self):
+                self.n += 1
+                if self.n == 30:
+                    with open(flag, 'w') as f:
+                        f.write(self.to)
+                return np.full(D.CHUNK, self.n * 100, np.int16).tobytes()
+        m = Mic()
+        m.to = 'C:/dur'
+        to, raw = D.wait_for_cut(m, np, flag, lambda b: len(b) > 30000, lambda **k: told.append(k), lambda s: None)
+        self.assertEqual((to, len(raw)), ('C:/dur', int(D.KEEP_BACK * D.SR) * 2))
+        self.assertEqual(np.frombuffer(raw, np.int16)[-1], 3000)
+        self.assertEqual(len(told), 29)
+        self.assertTrue(told[-1]['konusma'] and not told[0]['konusma'])
+        self.assertAlmostEqual(told[-1]['db'], 20 * np.log10(2900 / 32768), 1)
+        m.to = ''
+        m.n = 29
+        self.assertIsNone(D.wait_for_cut(m, np, flag, lambda b: False, lambda **k: None, lambda s: None))
+
     def test_early_text_is_used_only_for_the_same_ending(self):
         a = D.Ahead(lambda x: x + '!')
         self.assertIsNone(a.take(1.0))

@@ -100,6 +100,9 @@ def test_broken_saved_titles_do_not_stop_the_job():
         with mock.patch.object(ci, 'titles_rss', boom), mock.patch.object(ci, 'titles_ytdlp', boom):
             assert ci.fetch_titles('@abc', 'y', p)[:2] == (['A'], 'kayitli')
         assert os.listdir(d) == ['t.json']
+        # RSS 404 ama oteki kaynak calisiyor: "kanal bulunamadi" uyarisi cikmaz
+        with mock.patch.object(ci, 'titles_rss', boom), mock.patch.object(ci, 'titles_ytdlp', return_value=(['B'], '')):
+            assert ci.fetch_titles('@abc', 'y', p) == (['B'], 'ytdlp', [])
 
 
 if __name__ == '__main__':

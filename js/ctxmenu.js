@@ -29,7 +29,7 @@
     try { document.execCommand('insertText', false, await root.navigator.clipboard.readText()); } catch (e) { log('ℹ ' + T('Yapıştırmak için Ctrl+V kullan.')); }
   }
   function coverItems(cv) {
-    const short = !!cv.closest('[data-pane="shorts"]') && !!$('vr_cthumbs') && $('vr_cthumbs').contains(cv), ids = short ? ['vr_credraw', 'vr_cundo'] : ['th_redraw', 'th_undo'];
+    const short = !!cv.closest('[data-pane="shorts"]') && !!$('vr_covers') && $('vr_covers').contains(cv), ids = short ? ['vr_credraw', 'vr_cundo'] : ['th_redraw', 'th_undo'];
     const tick = cv.parentElement && cv.parentElement.querySelector('.thtick input'), press = (id) => () => { cv.click(); $(id).click(); };
     return [
       { t: 'Bu kapağı düzenle', f: () => cv.click() },

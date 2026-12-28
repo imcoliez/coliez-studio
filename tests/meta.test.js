@@ -66,6 +66,17 @@ test('handle of the linked channel is passed, none without a channel', async () 
   } finally { p.done(); }
 });
 
+test('texts of another video do not stay on screen when the new ones cannot be written', async () => {
+  const p = panel();
+  try {
+    p.el('m_open').dataset.dir = 'onceki video klasoru';
+    p.el('m_desc').value = 'onceki'; p.el('m_tags').value = 'onceki';
+    p.st.fail = true;
+    await assert.rejects(p.make('B'));
+    assert.deepEqual([p.el('m_desc').value, p.el('m_tags').value, p.el('m_open').dataset.dir], ['', '', undefined]);
+  } finally { p.done(); }
+});
+
 test('cancelled or failed job leaves no transcript in the temp folder', async () => {
   const p = panel();
   try {

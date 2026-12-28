@@ -1,0 +1,26 @@
+# baglantilar.json degisince GitHub sayfasindaki (README) baglantilar da ayni adreslere cevrilir.
+name: Bağlantılar
+on:
+  push:
+    branches: [main]
+    paths: [baglantilar.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      # hazir eylem kullanilmaz: surumu eskiyip calismaz hale gelmesin
+      - name: README adreslerini yaz
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" depo
+          cd depo
+          python3 tools/readme_links.py
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "docs: bağlantılar güncellendi"
+          git push

@@ -64,6 +64,8 @@ test('kaynak yalnizca istenince verilir', () => {
 test('source list ignores malformed saved entries and deduplicates valid links', () => {
   const link = { ad: 'Kaynak', url: 'https://example.com/' };
   assert.deepEqual(B.sourcesOf([null, { role: 'assistant', src: [null, link, {}, link] }]), [link]);
+  assert.deepEqual(B.sourcesOf([{ role: 'assistant', src: [link] }, { role: 'assistant', site: ['youtube'] }]), [link]);   // kimlik cevabi kaynak sormayi bozmaz
+  assert.match(B.GUIDE, /kendi kanalıdır/);
 });
 
 test('sohbetler once gruplara, sonra gune gore dizilir', () => {

@@ -258,5 +258,5 @@
       clearTimeout(rest); rest = setTimeout(() => { logo.classList.remove('bakiyor'); face.removeAttribute('transform'); }, LOGO_REST);
     });
   }, { passive: true });
-  root.ACMASCOT = { props, dress, cheer, say, pick, poked, face, make(px) { const s = live(px); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Chat Coliez'); attach(s, px); return s; } };
+  root.ACMASCOT = { phone: PROPS.telefon, props, dress, cheer, say, pick, poked, face, make(px) { const s = live(px); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Chat Coliez'); attach(s, px); return s; } };
 })(typeof window !== 'undefined' ? window : globalThis);

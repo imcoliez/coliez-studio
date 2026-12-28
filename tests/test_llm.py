@@ -170,6 +170,9 @@ def test_slots_follow_the_free_room_on_the_card():
             cmd = seen[-1]
             assert cmd[cmd.index('-np') + 1] == str(slots + 1) and llm.slots() == slots
             assert llm.map(lambda x: x * 2, [1, 2, 3, 4]) == [2, 4, 6, 8]
+        llm = sw.Llm('gpu.exe', 'm.gguf', call=True)      # sesli arama: tek yer, kisa hafiza
+        cmd = seen[-1]
+        assert cmd[cmd.index('-np') + 1] == '1' and cmd[cmd.index('-c') + 1] == str(sw.CTX_CALL)
     finally:
         sw.vram.plan, sw.start, sw.Llm._wait = keep
 
@@ -179,8 +182,8 @@ def test_serve_ends_when_the_model_server_dies():
     import subprocess, sys
     code = ("import sys, subprocess; sys.path.insert(0, %r); import llm\n"
             "class F:\n"
-            "    port, cpu, tight = 5, False, False\n"
-            "    def __init__(self, *a): self.proc = subprocess.Popen([sys.executable, '-c', 'pass'], stdin=subprocess.DEVNULL)\n"
+            "    port, cpu, tight, call = 5, False, False, False\n"
+            "    def __init__(self, *a, **k): self.proc = subprocess.Popen([sys.executable, '-c', 'pass'], stdin=subprocess.DEVNULL)\n"
             "    def close(self): pass\n"
             "llm.Llm = F; llm.serve(['x', 'y'])") % os.path.dirname(os.path.abspath(sw.__file__))
     p = subprocess.Popen([sys.executable, '-I', '-c', code], stdin=subprocess.PIPE, stdout=subprocess.PIPE)

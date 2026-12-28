@@ -25,7 +25,7 @@ function world() {
 }
 function chat() {
   const w = world(), talks = [], W = w.window;
-  Object.assign(W, { ACBOTCORE: require('../js/bot-core.js'), ACBOTACTS: Object.assign({}, require('../js/bot-acts.js'), { collect: () => [], prepare: (j) => j.map((x) => ({ id: x.id, name: x.id, deger: '' })), runOne: () => new Promise((r) => { w.jobDone = () => r({ ok: true, text: '' }); }) }), ACQUICK: { reply: () => '' },
+  Object.assign(W, { ACSTYLE: require('../js/botstyle.js'), ACBOTPIC: { bind() {}, take: () => '', file: () => '', image: () => null, has: () => false }, ACBOTCORE: require('../js/bot-core.js'), ACBOTACTS: Object.assign({}, require('../js/bot-acts.js'), { collect: () => [], prepare: (j) => j.map((x) => ({ id: x.id, name: x.id, deger: '' })), runOne: () => new Promise((r) => { w.jobDone = () => r({ ok: true, text: '' }); }) }), ACQUICK: { reply: () => '', about: () => null },
     ACTYPE: { make: () => ({ stop() {}, end: (t, f) => f(), to() {} }) }, ACCLEAN: { chats: () => { w.wiped = (w.wiped || 0) + 1; } }, ACPRE: { state: () => new Promise((r) => { w.seen = () => r(null); }), answer: () => '', text: () => '' },
     ACSTUDIO: { P: { mainPy: () => 'py', script: (n) => n, llama: () => 'l', llm: () => 'm' }, channelInfo: () => null, chatting() {}, isRunning: () => true, hasModel: () => true, run: (py, a) => new Promise((res) => talks.push({ a, res })) } });
   w.load('bot.js');

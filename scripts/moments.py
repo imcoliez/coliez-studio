@@ -176,6 +176,42 @@ def explain(llm, game, items, lines, n):
     return [m for r in each(llm, one, range(0, len(top), EXPLAIN_BATCH)) for m in r] + items[n:]
 
 
+OPEN_TOP = 8            # girise aday en iyi anlar
+OPEN_SEC = 30.0         # videonun kendi basindan okunan sure
+OPEN_BEFORE, OPEN_AFTER = 6.0, 1.5   # adayin fragmanda duyulacak kismi: vurucu cumlenin biraz oncesi ve sonrasi
+OPEN_CHARS = 320
+OPEN_PROMPT = """{GAME} İzleyen bir videoyu ilk saniyelerde bırakır ya da kalır. Aşağıda videonun başına konabilecek kısa parçalar var; izleyen öncesini bilmeden yalnızca bunu duyacak. Her birini 1-10 puanla (cimri ol, hepsine aynı puanı verme):
+"dur" = ilk cümlesi kaydırmayı durdurur mu; "merak" = "ne oldu, sonra ne olacak" dedirtir mi (sonucu tamamen söyleyen parça az alır); "net" = öncesiz anlaşılıyor mu.
+Selamlama, menü, ayar ve boş konuşma en çok 3 alır.
+
+{ITEMS}"""
+
+
+def open_schema(n):
+    s = {'type': 'integer', 'minimum': 1, 'maximum': 10}
+    one = {'type': 'object', 'required': ['dur', 'merak', 'net'], 'properties': {'dur': s, 'merak': s, 'net': s}}
+    keys = [str(i + 1) for i in range(n)]
+    return {'type': 'object', 'required': keys, 'properties': {k: one for k in keys}}
+
+
+def openings(llm, game, items, lines):
+    """En iyi giris: ilk OPEN_TOP ana 'giris' puani (0..100) ve videonun kendi basinin puani. Yazilamazsa (items, None)."""
+    top = items[:OPEN_TOP]
+    own = ' / '.join(ln['t'] for ln in lines if ln['s'] < OPEN_SEC)
+    if not top:
+        return items, None
+    progress(asama='anlar_giris')
+    texts = [' / '.join(lines[x]['t'] for x in range(m['ilk'], m['son'] + 1)
+                        if lines[x]['s'] >= lines[m['vurus']]['s'] - OPEN_BEFORE and lines[x]['s'] <= lines[m['vurus']]['e'] + OPEN_AFTER) for m in top] + ([own] if own else [])
+    try:
+        got = json.loads(llm.chat(fill(OPEN_PROMPT, {'GAME': game_line(game), 'ITEMS': '\n\n'.join('%d) %s' % (i, t[:OPEN_CHARS]) for i, t in enumerate(texts, 1))}),
+                                  0.1, 40 * len(texts) + 60, open_schema(len(texts)), repeat=1.0))
+        pts = [round(10 * (0.4 * got[str(i)]['dur'] + 0.35 * got[str(i)]['merak'] + 0.25 * got[str(i)]['net'])) for i in range(1, len(texts) + 1)]
+    except (ValueError, KeyError, TypeError, OSError, RuntimeError):   # bulunan anlar giris puani yuzunden kaybolmaz
+        return items, None
+    return [dict(m, giris=pts[i]) if i < len(top) else m for i, m in enumerate(items)], pts[len(top)] if own else None
+
+
 TITLE_MAX = 50          # sonuna '#shorts' eklenir
 TITLE_BATCH = 4
 TITLE_TRIES = 4
@@ -267,6 +303,12 @@ def titles(llm, game, items, lines, n, bad=()):
     return [dict(m, baslik=[t for _, t in sorted(best[p], key=lambda x: -x[0])]) if p in best else m for p, m in enumerate(items)]
 
 
+def known(items, lines):
+    """Panelin geri verdigi anlar: satir siralari bu dokume uyuyorsa kullanilir."""
+    ok = [m for m in items or [] if isinstance(m, dict) and all(isinstance(m.get(k), int) and 0 <= m[k] < len(lines) for k in ('ilk', 'vurus', 'son')) and m.get('olay') and isinstance(m.get('puan'), int)]
+    return ok if len(ok) == len(items or []) else []
+
+
 def find(llm, game, lines):
     parts = chunk_ranges(lines)
 
@@ -317,14 +359,19 @@ def main():
     llm = Llm(a.llama, a.model, a.gpu_layers)
     try:
         game = game_name(req.get('game'))
-        items = explain(llm, game, find(llm, game, lines), lines, int(req.get('neden') or 0))
+        opening = None
+        # items: hizli aramada (fragman) bulunmus anlar; video yeniden okunmaz, yalnizca eksik metinler yazilir
+        items = known(req.get('items'), lines) or find(llm, game, lines)
+        if req.get('giris'):
+            items, opening = openings(llm, game, items, lines)
+        items = explain(llm, game, items, lines, int(req.get('neden') or 0))
         if req.get('baslik'):
             items = titles(llm, game, items, lines, int(req['baslik']), req.get('bad') or [])
         items = cover_texts(llm, game, items, lines, int(req.get('covers') or 0), req.get('bad') or [])
     finally:
         llm.close()
     with open(a.out, 'w', encoding='utf-8') as f:
-        json.dump({'items': items, 'sure_sn': round(time.time() - t0, 1)}, f, ensure_ascii=False, indent=1)
+        json.dump({'items': items, **({} if opening is None else {'acilis': opening}), 'sure_sn': round(time.time() - t0, 1)}, f, ensure_ascii=False, indent=1)
     progress(asama='tamam', sure_sn=round(time.time() - t0, 1))
 
 

@@ -21,6 +21,12 @@ with tempfile.TemporaryDirectory() as rt:
     assert G.files(rt) is None
     open(onnx + '.ok', 'w').close()
     assert G.files(rt) == (os.path.join(rt, 'speech', 'pkg'), onnx)
+    # sesli arama yalnizca kucuk kopyayi alir; o yoksa buyugu karta doldurmaz
+    assert G.files(rt, small=True) is None
+    small = os.path.join(rt, 'speech', G.SMALL)
+    for x in (small, small + '.ok'):
+        open(x, 'w').close()
+    assert G.files(rt, small=True)[1] == small and G.files(rt)[1] == onnx
 assert G.ready('small') is None
 assert len(G.REFERENCE) == 88
 
@@ -42,6 +48,7 @@ with tempfile.TemporaryDirectory() as rt:
         assert G.works('p', 'o') and len(tries) == 2
         clock['t'] += 9 * G.RETRY_SEC
         assert G.works('p', 'o') and len(tries) == 2
+        assert G.works('p', 'x/' + G.SMALL) and len(tries) == 3 and G.works('p', 'o') and len(tries) == 3   # kararlar ayri dosyada
     finally:
         G.subprocess.run, G.time.time = real_run, real_time
 

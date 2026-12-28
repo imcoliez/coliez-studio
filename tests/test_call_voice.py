@@ -1,0 +1,136 @@
+"""scripts/call_voice.py: satir satir okuma, ad soyleyisleri, kartta yer kontrolu (model gerekmez)"""
+import base64
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
+import call_voice as C  # noqa: E402
+
+
+RATE = C.tts.RATE
+
+
+def tone(sec, level=0.2):
+    return (level * np.sin(2 * np.pi * 150 * np.arange(int(RATE * sec)) / RATE)).astype(np.float32)
+
+
+class Mouth:
+    def __init__(self):
+        self.said, self.closed, self.speed = [], False, 1.0
+
+    def flow(self, text, voice):
+        self.said.append(text)
+        if 'patla' in text:
+            raise RuntimeError('ses modeli')
+        yield np.zeros(RATE // 2, np.float32)
+        yield tone(0.5)
+        yield tone(0.5)
+        yield np.zeros(RATE, np.float32)
+
+    def close(self):
+        self.closed = True
+
+
+def sound(events, key):
+    raw = b''.join(base64.b64decode(e['ses']) for e in events if e.get('ses') and e['id'] == key)
+    return np.frombuffer(raw, '<i2').astype(np.float32) / 32767
+
+
+class Call(unittest.TestCase):
+    def serve(self, lines, mouth=None):
+        mouth, made, out = mouth or Mouth(), [], io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            C.serve(lines, 'ses', lambda: made.append(1) or mouth)
+        return mouth, made, [json.loads(x[9:]) for x in out.getvalue().splitlines() if x.startswith('PROGRESS ')]
+
+    def test_sound_streams_in_parts_and_the_model_opens_once(self):
+        mouth, made, events = self.serve(['{"id":"a1","metin":"Selam Coliez Studio"}\n', 'bozuk\n', '{"id":"../x","metin":"kaçak"}\n', '{"id":"a2","metin":"patla"}\n'])
+        kinds = [(e['asama'], e['id']) for e in events]
+        self.assertEqual(kinds[-2:], [('tel_ses', 'a1'), ('tel_yok', 'a2')])
+        self.assertGreaterEqual(kinds.count(('tel_parca', 'a1')), 2)
+        self.assertEqual((len(made), mouth.closed), (1, True))
+        self.assertIn('Koliyez Stüdyo', mouth.said[0])
+        self.assertLess(abs(len(sound(events, 'a1')) / RATE - 1.0), 0.3)       # bastaki ve sondaki sessizlik atildi
+
+    def test_empty_text_only_warms_the_model(self):
+        mouth, made, events = self.serve(['{"id":"isin","metin":""}\n'])
+        self.assertEqual((len(made), len(mouth.said), events), (1, 1, [{'asama': 'tel_hazir'}]))
+
+    def test_nothing_asked_nothing_loaded(self):
+        mouth, made, events = self.serve([])
+        self.assertEqual((made, events, mouth.closed), ([], [], False))
+
+    def test_slow_computer_collects_sound_first_so_it_never_stutters(self):
+        self.assertAlmostEqual(C.hold_for('a' * 42, 0.8), C.LEAD_SEC)
+        self.assertGreater(C.hold_for('a' * 42, 3.0), 1.9)
+        mouth = Mouth()
+        mouth.speed = 50.0
+        _, _, events = self.serve([json.dumps({'id': 'a1', 'metin': 'uzun bir cümle ' * 6})], mouth)
+        self.assertEqual([e['asama'] for e in events], ['tel_parca', 'tel_ses'])
+
+    def test_sudden_shout_is_softened_and_nothing_clips(self):
+        s = C.Smooth()
+        y = np.concatenate([s.feed(p) for p in np.array_split(np.concatenate([tone(1.5, 0.1), tone(0.6, 0.6)]), 13)])
+        calm, loud = (float(np.sqrt((a ** 2).mean())) for a in (y[RATE:int(1.4 * RATE)], y[int(1.8 * RATE):int(2.0 * RATE)]))
+        self.assertLess(loud / calm, 3.0)
+        self.assertLess(float(np.abs(y).max()), 1.0)
+
+    def test_card_is_shared_when_it_fits(self):
+        devices, used = C.vram.devices, C.vram.used_mib
+        C.FREE_WAIT = 0
+        try:
+            for total, taken, forced, want, tight in ((16000, 800, False, True, False), (16000, 12000, False, False, False), (16000, 800, True, False, False),
+                                                      (8192, 800, False, True, True), (8192, 6400, False, False, True), (6144, 500, False, False, False)):
+                C.vram.devices = lambda exe, t=total: [(t, t - 900)]
+                C.vram.used_mib = lambda: taken
+                told = []
+                r = C.Reader.__new__(C.Reader)
+                r.exe, r.forced, r.free, r.ready = 'x', forced, 0, told.append
+                self.assertEqual((r._room(), told), (want, [tight]), (total, taken, forced))
+            # telefon modeli kuruluysa: dolu yer ses (ve sigiyorsa kulak) ile birlikte bildirilir, toplam hicbir zaman karti asmaz
+            for total, taken, want, told_want in ((8176, 2235, True, (True, 2235 + 1700 + 850, True)), (8176, 4400, True, (True, 4400 + 1700, False)),
+                                                  (6144, 1800, False, (False, 1800 + 850, True)), (4096, 1500, False, (False, 1500, False)), (16000, 2000, True, (False, 2000 + 1700 + 850, True))):
+                C.vram.devices = lambda exe, t=total: [(t, t - 900)]
+                C.vram.used_mib = lambda: taken
+                told = []
+                r = C.Reader.__new__(C.Reader)
+                r.exe, r.forced, r.free, r.beside, r.ready = 'x', False, 0, True, lambda *a: told.append(a)
+                self.assertEqual((r._room(), told), (want, [told_want]), (total, taken))
+        finally:
+            C.vram.devices, C.vram.used_mib = devices, used
+
+
+class Small(unittest.TestCase):
+    def test_small_copy_keeps_every_weight_within_a_step(self):
+        import struct
+        rng = np.random.default_rng(1)
+        big, vec = rng.normal(0, 1, (4, 64)).astype(np.float32), rng.normal(0, 1, 5).astype(np.float32)
+        text = lambda t: struct.pack('<Q', len(t)) + t
+        bf16 = (big.view(np.uint32) >> 16).astype('<u2').tobytes()
+        head = b'GGUF' + struct.pack('<IQQ', 3, 2, 1) + text(b'ad') + struct.pack('<I', 8) + text(b'x')
+        head += text(b'a.weight') + struct.pack('<IQQIQ', 2, 64, 4, 30, 0) + text(b'b') + struct.pack('<IQIQ', 1, 5, 0, 512)
+        head += b'\0' * (-len(head) % 32)
+        with tempfile.TemporaryDirectory() as d:
+            a, b = os.path.join(d, 'a'), os.path.join(d, 'b')
+            with open(a, 'wb') as f:
+                f.write(head + bf16 + vec.tobytes())
+            C.voice_small.shrink(a, b)
+            with open(b, 'rb') as f:
+                raw = f.read()
+            self.assertEqual(os.listdir(d), ['a', 'b'])
+        body = raw[len(head):]
+        q = np.frombuffer(body[:4 * 2 * 34], np.dtype([('d', '<f2'), ('q', 'i1', (32,))]))
+        back = (q['d'].astype(np.float32)[:, None] * q['q']).reshape(4, 64)
+        self.assertLess(float(np.abs(back - big).max()), float(np.abs(big).max()) / 127 + 0.02)
+        self.assertEqual(body[-20:], vec.tobytes())
+
+
+if __name__ == '__main__':
+    unittest.main()

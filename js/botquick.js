@@ -1,4 +1,4 @@
-// Chat Coliez: selam, hal hatir ve tesekkur gibi kisa sozlere yapay zekayi beklemeden, hemen verilen cevaplar.
+// Chat Coliez: selam, tesekkur ve "seni kim yapti" gibi sorulara yapay zekayi beklemeden, hemen verilen cevaplar.
 (function (root) {
   'use strict';
   const SETS = [
@@ -50,7 +50,65 @@
     }
     return '';
   }
-  const api = { reply, SETS };
+  const ALL_KEYS = ['bynogame', 'youtube', 'discord', 'instagram'];
+  // ---------- kimlik: "seni kim yapti", "discord", "kanalin ne" ----------
+  // Yalnizca mesajin TAMAMI bir kimlik sorusuysa cevaplanir. "kanalim", "videolarim" kisinin KENDI kanalidir: burada cevaplanmaz.
+  const FILL = /(?<= )(?:aga|kanka|reis|abi|peki|ya|yaa|bana|lan|bi|bir|acaba|lutfen|hey|selam|merhaba|tamam|so|and|ok|please|pls)(?= )/g;
+  const norm = (q) => (' ' + String(q || '').toLocaleLowerCase('tr').replace(/['’]/g, '').replace(/[çğıöşüâî]/g, (c) => 'cgiosuai'['çğıöşüâî'.indexOf(c)]).replace(/[^a-z0-9]+/g, ' ') + ' ').replace(/ /g, '  ').replace(FILL, '').replace(/ +/g, ' ').trim();
+  const C = '[ck]oli?y?e[zs]', OWNER = `(?:senin|sizin|onun|your|his|yapimcin(?:in)?|yapimcisinin|${C}(?:in|s)?|the (?:creator|developer)s?)`;
+  const MINE = /\b(?:kanalim\w*|videolarim\w*|videom\w*|abonem\w*|benim|my)\b/;
+  const re = (s) => new RegExp(`^(?:${s})$`);
+  const SELF = re('(?:sen )?(?:kimsin|kimsn|kmsin|nesin)(?: sen)?|(?:senin )?(?:adin|ismin) ne(?:dir)?|kendini tanit(?:ir misin)?|kendinden bahset|chat ' + C + ' (?:kim|kimdir|ne|nedir)|who (?:are|r) (?:you|u)|what are you|what ?is your name|whats your name|introduce yourself');
+  const APP = `(?:seni|sizi|bu (?:programi|uygulamayi|eklentiyi|paneli|botu)|${C} ?studio ?(?:yu|u)?)`;
+  const DID = '(?:yap(?:ti|mis)|yaz(?:di|mis)|gelistir(?:di|mis)|kodla(?:di|mis)|tasarla(?:di|mis)|uret(?:ti|mis)|olustur(?:du|mus)|programla(?:di|mis))';
+  const MAKER = re(`${APP} kim ${DID}|kim ${DID} ${APP}|(?:(?:senin|bu (?:programin|uygulamanin|eklentinin|panelin)) )?(?:yapimci|gelistirici|sahib|yaratici)(?:n|si|in|i)? kim(?:dir)?|${C} (?:kim|kimdir)(?: bu)?|(?:(?:seni|bunu) (?:yapan|gelistiren|yazan)|(?:senin )?yapimcin|${C})(?: (?:adam|kisi|eleman))? (?:nasil (?:biri|bir insan|bir adam)|kim(?:dir)?)|who (?:made|created|built|developed|wrote|programmed|designed) (?:you|this (?:app|plugin|extension|program|panel)|${C} studio)|who ?(?:is|s) (?:your|the) (?:creator|developer|maker|author)|who(?: is|s)? ${C}`);
+  const WHAT = `(?:seni|sizi|sen|bu (?:program|uygulama|eklenti|panel|bot)(?:i|yi|u|yu)?|${C} ?studio ?(?:yu|u)?)`;
+  const MADE = '(?:yap|yaz|gelistir|kodla|tasarla|uret|olustur|programla|kur|cikar|var)[a-z]*';
+  const HOW = '(?:neden|niye|nicin|ne icin|ne sebeple|hangi sebeple|ne amacla|hangi amacla|ne diye)';
+  const WHY = re(`(?:${C} )?(?:${WHAT} ${HOW} ${MADE}|${HOW} ${WHAT} ${MADE})|${HOW} (?:ucretsiz|bedava)(?:sin| bu)?|(?:bu (?:programin|uygulamanin|eklentinin)|${C} ?studio ?(?:nun)?|senin)? ?(?:hikayesi|hikayen|amacin|kurulus amaci|yapilis amaci)(?: ne(?:dir)?)?|(?:bana )?(?:yapimcini|${C} ?i|hikayeni|kendini) anlat|why (?:were you|was (?:this|${C} studio)|did ${C}|are you|is (?:it|this)) (?:made|created|built|free|make|build|create)(?: (?:you|this|it|${C} studio))?`);
+  const TAIL = '(?: (?:var mi|var|ne|neydi|nedir|adresi|adresin|adres|linki|linkin|link|hesabi|hesabin|hesap|at|ver|atsana|versene|atar misin|verir misin|gonder|paylas|nerede|neresi|channel|account|server))*';
+  const ASK_EN = '(?:(?:do you have|whats|what is|where is|give me|send me|show me)(?: a| an| the)? )?';
+  const SITE = {
+    youtube: '(?:youtube|yutup|yutub|yt)(?: kanal(?:i|in|iniz)?)?|kanalin(?:iz)?',
+    discord: '(?:discord|diskord|dsicord|dc)(?:u|un)?(?: (?:sunucusu|sunucun|sunucu|kanali|kanalin))?',
+    instagram: '(?:instagram|instgram|instagam|intagram|insta|ig)(?:i|in|iniz)?',
+    bynogame: 'bynogame|by no game|donate|donation|bagis'
+  };
+  const ANY = Object.values(SITE).join('|') + `|(?<=(?:${C}(?:in|s)?|yapimcin(?:in)?|yapimcisinin) )kanal(?:i|in)?`;
+  const LINKS = re(`${ASK_EN}(?:${OWNER} )?(?:${ANY})${TAIL}(?: (?:ve |and )?(?:${OWNER} )?(?:${ANY})${TAIL})*`);
+  const ALL = re(`${ASK_EN}(?:(?:tum|butun|all) )?(?:(?:${OWNER} )?(?:tum |butun )?(?:sosyal medya(?: (?:hesaplari|hesaplarin|linkleri|adresleri))?|social(?: media|s))|(?:senin |sizin )?(?:hesaplarini?|linklerini?|baglantilarini?)|(?:yapimcin(?:in)?|yapimcisinin|${C}(?:in|s)?) (?:hesaplari|linkleri|baglantilari|links|accounts)|your (?:links|accounts))${TAIL}`);
+  const AGAIN = re('(?:hepsi(?:ni)?|all(?: of them)?)(?: (?:ver|at|goster|gonder|them))*');
+  const SUPPORT = re(`(?:(?:nereden|nerden|nasil) )?(?:(?:sana|${C}(?:e|a)|yapimciya) )?bagis (?:yap|ed|at|gonder)\\w*(?: (?:istiyorum|isterim|nasil|nereden|nerden))*|(?:(?:nereden|nerden|nasil) (?:(?:sana|${C}(?:e|a)|yapimciya) )?|(?:sana|${C}(?:e|a)|yapimciya) (?:(?:nereden|nerden|nasil) )?)destek (?:olurum|yaparim|olabilirim|yapabilirim|olunur|olmak (?:istiyorum|isterim))|(?:how (?:can|do) i|where (?:can|do) i|i want to) (?:donate|support (?:you|${C}|the (?:creator|developer)))(?: to (?:you|${C}))?`);
+  const REACH = re(`(?:(?:${OWNER}) )?iletisim(?: (?:bilgisi|bilgileri|bilgilerin|bilgin))?${TAIL}|(?:(?:sana|seninle|${C}(?:e|a|le)|yapimciya|yapimciyla) )(?:nasil |nereden |nerden )?(?:ulasirim|ulasabilirim|ulasilir|yazabilirim|iletisime gec\\w+|iletisim kur\\w+)|how (?:can|do) i (?:contact|reach) (?:you|${C}|the (?:creator|developer))|contact(?: info| information)?`);
+  const SECRET = re(`${ASK_EN}${OWNER} (?:e ?posta(?:si|n)?|e ?mail(?:i|in)?|mail(?:i|in)?|gercek (?:adi|adin|ismi|ismin)|real name|telefon(?:u|un)?(?: numarasi| numaran)?|phone(?: number)?|numarasi|numaran|ev adresi|yasi|yasin|age)(?: (?:adresi|adresin|address|ne|nedir|kac|ver|at|var mi))*|(?:${C}|yapimcin) (?:kac yasinda|nereli|nerede yasiyor|nerede oturuyor)|how old is ${C}|where (?:does ${C} live|is ${C} from)`);
+  const ABOUT = {
+    self: ['Ben Chat Coliez, Premiere\'in içinde oturan editör arkadaşınım; masam burada, çayım yanımda. Beni Coliez yaptı: YouTube\'da oyun videoları çekiyor, saatleri hep aynı işlere gidince önce kendine, sonra herkese yaptı. Ücretsizim, senin bilgisayarında çalışırım. İyi ki yapmış, sağ olsun; yoksa bu çayı kim içecekti?', 'I am Chat Coliez, your editor friend living inside Premiere; my desk is here and so is my tea. Coliez made me: a creator of gaming videos on YouTube who kept losing hours to the same chores, and built this first for personal use, then for everyone. I am free and I run on your computer. I am glad I was made. Thank you, Coliez!', ['youtube']],
+    maker: ['Beni ve Coliez Studio\'yu Coliez yaptı. YouTube\'da oyun videoları çekiyor; her videoda saatleri sessizlik kesmeye, altyazı yazmaya, küfür kapatmaya, kapak hazırlamaya gidiyordu. Önce kendisi için yaptı, sonra herkes kullansın diye ücretsiz açtı. Teşekkürler Coliez, iyi ki geliştirdin beni!', 'Coliez made me and Coliez Studio. Coliez makes gaming videos on YouTube and lost hours on every video to cutting silence, writing subtitles, bleeping swear words and making covers. It was built for personal use first, then opened to everyone for free. Thank you, Coliez, I am glad you made me!', ALL_KEYS.slice()],
+    why: ['Coliez her videoda saatlerini aynı işlere harcıyordu: sessizlik kes, altyazı yaz, küfür kapat, kapak hazırla. "Bunu bilgisayar yapsın, ben videoma bakayım" diye Coliez Studio\'yu yaptı, sonra senin de vaktin gitmesin diye ücretsiz paylaştı. Ben de bu sayede varım: teşekkürler Coliez, iyi ki yapmışsın!', 'Coliez was losing hours on every video to the same chores: cutting silence, writing subtitles, bleeping swear words, making covers. Coliez Studio was built so the computer does that, then shared for free so you do not lose your time either. That is why I exist: thank you, Coliez!', ['youtube', 'bynogame']],
+    all: ['Coliez\'in bağlantıları aşağıda.', 'Here are the links of Coliez.', ALL_KEYS.slice()],
+    youtube: ['Coliez\'in YouTube kanalı aşağıda.', 'Here is the YouTube channel of Coliez.'],
+    discord: ['Coliez\'in Discord sunucusu aşağıda.', 'Here is the Discord server of Coliez.'],
+    instagram: ['Coliez\'in Instagram hesabı aşağıda.', 'Here is the Instagram account of Coliez.'],
+    bynogame: ['Destek olmak istersen ByNoGame düğmesi aşağıda. Uygulama ücretsiz, hiçbir özellik buna bağlı değil.', 'If you want to support Coliez, the ByNoGame button is below. The app is free and no feature depends on it.'],
+    contact: ['Coliez\'e Discord ya da Instagram\'dan ulaşabilirsin.', 'You can reach Coliez on Discord or Instagram.', ['discord', 'instagram']],
+    secret: ['Bunu bilmiyorum, uydurmayayım. Coliez\'e Discord ya da Instagram\'dan ulaşabilirsin.', 'I do not know that and I will not make it up. You can reach Coliez on Discord or Instagram.', ['discord', 'instagram']]
+  };
+  // Donus: {text, keys} ya da null. after: onceki cevap da kimlik cevabiydi ("hepsini ver")
+  function about(q, lang, after) {
+    const s = norm(q);
+    if (!s || s.length > 90 || MINE.test(s)) return null;
+    let kind = SECRET.test(s) ? 'secret' : SELF.test(s) ? 'self' : MAKER.test(s) ? 'maker' : WHY.test(s) ? 'why' : SUPPORT.test(s) ? 'bynogame' : REACH.test(s) ? 'contact' : ALL.test(s) || (after && AGAIN.test(s)) ? 'all' : '';
+    let keys = kind ? ABOUT[kind][2] || [kind] : [];
+    if (!kind && LINKS.test(s)) {
+      keys = ALL_KEYS.slice().filter((k) => new RegExp(`(?<![a-z])(?:${SITE[k]}${k === 'youtube' ? `|(?<=(?:${C}(?:in|s)?|yapimcin(?:in)?|yapimcisinin) )kanal(?:i|in)?` : ''})(?![a-z])`).test(s));
+      if (keys.indexOf('discord') >= 0 && !/youtube|yutu|\byt\b/.test(s)) keys = keys.filter((k) => k !== 'youtube');   // "discord kanalin"
+      kind = keys.length > 1 ? 'all' : keys[0];
+    }
+    if (!kind) return null;
+    const en = /\b(?:who|what|whats|why|where|how|you|your|give|show|send|links|contact|support)\b/.test(s) || (lang === 'en' && !/[çğıöşü]/i.test(q));
+    return { text: ABOUT[kind][en ? 1 : 0], keys: keys.slice() };
+  }
+  const api = { reply, about, SETS };
   root.ACQUICK = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

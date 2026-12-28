@@ -1,7 +1,7 @@
 // Figurun ve logonun surekli hareketleri ekranin hizinda (60-240 kare) degil, sabit ve az kareyle oynar: panel bosta islemciyi yormaz.
 (function (root) {
   'use strict';
-  const STEP_MS = 42, BUSY_MS = 84, MAX_GAP = 250;   // ~24 kare; is surerken ~12
+  const STEP_MS = 42, BUSY_MS = 84, AWAY_MS = 125, MAX_GAP = 250;   // ~24 kare; is surerken ~12; kisi Premiere'de calisirken (panel odakta degil) 8
   // mine: bizim yuruttugumuz hareketler. Donus: yurutulen hareket sayisi
   function drive(list, mine, dt) {
     let n = 0;
@@ -22,7 +22,7 @@
   function tick() {
     const now = Date.now(), dt = Math.min(MAX_GAP, now - last); last = now;
     if (!d.hidden) drive(d.getAnimations().filter(inFigure), mine, dt);
-    setTimeout(tick, root.ACF && root.ACF.isBusy() ? BUSY_MS : STEP_MS);
+    setTimeout(tick, root.ACF && root.ACF.isBusy() ? BUSY_MS : d.hasFocus() ? STEP_MS : AWAY_MS);
   }
   tick();
 })(typeof window !== 'undefined' ? window : globalThis);

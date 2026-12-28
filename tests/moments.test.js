@@ -32,3 +32,8 @@ test('teaserPicks: drops weak fillers and the ending', () => {
   const it = [{ s: 100, e: 106, score: 90 }, { s: 200, e: 206, score: 80 }, { s: 300, e: 306, score: 20 }, { s: 590, e: 596, score: 99 }];
   assert.deepStrictEqual(X.teaserPicks(it, { target: 30, until: 550, floor: 50 }).map((x) => x.s), [100, 200]);
 });
+
+test('the moment that stops the viewer opens the teaser, even if another moment scored higher', () => {
+  const it = [{ s: 100, e: 106, score: 90, open: 40 }, { s: 200, e: 206, score: 80, open: 95 }, { s: 300, e: 306, score: 70, open: 50 }];
+  assert.strictEqual(X.hookFirst(X.teaserPicks(it, { target: 18, floor: 50 }))[0].s, 200);
+});

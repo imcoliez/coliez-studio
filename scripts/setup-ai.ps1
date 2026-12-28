@@ -7,6 +7,7 @@
 # Ne kurar (%LOCALAPPDATA%\ColiezAutoCut\runtime):
 #   llm\bin | llm\cpu  yazı modelini çalıştıran program (llama.cpp Vulkan: AMD, NVIDIA, Intel kartlarda; yoksa işlemci)
 #   llm\models\        Gemma 4 12B (fragman ve Shorts anları, kapak yazısı, başlık, açıklama)
+#   llm\telefon\       Gemma 4 E4B (Chat Coliez'in sesli araması: küçük ve hızlı)
 #   paint\             kapak resmini çizen yapay zekâ (4 GB+ kart; isteğe bağlı: inmezse kurulum yine başarılı sayılır)
 #   tts\               metni sese çeviren model (isteğe bağlı: inmezse kurulum yine başarılı sayılır)
 #   speech\            konuşma tanımanın ağır kısmını ekran kartında çalıştıran parça (4 GB+ kart)
@@ -651,7 +652,7 @@ trap [System.IO.IOException] {
 }
 
 # ---------------------------------------------------------------- akış
-$t0 = Get-Date; $N = 7
+$t0 = Get-Date; $N = 8
 if ($SkipAi) {
   Say '• Yapay zekâ atlandı (-SkipAi). Kesim, altyazı ve sansür etkilenmez.' '• AI skipped (-SkipAi). Cuts, subtitles and censoring are not affected.'
   try { Write-Ptr 'ai_status.json' (([ordered]@{ date = (Get-Date).ToString('s'); skipped = $true; lowspec = [bool]$script:LowSpec; ram_gb = $ramGb; problems = @() }) | ConvertTo-Json) } catch { }
@@ -679,8 +680,8 @@ if ($ll[0]) { Write-Ptr 'llama.txt' $ll[0] }
 $llCpu = Join-Path $RT 'llm\cpu\llama-server.exe'
 if (Test-Path $llCpu) { Write-Ptr 'llama_cpu.txt' $llCpu }
 # karta uygun yazı modeli (kurulu olanlardan); büyük kartta kaliteli, küçükte hızlı sürüm
-$llms = @($Man.files | Where-Object { $_.dest -like 'llm/models/*.gguf' -and (Use-File $_) -and (Test-Ok $_) })
-if ($llms.Count -eq 0) { $llms = @($Man.files | Where-Object { $_.dest -like 'llm/models/*.gguf' -and (Test-Ok $_) }) }
+$llms = @($Man.files | Where-Object { $_.dest -like 'llm/models/gemma*.gguf' -and (Use-File $_) -and (Test-Ok $_) })
+if ($llms.Count -eq 0) { $llms = @($Man.files | Where-Object { $_.dest -like 'llm/models/gemma*.gguf' -and (Test-Ok $_) }) }
 if ($llms.Count -gt 0) {
   $llmPath = Join-Path $RT ($llms[0].dest -replace '/', '\')
   Write-Ptr 'llm_model.txt' $llmPath
@@ -706,6 +707,46 @@ $st = [ordered]@{ date = (Get-Date).ToString('s'); gpu = $gpu.name; vendor = $gp
   lowspec = [bool]$script:LowSpec; note = $script:Note[1]; gpu_fallback = [bool]($kind -ne 'cpu' -and $ll[1] -eq 'cpu')
   vc_reason = [string]$script:VcReason; llama = $ll[1]; paint = $(if ($script:Paint) { $script:Paint } else { 'ok' }); tts = $(if ($script:Tts) { $script:Tts } else { 'ok' }); problems = @($Problems) }
 try { Write-Ptr 'ai_status.json' ($st | ConvertTo-Json) } catch { }
+
+# ---------------------------------------------------------------- kurulum sınavı: her özellik küçük bir işle gerçekten denenir
+# Bozuk çıkanın dosyaları baştan doğrulanır (bozuksa yeniden iner) ve bir kez daha denenir. Yine olmazsa kurulum bozulmaz:
+# sonuç exam.json'da kalır, panelde "Her şeyi dene" yeniden dener.
+Step 8 $N 'Her özellik deneniyor' 'Trying every feature'
+$Py = Read-Ptr 'python.txt'
+$Exam = Join-Path $PSScriptRoot 'exam.py'
+$Tests = @(
+  @('kesim', 'Kesim ve video okuma', 'Cutting and reading video', @()),
+  @('altyazi', 'Altyazı (konuşmayı yazıya dökme)', 'Subtitles (speech to text)', @('ai')),
+  @('yazi', 'Başlık, açıklama ve Chat Coliez', 'Titles, descriptions and Chat Coliez', @('ai')),
+  @('kapak', 'Kapak çizimi', 'Painting thumbnails', @('paint')),
+  @('ses', 'Metni sese çevirme', 'Text to speech', @('tts')),
+  @('kanal', 'Kanal bağlama', 'Linking your channel', @('tools'))
+)
+function Test-Feature([string]$Id) {
+  # 0: çalışıyor ya da kurulu değil, 1: bozuk. Başka kod: sınavın kendisi çalışamadı
+  return (Run $Py @('-I', '-X', 'utf8', $Exam, '--rt', $RT, '--only', $Id, '--mend') -TimeoutMs 450000)
+}
+$Broken = New-Object System.Collections.ArrayList
+if ($Py -and (Test-Path $Py) -and (Test-Path $Exam)) {
+  foreach ($t in $Tests) {
+    if ($t[0] -eq 'yazi' -and ($Problems -contains 'llama' -or $script:LowSpec)) { continue }
+    if ($t[0] -eq 'kapak' -and $script:Paint) { continue }
+    if ($t[0] -eq 'ses' -and $script:Tts) { continue }
+    $code = Test-Feature $t[0]
+    if ($code -eq 1 -and $t[3].Count -gt 0) {
+      Say "  $($t[1]): olmadı, onarılıyor" "  $($t[2]): did not work, repairing"
+      $bad = New-Object System.Collections.ArrayList
+      $script:Optional = $true
+      try { [void](Install-Files $t[3] $bad) } catch { Say "    $($_.Exception.Message)" "    $($_.Exception.Message)" } finally { $script:Optional = $false }
+      $code = Test-Feature $t[0]
+    }
+    if ($code -eq 0) { Say "  ✔ $($t[1])" "  ✔ $($t[2])" }
+    else {
+      [void]$Broken.Add($t[0])
+      Say "  ⚠ $($t[1]): denemede çalışmadı. Panelde Ayarlar > Her şeyi dene ile yeniden denenir." "  ⚠ $($t[2]): did not work in the test. You can try it again in the panel: Settings > Try everything."
+    }
+  }
+}
 
 # kurulum bitti: indirme önbelleği artık gerekmez; eksik varsa sonraki deneme için kalır
 if ($Problems.Count -eq 0) { Remove-Item (Join-Path $RT 'cache\python') -Recurse -Force -ErrorAction SilentlyContinue }
