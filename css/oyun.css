@@ -73,8 +73,8 @@ body.oyun-acik .mk-say{display:none}
 .oyun .oy-sq.al::after{content:'';position:absolute;inset:6%;border:3px solid rgba(10,16,30,.6);border-radius:50%;pointer-events:none}
 .oyun .oy-sq:focus-visible{outline:3px solid var(--accent-hi);outline-offset:-3px;z-index:1}
 .oy-piece{width:88%;height:88%;stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
-.oy-piece.w{fill:#f8f9fd;stroke:#18202f}
-.oy-piece.b{fill:#161d2c;stroke:#dbe3f5}
+.oy-piece.w{fill:var(--sa1);stroke:var(--sa2)}
+.oy-piece.b{fill:var(--sk1);stroke:var(--sk2)}
 .oy-drag.oy-sq{background:none!important;box-shadow:none!important}
 .oy-levels{display:flex;justify-content:center;gap:6px;width:100%}
 .oyun .oy-levels button{min-height:30px;font-size:13px}

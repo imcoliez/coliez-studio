@@ -189,6 +189,8 @@
     const live = document.querySelector('h1 svg.logo'), hold = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     hold.setAttribute('class', 'lg-esya'); hold.setAttribute('transform', LOGO_FIT); hold.innerHTML = root.ACMASCOT.props(['oyun', 'is']);   // sabit cizimler; kolu logonun kendisinde var
     live.querySelector('.lg-oyna').appendChild(hold);
+    // cay dukkanindan alinan sapka, gozluk ve kiyafet logoda da gorunur (js/oyun-vitrin.js doldurur)
+    [['kiyafet', '.lg-bas'], ['sapka', '.lg-bas'], ['gozluk', '.lg-yuz']].forEach(([slot, where]) => { const x = document.createElementNS('http://www.w3.org/2000/svg', 'g'); x.setAttribute('class', 'mk-gy g-' + slot); x.setAttribute('transform', LOGO_FIT); live.querySelector(where).appendChild(x); });
     live.addEventListener('click', () => root.ACMASCOT.say(live, root.ACMASCOT.poked(live)));
   }
   try { liveLogo(); } catch (e) { root.ACF.log('ℹ logo: ' + e.message); }   // olmazsa resim olarak kalir

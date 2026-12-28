@@ -47,7 +47,7 @@
   function die(n, used) {
     return art('oy-zar' + (used ? ' bitti' : ''), '0 0 40 40', PIPS[n].map((i) => `<circle cx="${10 + (i % 3) * 10}" cy="${10 + Math.floor(i / 3) * 10}" r="3.600"/>`).join(''));
   }
-  const tea = () => art('oy-cay', '0 0 24 24', '<path d="M8 3h8c-.3 3-1.500 4.500-1.500 7s2.500 4 2.500 7.500c0 1-1 1.500-2 1.500H9c-1 0-2-.500-2-1.500C7 14 9.500 12.500 9.500 10S8.300 6 8 3z" fill="#dbe8ff" fill-opacity=".35" stroke="#dbe8ff" stroke-width="1.300"/><path d="M8.700 6h6.600c-.400 1.500-.800 2.500-.800 4 0 2.500 2.300 4 2.300 7.300 0 .500-.500.700-1 .700H8.200c-.500 0-1-.200-1-.700C7.200 14 9.500 12.500 9.500 10c0-1.500-.400-2.500-.800-4z" fill="#d9582b"/><ellipse cx="12" cy="21" rx="7" ry="1.600" fill="#dbe8ff"/>');
+  const plainTea = () => art('oy-cay', '0 0 24 24', '<path d="M8 3h8c-.3 3-1.500 4.500-1.500 7s2.500 4 2.500 7.500c0 1-1 1.500-2 1.500H9c-1 0-2-.500-2-1.500C7 14 9.500 12.500 9.500 10S8.300 6 8 3z" fill="#dbe8ff" fill-opacity=".35" stroke="#dbe8ff" stroke-width="1.300"/><path d="M8.700 6h6.600c-.400 1.500-.800 2.500-.800 4 0 2.500 2.300 4 2.300 7.300 0 .500-.500.700-1 .700H8.200c-.500 0-1-.200-1-.700C7.200 14 9.500 12.500 9.500 10c0-1.500-.400-2.500-.800-4z" fill="#d9582b"/><ellipse cx="12" cy="21" rx="7" ry="1.600" fill="#dbe8ff"/>');
   const cup = () => art('oy-kupa', '0 0 24 24', '<path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3.500c0 3 1.200 5 4 5.500M17 5h3.500c0 3-1.200 5-4 5.500M12 13v4M8 20.500h8M9.500 17h5l.5 3.500H9z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/>');
   // Oyun secme sahneleri: masadaki gercek kart, tas ve figurlerle kurulur (make: oyun-masa.js)
   function scene(game, make) {
@@ -65,5 +65,7 @@
     } else { const b = el('oy-tahta'); for (let i = 0; i < 12; i++) b.appendChild(el(((i >> 2) + i) & 1 ? 'koyu' : 'acik')); x.append(b, make.piece('k'), make.piece('Q'), make.piece('N')); }
     return x;
   }
-  root.ACOCIZIM = { face, chip, stack, scene, die, tea, cup, disc };
+  const doner = () => art('oy-cay', '0 0 24 24', '<path d="M5 10q0-5 7-5t7 5z" fill="#8a4b2a"/><path d="M7 8.500q2-3 4-1t4-1 3 2" fill="none" stroke="#5fc36b" stroke-width="1.800" stroke-linecap="round"/><circle cx="9" cy="8" r="1.300" fill="#e5483c"/><circle cx="15.500" cy="8.300" r="1.300" fill="#e5483c"/><path d="M4 10h16l-2 9q-6 3-12 0z" fill="#f3d9a4"/><path d="M5 14.500h14l-1 4.500q-6 3-12 0z" fill="#f4f7fd"/>');
+  const blank = () => art('oy-yuz', '0 0 48 48', FACES.you);   // resimsiz "sen" yuzu
+  root.ACOCIZIM = { face, chip, stack, scene, die, tea: plainTea, plainTea, doner, cup, disc, art, blank };
 })(typeof window !== 'undefined' ? window : globalThis);

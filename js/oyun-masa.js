@@ -2,7 +2,7 @@
 // Bosta zamanlayici ya da surekli animasyon yok: yalnizca rakibin sirasinda tek bir bekleme calisir, masa gizlenince durur.
 (function () {
   'use strict';
-  const L = window.ACOLAF, D = window.ACOCIZIM, GAMES = { pisti: window.ACOPISTI, b21: window.ACO21, okey: window.ACOOKEY, tavla: window.ACOTAVLA, satranc: window.ACOSATRANC, dama: window.ACODAMA }, W = window.ACOCUZDAN;
+  const L = window.ACOLAF, D = window.ACOCIZIM, GAMES = { pisti: window.ACOPISTI, b21: window.ACO21, okey: window.ACOOKEY, tavla: window.ACOTAVLA, satranc: window.ACOSATRANC, dama: window.ACODAMA }, W = window.ACOCUZDAN, S = window.ACODUKKAN, V = window.ACOVITRIN;
   if (!L || !GAMES.pisti || typeof document === 'undefined') return;
   const $ = (id) => document.getElementById(id);
   const STORE = 'ac_oyun', SLOTS = 24, ROW = 12, THINK_MIN = 600, THINK_SPAN = 900, TABLE_MIN = 350, TABLE_SPAN = 450, LONG_MS = 25000, DRAG_PX = 6;
@@ -39,7 +39,7 @@
   let data = load();
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* depo dolu: oyun yine surer */ } };
 
-  let box = null, ui = null, open = false, game = '', timer = 0, nag = 0, said = '', picked = null, seen = new Set(), fresh = new Set(), wasBusy = false, watcher = null, back = null, drag = null, swallow = false, gate = false, dealing = false, badges = false, pul = -1;
+  let box = null, ui = null, open = false, game = '', timer = 0, nag = 0, said = '', picked = null, seen = new Set(), fresh = new Set(), wasBusy = false, watcher = null, back = null, drag = null, swallow = false, gate = false, dealing = false, badges = false, shop = '', wish = '', pul = -1;
   const state = () => data.games[game];
 
   // ---------- laflar ----------
@@ -188,7 +188,7 @@
   function draw21(s) {
     const G = window.ACO21, v = G.view(s), can = G.can(s);
     const sum = (c) => (c.indexOf('??') >= 0 || !c.length ? '' : ' ' + G.total(c).n);
-    ui.table.append(row('oy-col', tag(t('dealer') + sum(v.dealer)), row('oy-hand', ...(v.dealer.length ? v.dealer.map((c) => cardEl(c, c !== '??')) : [el('span', 'oy-slot'), el('span', 'oy-slot')]))), el('p', 'oy-kural', t('rule21')));
+    ui.table.append(row('oy-col', tag(t('dealer') + sum(v.dealer)), row('oy-hand', ...(v.dealer.length ? v.dealer.map((c) => cardEl(c, c !== '??')) : [el('span', 'oy-slot'), el('span', 'oy-slot')]))), el('p', 'oy-kural21', t('rule21')));
     if (v.hands.length) ui.table.append(row('oy-bahis', ...v.hands.map((h) => D.stack(h.bet))));
     ui.mine.append(...v.hands.map((h, i) => {
       const n = G.total(h.c).n, note = h.res ? t(n > 21 ? 'bust' : h.res === 'bj' ? 'bj' : h.res) : '';
@@ -298,7 +298,7 @@
   }
   const names = ['you', 'coliez', 'p2', 'p3'];
   function seatEl(s, p) {
-    const x = row('oy-seat s' + p, D.face(names[p]), row('oy-kim', el('b', '', t(names[p])), el('span', '', String(s.points[p]))));
+    const x = row('oy-seat s' + p + (p ? '' : ' oy-ben'), D.face(names[p]), row('oy-kim', el('b', '', (!p && V.title(data.purse, lang() === 'en')) || t(names[p])), el('span', '', String(s.points[p]))));
     if (s.phase === 'play' && s.turn === p) x.classList.add('on');
     return x;
   }
@@ -586,10 +586,28 @@
     }
     ui.table.append(x);
   }
+  // Oyun secme ekraninin ustu: solda basarimlar, sagda cay dukkani
   function runs() {
-    const w = data.purse, best = Math.max(0, ...Object.keys(w.best).map((k) => w.best[k])), b = btn('oy-ozet', undefined, () => { badges = true; render(); box.scrollTop = 0; }, 'rozetler');
-    b.append(row('', D.cup(), el('b', '', t('badges')), el('span', '', `${w.got.length} / ${W.LIST.length}`)), row('', el('span', '', `${t('bestRun')}: ${best}`)));
-    return b;
+    const w = data.purse, best = Math.max(0, ...Object.keys(w.best).map((k) => w.best[k])), n = S.count(w), you = V.title(w, lang() === 'en');
+    const b = btn('oy-ozet oy-ben', undefined, () => { badges = true; render(); box.scrollTop = 0; }, 'rozetler'), d = btn('oy-ozet', undefined, () => openShop('masa'), 'dukkan');
+    b.append(D.face('you'), row('oy-byazi', el('b', '', t('badges')), el('small', '', `${w.got.length}\u00a0/\u00a0${W.LIST.length} · ${you || `${t('bestRun')}: ${best}`}`)));
+    d.append(D.tea(), row('oy-byazi', el('b', '', t('shop')), el('small', '', `${t('collection')}: ${n.n}\u00a0/\u00a0${n.all}`)));
+    return row('oy-ikili', b, d);
+  }
+
+  // ---------- cay dukkani ----------
+  function openShop(page) { const fromMenu = !shop; shop = page; wish = ''; badges = false; clearTimeout(timer); clearTimeout(nag); render(); box.scrollTop = 0; if (fromMenu) speak('dukkan'); }
+  // next: yeni cuzdan (olmadiysa null); ev: soylenecek laf
+  function bought(next, ev) {
+    wish = '';
+    if (next) { data.purse = next; syncTea(); save(); }
+    const top = box.scrollTop; render(); box.scrollTop = top;
+    if (ev) speak(ev);
+    const s = ui.face.querySelector('svg'), kind = next && /^ikram_/.test(ev) && ev.slice(6);
+    if (s && window.ACMASCOT.treat && next && (kind || ev === 'giydi')) window.ACMASCOT.treat(s, kind);
+  }
+  function drawShop() {
+    ui.table.append(V.draw({ purse: data.purse, page: shop, wish, go: openShop, want: (k) => { const top = box.scrollTop; wish = k; render(); box.scrollTop = top; }, set: bought, t, en: lang() === 'en', num, btn, row, make: MAKE }));
   }
 
   // ---------- masa ----------
@@ -651,11 +669,12 @@
     const at = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : '';
     ui.table.textContent = ''; ui.mine.textContent = ''; ui.acts.textContent = ''; ui.score.textContent = '';
     fresh = new Set();
-    ui.title.textContent = game ? t(game) : t(badges ? 'badges' : 'title');
+    ui.title.textContent = game ? t(game) : t(shop ? 'shop' : badges ? 'badges' : 'title');
     ui.tea.textContent = ''; ui.tea.append(D.tea(), el('b', '', num(data.purse.tea))); ui.tea.setAttribute('aria-label', `${num(data.purse.tea)} ${t('tea')}`);
-    ui.menu.textContent = t('menu'); ui.menu.hidden = !game && !badges; ui.ask.hidden = !game || gate; ui.ask.title = t('how'); ui.ask.setAttribute('aria-label', t('how')); ui.close.textContent = t('close');
+    ui.menu.textContent = t('menu'); ui.menu.hidden = !game && !badges && !shop; ui.ask.hidden = !game || gate; ui.ask.title = t('how'); ui.ask.setAttribute('aria-label', t('how')); ui.close.textContent = t('close');
     box.dataset.game = game || 'menu'; box.classList.toggle('kapida', !game || gate);
-    if (!game && badges) drawBadges(); else if (!game) menu(); else if (gate) drawGate(state()); else ({ pisti: drawPisti, b21: draw21, okey: drawOkey, satranc: drawSatranc, tavla: drawTavla, dama: drawDama })[game](state());
+    V.skins(box, data.purse); V.dress(data.purse); box.classList.toggle('dukkanda', !!shop && !game);
+    if (!game && shop) drawShop(); else if (!game && badges) drawBadges(); else if (!game) menu(); else if (gate) drawGate(state()); else ({ pisti: drawPisti, b21: draw21, okey: drawOkey, satranc: drawSatranc, tavla: drawTavla, dama: drawDama })[game](state());
     seen = fresh;
     // oyuna girerken kartlar / taslar sirayla dagitilir
     if (dealing) box.querySelectorAll('.gir').forEach((n, i) => { n.style.animationDelay = Math.min(i * 35, 700) + 'ms'; });
@@ -665,7 +684,7 @@
   }
   function build() {
     box = el('div', 'oyun'); box.id = 'oyun'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chat Coliez');
-    ui = { menu: btn('oy-back', '', () => { ui.help.hidden = true; game = ''; gate = badges = false; pul = -1; clearTimeout(timer); clearTimeout(nag); render(); speak('opened'); }), title: el('b'), score: el('span', 'oy-score'), tea: btn('oy-caylar', undefined, () => { if (gate || !game) { clearTimeout(timer); clearTimeout(nag); game = ''; gate = false; badges = true; render(); } }), paid: el('div', 'oy-odeme'), ask: btn('oy-soru', '?', () => help(true)), help: el('div', 'oy-yardim'), close: btn('oy-x', '', () => show(false)),
+    ui = { menu: btn('oy-back', '', () => { ui.help.hidden = true; game = ''; gate = badges = false; shop = wish = ''; pul = -1; clearTimeout(timer); clearTimeout(nag); render(); speak('opened'); }), title: el('b'), score: el('span', 'oy-score'), tea: btn('oy-caylar', undefined, () => { if (gate || !game) { clearTimeout(timer); clearTimeout(nag); game = ''; gate = false; openShop('masa'); } }), paid: el('div', 'oy-odeme'), ask: btn('oy-soru', '?', () => help(true)), help: el('div', 'oy-yardim'), close: btn('oy-x', '', () => show(false)),
       strip: btn('oy-strip', ''), face: el('div', 'oy-face'), say: el('p', 'oy-say'), table: el('div', 'oy-table'), mine: el('div', 'oy-mine'), acts: el('div', 'oy-acts') };
     ui.help.hidden = true;
     ui.say.setAttribute('aria-live', 'polite'); ui.paid.setAttribute('aria-live', 'polite'); ui.strip.hidden = true;
@@ -699,7 +718,7 @@
     ui.strip.hidden = !text; ui.strip.textContent = text; ui.strip.dataset.asks = asks ? '1' : '';
   }
   function start(k) {
-    game = k; badges = false; pul = -1; syncTea(); picked = null; picks = -1; promo = null; arm = false; seen = new Set(); said = '';
+    game = k; badges = false; shop = wish = ''; pul = -1; syncTea(); picked = null; picks = -1; promo = null; arm = false; seen = new Set(); said = '';
     const first = !data.games[k];
     if (first) { data.games[k] = GAMES[k].create(newSeed()); if (k === 'okey') data.rack = []; save(); }
     syncTea(); gate = true; render(); speak('gir');
@@ -724,10 +743,11 @@
     }
     check();
     if (which && GAMES[which]) { start(which); return; }
-    if (which === 'menu') { game = ''; gate = badges = false; }
+    if (which === 'menu') { game = ''; gate = badges = false; shop = wish = ''; }
     render(); if (!game) speak('opened'); schedule();
   }
   document.addEventListener('visibilitychange', () => { if (open) schedule(); });
   [['bot_oyun', 'menu'], ['boyun', 'menu']].forEach(([id, which]) => { if ($(id)) $(id).onclick = () => show(true, which); });
+  V.dress(data.purse);   // kiyafet panel acilir acilmaz, oyunlar acilmadan da gorunur
   window.ACOYUN = { open: (which) => show(true, which || 'menu'), close: () => show(false), isOpen: () => open };
 })();

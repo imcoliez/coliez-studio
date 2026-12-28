@@ -112,8 +112,13 @@ The AI can be wrong, so check important facts.
 
 - **How to play:** every game has a short summary, also available during play.
 - **Tea money:** all games share one purse. There is no real money and it never asks for any.
+- **Tea Shop:** spend your tea on table cloths, card backs, piece sets, dice, glasses, titles and frames. Dress up Chat Coliez with hats, glasses and outfits, or buy a tea or a doner. 50 items, yours to keep.
 - **Achievements:** each game has its own, plus win streaks. 42 in total.
 - Unfinished games are kept, and no internet is needed.
+
+<p align="center">
+  <img src="docs/img/dukkan.png" alt="Tea Shop: table sets, outfits for Chat Coliez and chess with the gold set">
+</p>
 
 ## Features one by one
 

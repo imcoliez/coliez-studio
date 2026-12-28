@@ -125,3 +125,11 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - Premiere'de gerçek deneme (92 sn'lik deneme videosu, kapaksız): Video seç 0,5 sn; Hepsini yap 10/10 adım, 4:43. Premiere ve Discord açıkken kartta yer kalmayınca yazı modeli yarı işlemcide çalışıyor, açıklama adımı bu yüzden yavaş.
 - Ayarlar kalıcı: panelin deposu (localStorage) geçici klasörde ve Premiere sürümüne bağlıydı. `js/ayar.js` her değişikliği `%LOCALAPPDATA%\ColiezAutoCut\ayar\ayarlar.json` dosyasına da yazar, depo boşsa geri yükler. `uninstall.ps1 -RemoveFiles` ayar, kanal ve logoları artık silmez (`-RemoveSettings` ile silinir). Test: tests/ayar.test.js.
 - Denenmedi: gerçek mikrofonla telefonda laf kesme, temiz bilgisayarda kurulum, ana ekrandaki Videoyu kaydet düğmesi.
+
+## 2026-12-29 (2): Çay Dükkânı (Claude)
+- Neden: kullanıcı ortak çay parasının bir işe yaramasını istedi, altı fikrin hepsini seçti.
+- `js/oyun-dukkan.js` (saf: 10 raf, rafta 6 ürün, al/kullan/ısmarla), `js/oyun-vitrin.js` (ekran, figürün kıyafetleri), `css/oyun-dukkan.css` (takım renkleri; `css/oyun-tema.css` artık değişken kullanır). Kayıt aynı yerde: `ac_oyun` içindeki `purse` (`own`, `on`, `ikram`), yani `js/ayar.js` ile korunur.
+- Kıyafet `#maskot` sembolündeki `.mk-gy` yerlerine çizilir; figürde, simgede ve üst logoda aynı anda değişir.
+- İlk dokunuş sorar, ikincisi alır. Bozuk kayıt ya da alınmamış ürün: raftaki ilk ürüne dönülür.
+- Yan düzeltme: 21'deki kural yazısı yardım kutusuyla aynı sınıf adını taşıdığı için koyu kutuya dönüşmüştü (`oy-kural21`).
+- Test: tests/dukkan.test.js (9).

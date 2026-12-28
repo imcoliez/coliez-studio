@@ -120,9 +120,14 @@ Yapay zekâ yanılabilir, önemli bilgileri kontrol et.
 
 - **Nasıl oynanır:** her oyunun kısa bir özeti vardır, oyun sürerken de soru işaretinden açılır.
 - **Çay parası:** bütün oyunların kesesi ortaktır. Kazandıkça çayın birikir. Gerçek para yoktur ve hiçbir zaman istenmez.
+- **Çay Dükkânı:** biriken çayla masa kumaşı, kart arkası, taş takımı, zar, bardak, unvan ve çerçeve alırsın. Chat Coliez'e şapka, gözlük ve kıyafet giydirir, çay ya da döner ısmarlarsın. Toplam 50 ürün; aldığın hep senindir.
 - **Başarımlar:** her oyunun kendi başarımları ve galibiyet serisi vardır, toplam 42 başarım.
 - **Laf atar:** "Render da bende, el de bende" der, kaybedince mazeret bulur.
 - Yarım kalan oyun saklanır, internet gerekmez.
+
+<p align="center">
+  <img src="docs/img/dukkan.png" alt="Çay Dükkânı: masa takımları, Chat Coliez'in kıyafetleri ve altın takımla satranç">
+</p>
 
 ## Özellikler, tek tek
 

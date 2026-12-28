@@ -52,11 +52,13 @@
 
   const num = (v, or) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : or);
   const counts = (o) => { const r = {}; for (const k of Object.keys(o && typeof o === 'object' ? o : {})) r[k] = num(o[k], 0); return r; };
+  const words = (o) => { const r = {}; for (const k of Object.keys(o && typeof o === 'object' ? o : {})) if (typeof o[k] === 'string') r[k] = o[k]; return r; };
   // Kayittan okunani denetler; x yoksa yeni cuzdan. chips: eski surumde 21'de birikmis cay
   function load(x, chips) {
     const o = x && typeof x === 'object' ? x : {}, stat = {};
     for (const g of GAMES) stat[g] = counts(o.stat && o.stat[g]);
-    return { tea: num(o.tea, num(chips, FIRST)), streak: counts(o.streak), best: counts(o.best), stat, got: (Array.isArray(o.got) ? o.got : []).filter((id) => LIST.some((a) => a.id === id)) };
+    return { tea: num(o.tea, num(chips, FIRST)), streak: counts(o.streak), best: counts(o.best), stat, got: (Array.isArray(o.got) ? o.got : []).filter((id) => LIST.some((a) => a.id === id)),
+      own: Array.from(new Set((Array.isArray(o.own) ? o.own : []).filter((x) => typeof x === 'string'))), on: words(o.on), ikram: counts(o.ikram) };   // dukkan: alinanlar, takili olanlar, ismarlananlar (js/oyun-dukkan.js)
   }
 
   // Bir hamlenin sayaclara katkisi. Olay adlari oyunlarin kendi olaylaridir; 'matchLost' Chat Coliez kaybetti demektir

@@ -29,7 +29,8 @@
   if (!root.document || !root.ACF) return;
   const T = root.ACF.T, NS = 'http://www.w3.org/2000/svg', calm = root.matchMedia('(prefers-reduced-motion:reduce)');
   // Mola ve uyku parcalari: gorunup gizlenmeleri body'deki molada / uykuda siniflariyla (js/mascotlife.js)
-  const EXTRA = '<g class="mk-cay"><g class="mk-bardak"><g fill="none" stroke="#dfe9ff" stroke-width="1.5" stroke-linecap="round"><path class="mk-buhar" d="M45 41q-2-2.5 0-5"/><path class="mk-buhar b2" d="M49 41q-2-2.5 0-5"/></g><path d="M52 47h2.500a3 3 0 0 1 0 6H52" fill="none" stroke="#f4f7fd" stroke-width="2"/><path d="M41 44h12v8q0 4-4 4h-4q-4 0-4-4z" fill="#f4f7fd"/><path d="M42.5 45.800h9" stroke="#c0592b" stroke-width="1.8"/><circle cx="41" cy="51" r="3.4" fill="#5c8bf0"/></g></g>';
+  const EXTRA = '<g class="mk-cay"><g class="mk-bardak"><g fill="none" stroke="#dfe9ff" stroke-width="1.5" stroke-linecap="round"><path class="mk-buhar" d="M45 41q-2-2.5 0-5"/><path class="mk-buhar b2" d="M49 41q-2-2.5 0-5"/></g><g class="mk-kap"><path d="M52 47h2.500a3 3 0 0 1 0 6H52" fill="none" stroke="#f4f7fd" stroke-width="2"/><path d="M41 44h12v8q0 4-4 4h-4q-4 0-4-4z" fill="#f4f7fd"/><path d="M42.5 45.800h9" stroke="#c0592b" stroke-width="1.8"/></g><circle cx="41" cy="51" r="3.4" fill="#5c8bf0"/></g></g>';
+  let cupArt = '';   // cay dukkanindan alinan bardak (js/oyun-vitrin.js); bossa beyaz kupa
   const PILLOW = '<rect class="mk-uyku" x="-10" y="52" width="46" height="13" rx="6.5" fill="#dfe9ff"/>', QUILT = '<path class="mk-uyku" d="M30 59V36q0-5 6-5h20q12 0 12 14v14z" fill="#24407f"/><path class="mk-uyku" d="M30 40q0-9 6-9h3v28h-9z" fill="#9dbcff"/><g class="mk-uyku" fill="none" stroke="#dfe9ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path class="mk-z" d="M20 14h5l-5 6h5"/><path class="mk-z b2" d="M20 14h5l-5 6h5"/><path class="mk-z b3" d="M20 14h5l-5 6h5"/></g>';
   const SHUT = '<path class="mk-uyku" d="M21 33q4 4 8 0M35 33q4 4 8 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>';
   // Cay dokulunce: govde kizarir, basindan duman cikar
@@ -74,8 +75,22 @@
     g('mk-kizar', BURN, body);
     const look = g('mk-look', '', body);   // yuz (gozler + agiz) fareye doner; gozun kendisi kirpma hareketinde oldugu icin ayri grup
     [body.querySelector('.mk-eyes'), body.querySelector('path[d^="M27 44"]')].forEach((n) => look.appendChild(n));
-    g('mk-face', '', look); g('mk-shut', SHUT + SMOKE, look); look.querySelector('path[d^="M27 44"]').classList.add('mk-mouth'); g('mk-ust', EXTRA + QUILT + props(), s);
+    g('mk-face', '', look); const specs = body.querySelector('.g-gozluk'); if (specs) look.appendChild(specs); g('mk-shut', SHUT + SMOKE, look); look.querySelector('path[d^="M27 44"]').classList.add('mk-mouth'); g('mk-ust', EXTRA + QUILT + props(), s); if (cupArt) s.querySelector('.mk-kap').innerHTML = cupArt;
     return s;
+  }
+  function mug(html) { if (html === cupArt) return; cupArt = html; document.querySelectorAll('.mk-kap').forEach((x) => { x.innerHTML = html; }); }   // yalnizca sabit cizimler
+  // Ismarlanan cayi icer, doneri isirir; kind bossa yalnizca sevinir (yeni kiyafet)
+  const TREAT_MS = 5200;
+  function treat(s, kind) {
+    s.querySelectorAll('.mk-ikram').forEach((x) => x.remove());
+    if (kind) {
+      const x = document.createElementNS(NS, 'g'); x.setAttribute('class', 'mk-ikram');
+      x.innerHTML = kind === 'doner' ? PROPS.doner : EXTRA.replace('mk-cay', 'mk-elde');
+      if (kind === 'cay' && cupArt) x.querySelector('.mk-kap').innerHTML = cupArt;
+      s.appendChild(x); setTimeout(() => x.remove(), TREAT_MS);
+    }
+    mood(s, 'mutlu'); s.classList.remove('hop'); s.getBoundingClientRect(); s.classList.add('hop');
+    clearTimeout(s.treated); s.treated = setTimeout(() => { mood(s, ''); s.classList.remove('hop'); }, kind ? TREAT_MS : MOOD_MS);
   }
   function dress(name, tool) {
     worn = PROPS[name] ? name : '';
@@ -258,5 +273,5 @@
       clearTimeout(rest); rest = setTimeout(() => { logo.classList.remove('bakiyor'); face.removeAttribute('transform'); }, LOGO_REST);
     });
   }, { passive: true });
-  root.ACMASCOT = { phone: PROPS.telefon, props, dress, cheer, say, pick, poked, face, make(px) { const s = live(px); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Chat Coliez'); attach(s, px); return s; } };
+  root.ACMASCOT = { mug, treat, phone: PROPS.telefon, props, dress, cheer, say, pick, poked, face, make(px) { const s = live(px); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Chat Coliez'); attach(s, px); return s; } };
 })(typeof window !== 'undefined' ? window : globalThis);
