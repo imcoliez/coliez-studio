@@ -24,6 +24,12 @@ test('deger ayara uydurulur, uymayan reddedilir', () => {
   assert.equal(X.fit(items[1], 'kapat').value, false); assert.equal(X.fit(items[1], 'aç').value, true); assert.equal(X.fit(items[1], 'belki').ok, false);
   assert.equal(X.fit(items[2], 'büyük').value, 'l'); assert.equal(X.fit(items[3], '9').value, '2'); assert.equal(X.fit(items[3], '0,5').value, '0.5'); assert.equal(X.fit(items[3], 'çok').ok, false);
 });
+
+test('numeric settings reject ambiguous values instead of joining digits', () => {
+  for (const s of ['1 ve 2', '1-2', '1e2', '45/60', 'abc']) assert.equal(X.fit(items[3], s).ok, false, s);
+  assert.equal(X.fit(items[3], '0,5 saniye').value, '0.5');
+  for (const s of ['%0,5', 'yüzde 0,5', '0,5.', "0,5'e"]) assert.equal(X.fit(items[3], s).value, '0.5', s);
+});
 test('kapak istegi ve kanal baglama aninda anlasilir', () => {
   assert.equal(P('kapağa patlama ekle gece olsun'), 'kapak_degistir kapağa patlama ekle gece olsun');
   assert.equal(P('kapakta arkada kale olsun'), 'kapak_degistir kapakta arkada kale olsun');

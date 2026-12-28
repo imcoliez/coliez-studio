@@ -28,7 +28,7 @@ function panel(t, opt = {}) {
     } };
   const vrOf = (f) => ({ seqId: f.info.seqId, name: f.name, end: opt.end || 300, f, lv: [], words: [], len: 30, n: +$('th_n').value, items: opt.items || [{ s: 20, e: 40, hit: 28, hitEnd: 30 }, { s: 100, e: 120, hit: 108, hitEnd: 110 }] });
   const U = { bindPrefs() {}, showVal() {}, getVr: () => null, findVr: async (f) => vrOf(f), momentLine: () => 'yazı', piecesOf: (clips, a) => (opt.gap && opt.gap(a) ? [] : [{ media: clips[0].media, m0: a }]) };
-  const P = Object.assign({ ready: () => false, picks: () => [], learn: (...a) => learned.push(a), glowOf: () => null, subjectFor: () => null, editor: () => ({ sync() {}, grab: () => '', part() {} }) }, opt.P);
+  const P = Object.assign({ ready: () => false, picks: () => [], learn: (...a) => learned.push(a), glowOf: () => null, glance: async () => {}, hint: () => null, subjectFor: () => null, editor: () => ({ sync() {}, grab: () => '', part() {} }) }, opt.P);
   const win = { ACF: A, ACTOOLS: { trimWords: (x) => x }, ACTOOLS_UI: U, ACPAINT: P, ACSUBJECT: Object.assign({}, require('../js/subject.js'), { fixedCamera: () => false, pasted: () => false }), ACCOVERPARTS: { get: () => ({ x: 0, y: 0, s: 1, t: '', tilt: 0 }), set() {}, unmove() {} }, ACCOVERSTYLE: require('../js/coverstyle.js'),
     ACSCENETEXT: { spotsOf: () => [1, 2], draw: () => ({ rows: [], spot: 0 }), tagSize: () => ({ w: 1, h: 1 }), cornerAt: () => ({ x: 0, y: 0 }), tag() {} },
     ACLOGO: Object.assign({}, require('../js/logo-finder.js'), { suggestGames: async () => [], findLogos: opt.findLogos || (async (g) => [{ file: VA + g, source: 's', title: g }]) }),
@@ -176,6 +176,16 @@ test('a face frame taken from the same moment never becomes two covers', async (
   const ts = cover(p).map((d) => d.t).sort((a, b) => a - b);
   assert.ok(ts.length >= 2 && cover(p).some((d) => d.face), String(p.st.status));
   for (let i = 1; i < ts.length; i++) assert.ok(ts[i] - ts[i - 1] > 0.3, ts.join());
+});
+test('frames whose clothes do not look like the character are not searched (each search takes seconds)', async (t) => {
+  const col = (k) => Float32Array.from({ length: 13 }, (_, i) => (i === k ? 1 : 0)), asked = [], known = new Map();
+  const other = (img) => Number((String(img.from).match(/_(\d+)\.jpg$/) || [])[1]) % 2 === 1;   // karelerin yarisinda baska biri var
+  const p = panel(t, { count: 4, P: { ready: () => true, faces: async (files) => files.map((f, i) => (i % 3 ? [{ x: 0.4, y: 0.2, w: 0.1, h: 0.14 }] : [])), glance: async () => {}, hint: (img) => col(other(img) ? 9 : 2),
+    locate: async (l) => { l.forEach((f) => { asked.push(f); known.set(f.img, { colors: col(other(f.img) ? 9 : 2) }); }); }, located: (img) => known.get(img) || null, paint: async () => 0 } });
+  p.$('th_ai').checked = true;
+  await p.go('A', VA);
+  assert.ok(cover(p).length >= 2, String(p.st.status));
+  assert.ok(asked.length < 28, `searched ${asked.length}`);
 });
 test('an episode number typed for one video does not go on the covers of the next one', async (t) => {
   const p = panel(t), no = p.$('th_epno');

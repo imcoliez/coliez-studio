@@ -280,6 +280,15 @@
     }
     return out;
   }
+  // Karelerin yarim saniye sonrasi (c.probe): kare basina surec acilmaz, hepsi birlikte cekilir
+  async function probeAll(vr, cands, base) {
+    const list = cands.filter((c, i) => !c.probe && cands.indexOf(c) === i);
+    for (let k = 0; k < list.length; k += SCAN_BATCH) {
+      checkCancel();
+      const part = list.slice(k, k + SCAN_BATCH), files = await grabFrames(vr, part.map((c) => c.t + PROBE_SEC), `${base}${k}`);
+      for (let i = 0; i < part.length; i++) { try { if (files[i]) part[i].probe = framePixels(await loadImg(files[i])).data; } catch (e) { /* denetlenemedi */ } }
+    }
+  }
   // Donus: her anin kendi yuzlu karesi (s.front) ve butun videodan yedekler; ikisi de placeFaces'te 'ayni karakter mi' denetiminden gecer
   async function preferFaces(vr, shots, base) {
     const own = shots.flatMap((s, k) => (s.cands || []).filter((c) => !c.bad).map((c) => Object.assign({ shot: k }, c)));
@@ -292,9 +301,10 @@
     }
     // menu / harita ekrani karakterin gorunusu sayilmaz
     const alive = [];
+    await probeAll(vr, views, `${base}_v`);
     for (const c of views) {
-      checkCancel();
-      try { Object.assign(c, framePixels(c.img), { probe: framePixels(await loadImg(await grabFrame(vr, c.t, `${base}_p.jpg`, PROBE_SEC))).data }); } catch (e) { continue; }
+      if (!c.probe) continue;
+      Object.assign(c, framePixels(c.img));
       if (!(window.ACSHCOVER && window.ACSHCOVER.stillPenalties([c])[0])) alive.push(c);
     }
     const list = [];
@@ -309,8 +319,10 @@
     }
     list.sort((a, b) => b.rank - a.rank);
     // menu / harita ekrani ve kareye yapistirilmis fotograf elenir
+    await probeAll(vr, list.slice(0, FACE_TRIES + shots.length).concat(shots.flatMap((s, k) => list.filter((c) => c.shot === k).slice(0, 3))), `${base}_q`);
     const real = async (c) => {
-      try { c.probe = framePixels(await loadImg(await grabFrame(vr, c.t, `${base}_p.jpg`, PROBE_SEC))).data; } catch (e) { return true; }
+      await probeAll(vr, [c], `${base}_p`);
+      if (!c.probe) return true;
       return !(window.ACSHCOVER && window.ACSHCOVER.stillPenalties([c])[0]) && !SJ.pasted(c.data, c.probe, c.W, c.H, c.face);
     };
     const used = [], free = (c) => used.every((t) => Math.abs(t - c.t) > SECOND_GAP);
@@ -332,29 +344,43 @@
     }
     return { alts, views: alive };
   }
+  const HINT_SAME = 0.4;             // kaba renk benzerligi: ayni karakterde olcum 0,66; altindakini aramaya degmez
   const VIEWS = 8, SAME_GAP = 0.3;   // sn: bundan yakin iki kare ayni gorseldir
   // Baska andan gelen yuz, oyuncunun kendi karakteri mi: kiyafet renkleri videodaki karakterle karsilastirilir (konusulan kisi kapaga gecmesin)
   async function placeFaces(shots, { alts, views }) {
     const fronts = shots.map((s) => s.front).filter(Boolean), all = fronts.concat(alts), isFace = (c) => all.some((f) => Math.abs(f.t - c.t) < 0.3);
     const frames = shots.flatMap((s) => [s, s.second]).filter((c) => c && c.img), faceless = frames.filter((c) => !isFace(c));
     const colorsOf = (img) => { const f = P.located(img); return f && f.colors; }, find = (list) => P.locate(list.map((c) => ({ img: c.img, face: c.face })), 'th_stat');
+    // Kesin arama kare basina ~4 sn surer: once butun karelere hizlica bakilir, kiyafeti hic benzemeyenler ve gerekmeyenler aranmaz
+    await P.glance(faceless.concat(all, views).map((c) => ({ img: c.img, face: c.face })));
     // oyuncunun karakteri: yuzu gorunmeyen (arkadan / yandan) karelerde ortada duran kisi. Anlarin kendi kareleri yetmezse videonun her yerinden ornek alinir
-    await find(faceless.concat(all));
-    const looksOf = (list) => list.map((c) => colorsOf(c.img)).filter(Boolean);
-    let looks = looksOf(faceless), extra = [];
-    if (SJ.ownLook(looks).length < Math.max(2, faceless.length)) { extra = views; await find(extra); looks = looks.concat(looksOf(extra)); }
+    const looksOf = (list) => list.map((c) => colorsOf(c.img)).filter(Boolean), firsts = faceless.filter((c) => shots.includes(c));
+    let known = [], extra = [], looks = [];
+    const learn = async (list) => { if (SJ.ownLook(looks).length >= 2) return; await find(list); known = known.concat(list); looks = looksOf(known); };
+    await learn(firsts); await learn(faceless.filter((c) => !firsts.includes(c)));
+    if (SJ.ownLook(looks).length < Math.max(2, firsts.length / 2)) { extra = views; await find(extra); known = known.concat(extra); looks = looksOf(known); }
     const me = SJ.ownLook(looks), own = SJ.judge(looks), ok = (c) => own(colorsOf(c.img));
+    const mine = known.filter((c) => me.includes(colorsOf(c.img))).map((c) => P.hint(c.img)).filter(Boolean);
+    const maybe = (c) => !mine.length || !P.hint(c.img) || mine.some((h) => SJ.alike(h, P.hint(c.img)) >= HINT_SAME);
     if (window.__ACF_DEBUG) window.__yuz = { faceless: faceless.concat(extra), all, me, colorsOf };
     // eski kare ikinci kapaga kalir; yeni kareyle ayni anin karesiyse kalmaz (ayni gorsel iki kapakta olmasin)
     const far = (a, b) => Math.abs(a.t - b.t) > SECOND_GAP, taken = (c, s) => shots.some((o) => o !== s && [o, o.second].some((f) => f && !far(f, c)));
     const put = (s, c) => Object.assign(s, { second: far(s, c) ? { img: s.img, t: s.t } : s.second && far(s.second, c) ? s.second : null, img: c.img, t: c.t, face: c.face, still: false });
+    if (looks.length) await find(fronts.filter(maybe));   // karakter hic gorunmediyse karsilastirilacak sey yok, herkes kabul
     shots.forEach((s) => { if (s.front && ok(s.front)) put(s, s.front); });
-    const rest = alts.filter(ok);
-    shots.filter((s) => !s.face).forEach((s) => { const k = rest.findIndex((c) => !taken(c, s)); if (k >= 0) put(s, rest.splice(k, 1)[0]); });
+    const queue = looks.length ? alts.filter(maybe) : alts.slice();
+    while (queue.length) {   // yedek yuzler yalnizca bos kalan anlar kadar aranir
+      const need = shots.filter((s) => !s.face);
+      if (!need.length) break;
+      const part = queue.splice(0, need.length);
+      if (looks.length) await find(part);
+      const rest = part.filter(ok);
+      need.forEach((s) => { const k = rest.findIndex((c) => !taken(c, s)); if (k >= 0) put(s, rest.splice(k, 1)[0]); });
+    }
     // karakterin hic gorunmedigi kare (harita, manzara, baska biri): yerine karakterin gorundugu en yakin an
     if (me.length < 2) return;
     const seen = extra.filter(ok).filter((c) => !frames.some((f) => Math.abs(f.t - c.t) < SECOND_GAP));
-    const swap = (f) => { if (!f || f.face || ok(f) || !seen.length) return; const c = seen.reduce((x, y) => (Math.abs(y.t - f.t) < Math.abs(x.t - f.t) ? y : x)); seen.splice(seen.indexOf(c), 1); Object.assign(f, { img: c.img, t: c.t, still: false }); };
+    const swap = (f) => { if (!f || f.face || (P.located(f.img) ? ok(f) : maybe(f)) || !seen.length) return; const c = seen.reduce((x, y) => (Math.abs(y.t - f.t) < Math.abs(x.t - f.t) ? y : x)); seen.splice(seen.indexOf(c), 1); Object.assign(f, { img: c.img, t: c.t, still: false }); };
     shots.forEach(swap); shots.forEach((s) => swap(s.second));
   }
   // Anin kendisi hep menude gectiyse (ya da ikinci kare yoksa) videonun baska yerlerinden hareketli kareler: iyiden kotuye, birbirinden uzak

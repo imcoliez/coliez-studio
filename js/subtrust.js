@@ -78,7 +78,7 @@
   const SPOKEN = { nays: 'nice', gud: 'good', geym: 'game', hedşot: 'headshot', hetşot: 'headshot', headşot: 'headshot', letsgo: "let's go", ledsgo: "let's go", sori: 'sorry', tenkyu: 'thank you', tenkyuu: 'thank you', senkyu: 'thank you',
     pliz: 'please', helo: 'hello', gayz: 'guys', gays: 'guys', bradır: 'brother', brader: 'brother', apgreyd: 'upgrade', upgreyd: 'upgrade', apgreyt: 'upgrade', seyv: 'save', loding: 'loading', leving: 'leaving', mayngıraft: 'Minecraft', maynkraft: 'Minecraft', stim: 'Steam', diskort: 'Discord', insitagram: 'Instagram' };
   // Turkcesi yanlis yazilan sozler ve bitisik yazilan soru eki ("görürmüsün")
-  const TURKISH = { santranç: 'satranç', yanlız: 'yalnız', herkez: 'herkes', şöför: 'şoför', süpriz: 'sürpriz', orjinal: 'orijinal', birşey: 'bir şey', hiçbirşey: 'hiçbir şey', herşey: 'her şey', herşeyi: 'her şeyi', birşeyler: 'bir şeyler', olurmu: 'olur mu' };
+  const TURKISH = { santranç: 'satranç', yanlız: 'yalnız', herkez: 'herkes', şöför: 'şoför', süpriz: 'sürpriz', orjinal: 'orijinal', birşey: 'bir şey', hiçbirşey: 'hiçbir şey', herşey: 'her şey', herşeyi: 'her şeyi', birşeyler: 'bir şeyler', olurmu: 'olur mu', şuan: 'şu an', şuanda: 'şu anda', yada: 'ya da' };
   const ASK = /^(\p{L}*(?:[ıiuüae]r|yor|m[ıiuü]ş))(m[ıiuü]s[ıiuü]n(?:[ıiuü]z)?)$|^(\p{L}*yor|var|yok|değil)(m[ıiuü])$/iu;
   function turkish(word) {
     const m = String(word).match(/^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u);

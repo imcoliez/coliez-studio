@@ -515,6 +515,20 @@
     return e - s >= 0.08 ? { s, e, snapped: true } : { s: w.s, e: w.e, snapped: false };
   }
 
+  // Susup yeniden konusunca ses tanima ilk kelimeyi sessizligin icinde baslatiyor: altyazi 0,2-0,7 sn erken cikiyordu.
+  // Kelime gercek konusmanin basina ve sonuna oturur; konusma bulunamayan yerde (fisilti) oldugu gibi kalir.
+  function tighten(words, speech) {
+    if (!speech || !speech.length) return words;
+    let from = 0;
+    return words.map((w) => {
+      while (from < speech.length && speech[from][1] < w.s - 5) from++;
+      const near = [];
+      for (let i = from; i < speech.length && speech[i][0] < w.e; i++) near.push(speech[i]);
+      const x = snapToSpeech(w, near);
+      return x.snapped ? Object.assign({}, w, { s: x.s, e: Math.max(x.s + 0.08, Math.min(w.e, x.e)), ms: x.s, me: Math.max(x.s + 0.08, Math.min(w.e, x.e)) }) : w;
+    });
+  }
+
   // Ayni medya ani timeline'da birden cok yerde olabilir (kopya klip, bastaki fragman): bir kez dinlenir
   function uniqueMoments(words) {
     const seen = new Set();
@@ -659,7 +673,7 @@
     return (String(text || '').replace(/\s+$/, '') + (text && text.trim() ? '\n' : '') + add.join('\n') + '\n');
   }
 
-  const api = { parseDict, applyDict, setDict, learnPairs, addToDict, isFillerWord, ASS_PRESETS, chunkLines, buildAss, assColor, DEFAULT_LIST, INSULT_LIST, snapToSpeech, uniqueMoments, matchRefined, applyProtect, findProfane, isHallucination, mergeRanges, trLower, cleanWord, parseRules, isProfane, maskWord, flattenWords, buildLines, speechProtect, censorRange, isTurkish, looksTurkish, resolveLang, upperFor };
+  const api = { parseDict, applyDict, setDict, learnPairs, addToDict, isFillerWord, ASS_PRESETS, chunkLines, buildAss, assColor, DEFAULT_LIST, INSULT_LIST, snapToSpeech, tighten, uniqueMoments, matchRefined, applyProtect, findProfane, isHallucination, mergeRanges, trLower, cleanWord, parseRules, isProfane, maskWord, flattenWords, buildLines, speechProtect, censorRange, isTurkish, looksTurkish, resolveLang, upperFor };
   root.ACSPEECH = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -166,7 +166,8 @@
   }
   // Verilen deger bu ayara uyar mi: {ok, value, text}
   function fit(it, raw) {
-    const v = fold(raw), num = parseFloat(String(raw).replace(',', '.').replace(/[^\d.-]/g, ''));
+    const v = fold(raw), numeric = /^\s*(?:%\s*|yüzde\s+)?([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))(?:\s*['’]?[\p{L}%]+(?:\s+[\p{L}%]+)*)?\s*[.!]?\s*$/iu.exec(String(raw));
+    const num = numeric ? Number(numeric[1].replace(',', '.')) : NaN;
     if (it.kind === 'check') return NO.test(v) ? { ok: true, value: false, text: 'kapalı' } : YES.test(v) ? { ok: true, value: true, text: 'açık' } : { ok: false };
     if (it.options) {
       const f = it.options.map(fold), w = v.split(' ')[0];

@@ -3,7 +3,7 @@
 #   (parametresiz)  yalnızca kayıt defteri ayarını geri alır (runtime\cep_debug.json'daki eski değerlere)
 #   -RemoveFiles    ayrıca eklenti klasörünü, çalışma ortamını (%LOCALAPPDATA%\ColiezAutoCut) ve ASCII model klasörünü siler
 #
-# Projelerde kullanılan abone panellerine (%LOCALAPPDATA%\ColiezAutoCut\panel), kullanıcının kendi videolarına, Masaüstü\Coliez Studio çıktılarına ve Belgeler\ColiezAutoCut kaydına dokunulmaz.
+# Projelerde kullanılan abone panellerine (%LOCALAPPDATA%\ColiezAutoCut\panel), kullanıcının kendi videolarına, Masaüstü\Coliez Studio çıktılarına ve Belgeler\Coliez Studio kaydına dokunulmaz.
 param(
   [string]$Lang = '',
   [switch]$Panel,

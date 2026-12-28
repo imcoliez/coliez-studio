@@ -12,13 +12,17 @@
     for (const ln of lines) {
       const i = ln.indexOf('PROGRESS ');
       if (i < 0) continue;
-      try { events.push(JSON.parse(ln.slice(i + 9))); } catch (e) { /* bozuk satir: atla */ }
+      try {
+        const ev = JSON.parse(ln.slice(i + 9));
+        if (ev && !Array.isArray(ev) && typeof ev === 'object' && typeof ev.asama === 'string') events.push(ev);
+      } catch (e) { /* bozuk satir: atla */ }
     }
     return { events, rest };
   }
 
   // Bir ilerleme olayini kullaniciya gosterilecek tek satir metne ve yuzdeye cevirir.
   function describe(ev) {
+    if (!ev || typeof ev !== 'object') return null;
     switch (ev.asama) {
       case 'model_yukleniyor': return { text: 'Yazı modeli yükleniyor' };
       case 'olaylar': return { text: `Videodaki olaylar çıkarılıyor (${ev.sira}/${ev.toplam})` };
@@ -52,7 +56,13 @@
       out = out.replace(rx, () => `${label}: ${info[k]}`);
       return false;
     });
-    if (missing.length < rows.length || !missing.length) return out;
+    if (!missing.length) return out;
+    if (missing.length < rows.length) {
+      const lines = out.split('\n');
+      const last = lines.reduce((at, line, i) => rows.some(([, , rx]) => rx.test(line)) ? i : at, -1);
+      lines.splice(last + 1, 0, ...missing.map(([k, label]) => `${label}: ${info[k]}`));
+      return lines.join('\n');
+    }
     const block = ['SİSTEM BİLGİLERİM', TPL_LINE, ...rows.map(([k, label]) => `${label}: ${info[k]}`), TPL_LINE];
     const lines = out.split('\n');
     const at = lines.findIndex((l) => /ET[İI]KET/i.test(l) && !/[{}]/.test(l));
@@ -293,17 +303,78 @@
   // o: {dur, after (basligin bittigi an), before (bitis yazisinin basladigi an), plan(clicks)}. Donus {at, clicks, dur} ya da null (klip cok kisa).
   const SHORT_AT = 0.4, SHORT_EDGE = 0.3, SHORT_KINDS = [['like', 'sub', 'comment'], ['sub']];
   function shortPanelSpot(words, o) {
-    const said = panelSpots(groupCalls(findCalls(words)), { taken: [], end: o.before, plan: o.plan })[0];
+    const said = panelSpots(groupCalls(findCalls(words)), { taken: [{ s: 0, e: Math.max(0, o.after + SHORT_EDGE - PANEL_GAP) }], end: o.before - SHORT_EDGE, plan: o.plan })[0];
     if (said) return said;
     for (const kinds of SHORT_KINDS) {
       const p = o.plan(kinds), last = o.before - SHORT_EDGE - p.dur;
-      if (last < SHORT_EDGE) continue;
+      if (last < Math.max(SHORT_EDGE, o.after + SHORT_EDGE)) continue;
       return { at: +Math.min(last, Math.max(o.after + SHORT_EDGE, o.dur * SHORT_AT)).toFixed(3), clicks: p.clicks, dur: p.dur };
+    }
+    // Cok kisa Shorts: bosluklar sifirlanir ve panel kisalir; o da sigmazsa baslik surerken de durur (baslik ustte,
+    // panel altta: ustune binmez). Bitis yazisinin ani hicbir zaman kullanilmaz.
+    for (const from of [o.after, 0]) {
+      const hold = Math.min(HOLD, Math.floor((o.before - from - FIRST_CLICK - SLIDE_OUT) * 1000) / 1000);
+      if (hold < HOLD_MIN) continue;
+      const p = o.plan([{ kind: 'sub', at: FIRST_CLICK, hold }]);
+      return { at: Math.max(0, round3(o.before - p.dur)), clicks: p.clicks, dur: p.dur };
     }
     return null;
   }
 
-  const api = { findCalls, groupCalls, panelSpots, shortPanelSpot, parseProgress, errorText, describe, normalizeChannel, creatorName, isModelMissing, withPcInfo, episodeFor };
+  // Panel hic istenmese de cikar: heyecanli anlarin ardindan. Puan yalnizca kelimelerden ve ses seviyesinden gelir, model calismaz.
+  // words: timeline kelimeleri; loud(t0,t1) -> 0..1 yuksek ses orani (istege bagli). Donus [{e: anin bittigi sn, score}]
+  const SHOUT = X('oha|oh[oa]+|vay|yok|art[ıi]k|lan|ulan|aga|hadi|ko[şs]|kaç|öld[üu](?:m|k|n)?|efsane|inan[ıi]lmaz|olamaz|aman|eyvah|yuh|(?:a?ha){2,}|kahkaha|bitti|kazand[ıi]k|kaybettik|vur|patla|no+|yes|wow|omg|what');
+  const HYPE_WIN = 4;
+  function hypeMoments(words, loud) {
+    const list = (words || []).map((w) => {
+      const raw = String(w.text || ''), t = plainWord(raw);
+      return { s: w.s, e: w.e, own: (SHOUT.test(t) ? 2 : 0) + (raw.indexOf('!') >= 0 ? 2 : 0) + (/(\p{L})\1\1/u.test(t) ? 1 : 0) + (loud ? 3 * loud(w.s, w.e) : 0) };
+    });
+    let lo = 0, sum = 0;
+    return list.reduce((out, w, i) => {
+      sum += w.own;
+      while (list[lo].e < w.e - HYPE_WIN) sum -= list[lo++].own;
+      out.push({ e: w.e, score: +(sum + (0.2 * (i - lo + 1)) / HYPE_WIN).toFixed(3) });   // esitlikte sik konusulan an
+      return out;
+    }, []);
+  }
+
+  const spanOf = (x) => (typeof x === 'number' ? { s: x, e: x + TAKEN_SEC } : x);
+  const hits = (s, e, spans) => spans.some((x) => s < x.e + PANEL_GAP && e > x.s - PANEL_GAP);
+  // Elle eklenen panel: '' sigar, 'end' videonun disina tasar, 'taken' orada panel var
+  const panelFits = (at, dur, taken, end) => (at < 0 || at + dur > end + 0.001 ? 'end' : hits(at, at + dur, taken.map(spanOf)) ? 'taken' : '');
+
+  // moments: [{e, score}]. o: {taken, end, plan, min}: timeline'daki + konusmadan gelen paneller taken'dadir, min'e tamamlanir.
+  // Acilis (%6, en az 30 sn) ve son 20 sn bos kalir; paneller videonun %15'i kadar aralikli durur, yer darsa aralik daralir.
+  // Heyecanli an yetmezse esit aralikli noktalar kullanilir. Donus panelSpots gibi [{at, clicks, dur}]
+  const HYPE_HEAD = 0.06, HYPE_HEAD_SEC = 30, HYPE_TAIL_SEC = 20, HYPE_EDGE = 0.25, HYPE_SPREAD = 0.15, HYPE_AFTER = 0.4;
+  const HYPE_KINDS = [['like', 'sub'], ['sub'], ['like', 'sub', 'comment']];
+  function hypePanelSpots(moments, o) {
+    const spans = (o.taken || []).map(spanOf), need = (o.min || 0) - spans.length;
+    if (need <= 0) return [];
+    const long = Math.max(...HYPE_KINDS.map((k) => o.plan(k).dur));   // hangi dugme dizisi gelirse gelsin sigsin
+    const lo = Math.min(Math.max(o.end * HYPE_HEAD, HYPE_HEAD_SEC), o.end * HYPE_EDGE), hi = o.end - Math.min(HYPE_TAIL_SEC, o.end * HYPE_EDGE) - long;
+    if (hi < lo) return [];
+    const chosen = [];
+    const take = (at, gap) => {
+      if (chosen.length >= need || at < lo || at > hi) return;
+      const busy = spans.concat(chosen.map((s) => ({ s, e: s + long })));
+      if (!hits(at, at + long, busy) && busy.every((x) => Math.abs(x.s - at) >= gap)) chosen.push(at);
+    };
+    const best = (moments || []).slice().sort((a, b) => b.score - a.score || a.e - b.e).map((m) => round3(m.e + HYPE_AFTER));
+    const even = [1, 2, 4, 8].reduce((out, k) => {
+      const n = o.min * k, away = (t) => spans.reduce((d, x) => Math.min(d, Math.abs(x.s - t)), Infinity);
+      return out.concat(Array.from({ length: n }, (_, i) => round3(lo + ((hi - lo) * (i + 0.5)) / n)).sort((a, b) => away(b) - away(a)));
+    }, []);
+    const gap = o.end * HYPE_SPREAD;
+    [[best, gap], [best, gap / 2], [even, gap / 2], [best, 0], [even, 0]].forEach(([list, g]) => list.forEach((at) => take(at, g)));
+    return chosen.sort((a, b) => a - b).map((at, i) => {
+      const p = o.plan(HYPE_KINDS[i % HYPE_KINDS.length]);
+      return { at, clicks: p.clicks, dur: p.dur };
+    });
+  }
+
+  const api = { findCalls, groupCalls, panelSpots, shortPanelSpot, hypeMoments, hypePanelSpots, panelFits, parseProgress, errorText, describe, normalizeChannel, creatorName, isModelMissing, withPcInfo, episodeFor };
   // CEP panelinde Node acik: 'module' de tanimli. Bu yuzden panele HER ZAMAN yazilir (else degil).
   root.ACSTUDIOCORE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

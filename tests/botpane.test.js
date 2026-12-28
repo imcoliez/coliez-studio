@@ -46,6 +46,13 @@ test("Premiere'e bakılırken gelen ikinci mesaj ikinci cevabı başlatmaz; sohb
   const v = chat(); v.bot.show(true); v.bot.ask('bana uzun bir hikaye anlat'); v.$('bot_new').onclick(); v.seen(); await tick();
   assert.equal(v.talks.length, 0); assert.equal(v.bot.running(), false);
 });
+test('durdur ve gönder ayrı düğmelerdir: boş gönder cevabı kesmez, yeni soru eskisini durdurup hemen sorulur', async () => {
+  const w = chat(); w.bot.show(true); w.bot.ask('bana uzun bir hikaye anlat'); w.seen(); await tick();
+  w.$('bot_text').value = ''; w.$('bot_send').onclick(); assert.equal(w.bot.running(), true);
+  w.$('bot_text').value = 'bir de fıkra anlat'; w.$('bot_send').onclick(); w.seen(); await tick();
+  assert.equal(w.talks.length, 2); assert.equal(w.bot.running(), true); assert.equal(w.$('bot_text').value, '');
+  w.$('bot_halt').onclick(); assert.equal(w.bot.running(), false);
+});
 test('iş sürerken panel kapatılıp sohbet değiştirilse de sonuç kartı görünür', async () => {
   const w = chat(); w.bot.show(true); w.bot.ask('10 kapak yap'); await tick();
   w.$('bot_list').textContent = '';   // sohbetten cikilip donuldu

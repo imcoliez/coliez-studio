@@ -178,6 +178,36 @@
     return `${T('Açıklama')}, ${meta.bolumler.length} ${T('bölüm')}${ep}${warn}`;
   }
 
+  // ---------- Shorts aciklamasi: bir videodan cikan butun dikey videolara ortak tek metin (Shorts, Reels, TikTok; kisinin sablonu, bolumsuz) ----------
+  // list: [{olay, text}]
+  const SHORTS_FILE = 'Dikey video açıklaması';
+  const saveShorts = (dir, text) => fs.writeFileSync(path.join(dir, T(SHORTS_FILE) + '.txt'), '\ufeff' + String(text).replace(/\r?\n/g, '\r\n') + '\r\n', 'utf8');
+  async function shortsDesc(list, game, dir) {
+    const st = window.ACSTUDIO, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'coliez-')), inp = path.join(tmp, 'istek.json'), out = path.join(tmp, 'sonuc.json');
+    $('vr_descbox').style.display = 'none'; $('vr_desc').value = '';   // yazilamazsa onceki videonun aciklamasi ekranda kalmasin
+    st.needLlm();
+    try {
+      fs.writeFileSync(inp, JSON.stringify({ game: game || '', aliases: (game && window.ACLOGO && window.ACLOGO.shortNames(game)) || [], channel: st.creator(), handle: ownHandle(st), template: tplText(), items: list }), 'utf8');
+      await st.run(st.P.mainPy(), [st.P.script('shorts_meta.py'), '--input', inp, '--out', out, '--llama', st.P.llama(), '--model', st.P.llm()], null, null);
+      checkCancel();
+      const text = JSON.parse(fs.readFileSync(out, 'utf8')).aciklama;
+      saveShorts(dir, text);
+      $('vr_desc').value = text;
+      $('vr_desc').dataset.dir = dir;
+      $('vr_descbox').style.display = '';
+      log(`✔ ${T('Dikey video açıklaması kaydedildi')}: ${dir}`);
+    } finally {
+      [inp, out].forEach((n) => { try { fs.unlinkSync(n); } catch (e) { /* yok */ } });
+      try { fs.rmdirSync(tmp); } catch (e) { /* sonraki temizlikte silinir */ }
+    }
+  }
+  $('vr_desccopy').onclick = () => copy($('vr_desc').value, $('vr_desccopy'));
+  $('vr_desc').onchange = () => {
+    const d = $('vr_desc').dataset.dir;
+    if (!d || !fs.existsSync(d)) return;
+    try { saveShorts(d, $('vr_desc').value); } catch (e) { log('⚠ ' + e.message); }
+  };
+
   $('m_go').onclick = () => A.sourceJob((f) => make(f, {}), 'm_stat', null, T('Açıklama ve etiketler'));
   $('m_copy').onclick = () => copy($('m_desc').value, $('m_copy'));
   $('m_tagcopy').onclick = () => copy($('m_tags').value, $('m_tagcopy'));
@@ -200,5 +230,5 @@
     if (ch !== titlesOf || Date.now() - titlesAt > 600000) { titlesOf = ch; titlesAt = Date.now(); if (!(await refreshTitles(window.ACSTUDIO)).have) return ''; }
     return fs.existsSync(TITLES) ? TITLES : '';
   }
-  window.ACMETA = { make, titles, ownEpisode: (name) => ownEpisode(A.baseVideoName(name)) };
+  window.ACMETA = { make, titles, shortsDesc, ownEpisode: (name) => ownEpisode(A.baseVideoName(name)) };
 })();

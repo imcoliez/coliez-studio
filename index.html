@@ -769,10 +769,9 @@
   .botbar button{flex:none;width:36px;height:36px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:0;color:var(--fg-2);background:none}
   .botbar button:hover{color:#fff;background:var(--surface-2)}
   .botbar #bot_mic{background:rgba(143,179,245,.10);color:#cfdcf6}.botbar #bot_mic:hover{background:rgba(143,179,245,.2)}
-  .botbar #bot_send{color:#8b9abb;background:rgba(143,179,245,.10)}
-  #bot.typed #bot_send,#bot.think #bot_send{color:#fff;background:var(--accent)}#bot.typed #bot_send:hover,#bot.think #bot_send:hover{background:var(--accent-hi)}
-  .botbar .halt,.think .botbar .go{display:none}
-  .think .botbar .halt{display:inline}
+  .botbar #bot_send{color:#8b9abb}#bot.typed #bot_send{color:#fff}
+  .botbar #bot_halt{display:none;border-radius:10px;color:#fff;background:rgba(143,179,245,.22)}.botbar #bot_halt:hover{background:rgba(143,179,245,.34)}
+  #bot.think #bot_halt{display:flex}
   #bot_wave{display:none;flex:1;min-width:0;align-items:center;gap:3px;height:36px;color:var(--fg-2)}
   #bot.listen #bot_wave{display:flex}
   #bot.listen textarea,#bot.listen #bot_send{display:none}
@@ -796,6 +795,7 @@
   @media (prefers-reduced-motion:reduce){.mk-eyes,.mk-bardak,.mk-buhar,.mk-z,.mk-spin,.mk.play,#bot.think .bothead .mk,.botmsg,.botmsg.wait .mk,.mk *,body[class*=hal] .mk.play,body[class*=hal] h1 .logo *{animation:none!important}}
 </style>
 <script src="js/boot.js"></script>
+<script defer src="js/workdir.js"></script>
 <script defer src="js/dsp.js"></script>
 <script defer src="js/speech.js"></script>
 <script defer src="js/i18n.js"></script>
@@ -821,6 +821,7 @@
 <script defer src="js/shortcover.js"></script>
 <script defer src="js/covertext.js"></script>
 <script defer src="js/subtrust.js"></script>
+<script defer src="js/friends.js"></script>
 <script defer src="js/subcheck.js"></script>
 <script defer src="js/moments.js"></script>
 <script defer src="js/viral.js"></script>
@@ -885,7 +886,7 @@
       <div id="bot_dim"></div>
       <main class="botmain"><div id="bot_undo" role="status" style="display:none"></div>
         <div id="bot_list"></div>
-        <div class="botfoot"><div class="botbar"><textarea id="bot_text" rows="1" maxlength="3000" placeholder="Chat Coliez'e yaz"></textarea><div id="bot_wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="w0">Mikrofon açılıyor</span><span class="w1">Dinliyorum, bitince kendim anlarım</span></div><button id="bot_mic" title="Konuşarak yaz"><svg width="16" height="16"><use href="#i-mic"/></svg></button><button id="bot_send" title="Gönder (Enter). Alt satır: Shift+Enter"><svg width="16" height="16"><use class="go" href="#i-send"/><rect class="halt" x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg></button></div></div>
+        <div class="botfoot"><div class="botbar"><textarea id="bot_text" rows="1" maxlength="3000" placeholder="Chat Coliez'e yaz"></textarea><div id="bot_wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="w0">Mikrofon açılıyor</span><span class="w1">Dinliyorum, bitince kendim anlarım</span></div><button id="bot_mic" title="Konuşarak yaz"><svg width="16" height="16"><use href="#i-mic"/></svg></button><button id="bot_halt" title="Durdur"><svg width="16" height="16"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg></button><button id="bot_send" title="Gönder (Enter). Alt satır: Shift+Enter"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 16.5V4M4.5 9.3 10 3.8l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
       </main>
     </div>
   </div>
@@ -921,7 +922,7 @@
         <label class="chk"><input id="all_teasersub" type="checkbox" checked> Fragmana altyazı (Altyazı sekmesindeki stille)</label>
         <label class="chk"><input id="all_teaserflash" type="checkbox" checked> Fragmandan sonra beyaz flaş</label>
       </details></div>
-      <label class="stepx" title="Videoda abone, beğeni ya da yorum istediğin anda abone paneli çıkar"><input id="all_calls" type="checkbox" checked><span><b>Konuşmadaki abone çağrıları</b></span></label>
+      <label class="stepx" title="Abone, beğeni ya da yorum istediğin anda çıkar; istemesen de heyecanlı anların ardından çıkar. Sayısını Abone paneli bölümünden seçersin"><input id="all_calls" type="checkbox" checked><span><b>Abone paneli</b></span></label>
       <div class="grp">Çıktılar</div>
       <label class="stepx" title="Coliez Studio klasörüne SRT + zaman damgalı metin (YouTube'a yüklenebilir)"><input id="all_srt" type="checkbox" checked><span><b>Tam altyazıyı dosyaya kaydet</b></span></label>
       <label class="stepx" title="Tüm videoya; uzun videoda genelde kapalı kalır"><input id="all_tlsubs" type="checkbox"><span><b>Altyazıyı videoya yerleştir</b></span></label>
@@ -1139,6 +1140,12 @@
       <video id="vr_prev" controls style="display:none;width:100%;max-height:380px;margin-top:6px;background:#000;border-radius:4px"></video>
       <div class="mini" id="vr_acts" style="display:none"><button id="vr_expall">Seçilenleri MP4 çıkar</button><button id="vr_markall" class="sec">Marker</button><button id="vr_open" class="sec">Klasörü aç</button></div>
       <div id="vr_stat" class="jobstat"></div>
+      <div id="vr_descbox" style="display:none">
+        <div class="grp">Dikey video açıklaması</div>
+        <div class="hint">Bu videodan çıkanların hepsinde kullan: YouTube Shorts, Instagram Reels, TikTok.</div>
+        <textarea id="vr_desc" rows="8"></textarea>
+        <div class="mini"><button id="vr_desccopy" class="sec">Açıklamayı kopyala</button></div>
+      </div>
       <div id="vr_covers" class="thumbs vthumbs"></div>
       <div id="vr_cedit" style="display:none">
         <div class="hint">Shorts kapakları: birine tıkla, yazıyı değiştir, yazıyı ya da logoyu sürükleyerek yerini ayarla, başka kare seç. Her değişiklik dosyaya anında kaydedilir.</div>
@@ -1338,11 +1345,12 @@
     </details>
 
     <details id="box_2" class="tool"><summary>Abone paneli</summary>
-      <div class="hint">Videoda abone, beğeni ya da yorum istediğin her yeri bulur; panel tam o anda alttan çıkar ve ne istediysen ona tıklar. Ad ve resim bağlı kanalından gelir, istersen değiştir.</div>
+      <div class="hint">Abone, beğeni ya da yorum istediğin her anda panel alttan çıkar ve ne istediysen ona tıklar. Yeterince istemediysen kalanları heyecanlı anların hemen ardına koyar. Ad ve resim bağlı kanalından gelir, istersen değiştir.</div>
+      <div class="row"><label>Hiç söylemesem de en az</label><select id="s_min"><option value="0">Kapalı</option><option value="3" selected>3 panel</option><option value="4">4 panel</option><option value="5">5 panel</option></select></div>
       <div class="row"><label>Ad</label><input id="s_name" type="text" placeholder="Kanal adı"></div>
       <div class="row"><label>Resim</label><input id="s_avatar" type="text" placeholder="Profil resmi dosyası"></div>
       <div class="row"><label>Ses</label><input id="s_sound" type="checkbox" checked><span class="hint">Hafif tık sesi</span></div>
-      <div class="mini"><button id="s_pick" class="sec">Resim seç</button><button id="s_make" class="sec">Önizleme</button><button id="s_calls">Videoya ekle</button></div>
+      <div class="mini"><button id="s_pick" class="sec">Resim seç</button><button id="s_make" class="sec">Önizleme</button><button id="s_calls">Videoya ekle</button><button id="s_here" class="sec">İmlecin olduğu yere ekle</button></div>
       <canvas id="s_view" class="subview" style="display:none"></canvas>
       <div id="s_stat" class="jobstat"></div>
     </details>

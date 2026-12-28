@@ -7,8 +7,15 @@
   const at = (s) => { const t = Math.max(0, Math.round(s)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60; return `${h ? h + ':' + two(m) : m}:${two(t % 60)}`; };
   // "12:30", "1:02:05", "90", "12 dakika 30 saniye" -> saniye; anlasilmazsa null
   function seconds(text) {
-    const s = String(text || '').trim().toLowerCase(), c = /(\d{1,3})((?::[0-5]?\d){1,2})/.exec(s);
-    if (c) return (c[1] + c[2]).split(':').reduce((a, x) => a * 60 + Number(x), 0);
+    const s = String(text || '').trim().toLowerCase();
+    if (/(?:^|[\s(])[-−]\s*\d/.test(s)) return null;
+    const c = /(?<![\d:])\d+(?::\d+)+(?![\d:])/.exec(s);
+    if (c) {
+      const parts = c[0].split(':').map(Number);
+      if (parts.length > 3 || parts.slice(1).some((n) => n >= 60)) return null;
+      const value = parts.reduce((a, x) => a * 60 + x, 0);
+      return Number.isSafeInteger(value) ? value : null;
+    }
     const part = (re) => { const m = re.exec(s); return m ? Number(m[1].replace(',', '.')) : null; };
     const h = part(/(\d+)\s*(?:saat|sa\b|hours?\b|h\b)/), m = part(/(\d+)\s*(?:dakika|dk|minutes?\b|min\b|m\b)/), sn = part(/(\d+(?:[.,]\d+)?)\s*(?:saniye|sn|seconds?\b|sec\b|s\b)/);
     if (h !== null || m !== null || sn !== null) return (h || 0) * 3600 + (m || 0) * 60 + (sn || 0);

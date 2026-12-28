@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   const R = typeof window !== 'undefined' && window.ACTRUST ? window.ACTRUST : require('./subtrust.js');
-  const VERSION = 3;          // denetim kurallari degisirse eski dokumler yeniden denetlenir
+  const N = typeof window !== 'undefined' && window.ACFRIENDS ? window.ACFRIENDS : require('./friends.js');
+  const VERSION = 4;          // denetim kurallari degisirse eski dokumler yeniden denetlenir
 
   // segs + fixes -> yeni segs. n > 1: kelimeler tek kelimede birlesir (sonuncunun bitis zamani korunur)
   function applyFixes(segs, fixes) {
@@ -28,10 +29,10 @@
 
   // Son sozu ses soyler. scores: her oneri icin [eski yazinin sese uyumu, yeni yazininki] (log olasilik; yuksek = daha uygun).
   // Ses tanima kendi ilk duydugunu biraz kayirir, o yuzden kucuk bir pay taninir: az harf degisiyorsa cok, cok degisiyorsa az.
-  const NEAR = 0.26, MARGIN_NEAR = 5, MARGIN_FAR = 3;
+  const NEAR = 0.26, MARGIN_NEAR = 5, MARGIN_FAR = 3, MARGIN_NAME = 8;   // ad: yazi modeli de onayladi
   function pickByAudio(fixes, scores) {
     const ok = fixes.map((f, i) => ({ f, gain: scores[i] ? scores[i][1] - scores[i][0] : -Infinity }))
-      .filter((x) => x.gain >= -(x.f.fark <= NEAR ? MARGIN_NEAR : MARGIN_FAR)).sort((a, b) => b.gain - a.gain);
+      .filter((x) => x.gain >= -(x.f.name ? MARGIN_NAME : x.f.fark <= NEAR ? MARGIN_NEAR : MARGIN_FAR)).sort((a, b) => !!b.f.name - !!a.f.name || b.gain - a.gain);
     const used = new Set(), out = [];
     for (const { f } of ok) {      // ayni yere birden cok oneri: sese en uygunu
       const cells = Array.from({ length: f.n }, (_, j) => f.seg + ':' + (f.k + j));
@@ -45,6 +46,13 @@
   function lineTexts(seg, f) {
     const w = seg.words.map((x) => x.w);
     return [w.join(' '), w.slice(0, f.k).concat([f.to], w.slice(f.k + f.n)).join(' ')];
+  }
+
+  // Ad onerisi, yazi modeline sorulan bicimde: cumlenin oncesi, iki yazi, sonrasi
+  const NAME_CTX = 9;
+  function nameChoice(segs, f) {
+    const all = segs.reduce((l, s, i) => l.concat((s.words || []).map((w, k) => ({ w: w.w, i, k }))), []), at = all.findIndex((x) => x.i === f.seg && x.k === f.k), cut = (l) => l.map((x) => x.w).join(' ');
+    return { once: cut(all.slice(Math.max(0, at - NAME_CTX), at)), a: f.from, b: f.to, sonra: cut(all.slice(at + 1, at + 1 + NAME_CTX)) };
   }
 
   // ---------- modelden once, modelsiz duzeltmeler ----------
@@ -195,8 +203,10 @@
     return out;
   }
   // Sorulmaya deger mi. bad(yazi): kufur (sansur kelimeleri degismez)
-  function askable(first, d, bad) {
+  // names: videodaki kisiler; dogru yazilmis ad ikinci dinleyisle bozulmaz ('Samet' -> 'Sabit')
+  function askable(first, d, bad, names = []) {
     const a = first.slice(d.i, d.i + d.n), ta = a.map((w) => w.text).join(' '), tb = d.b.map((w) => w.w).join(' ');
+    if (N.hasName(ta, names) && !N.hasName(tb, names)) return false;
     if (!d.b.length || d.b.length > BLOCK_MAX || street(ta) === street(tb)) return false;
     const loop = stuck(a, d.b);
     if (d.n > BLOCK_MAX && !loop) return false;
@@ -244,7 +254,7 @@
   // Ses tanimanin sifir guvenle yazdigi ve ikinci dinleyisin hic duymadigi sozler uydurmadir ('successes', 'circulating')
   const invented = (first, d) => !d.b.length && first.slice(d.i, d.i + d.n).every((w) => w.p !== undefined && w.p < NOTHING);
 
-  const api = { street, differences, askable, takeSecond, mergeSecond, invented, applyFixes, pickByAudio, lineTexts, latinOnly, broken, foreignFixes, nameFixes, soundDiff, readings, preFix, keepIn, VERSION };
+  const api = { street, differences, askable, takeSecond, mergeSecond, invented, nameChoice, applyFixes, pickByAudio, lineTexts, latinOnly, broken, foreignFixes, nameFixes, soundDiff, readings, preFix, keepIn, VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined' || !window.ACF) return;
 
@@ -266,7 +276,8 @@
   async function run(raw, media, stream, label) {
     const st = window.ACSTUDIO;
     if (!enabled() || !st) return null;
-    const names = [st.creator()].filter(Boolean), first = preFix(raw, names), segs = first.segs;
+    const own = [st.creator()].filter(Boolean), first = preFix(raw, own), segs = first.segs;
+    const people = N.friendsIn(segs.reduce((l, s) => l.concat(s.words || []), [])), names = own.concat(people.map(N.cap)), called = N.ideas(segs, people);
     const llama = st.P.llama(), model = st.P.llm(), py = st.P.mainPy();
     if (!llama || !model || !py) { keepIn(raw, segs); return null; }
     if (!segs.some((s) => s.words && s.words.length)) return segs;
@@ -276,10 +287,12 @@
       fs.mkdirSync(dir, { recursive: true });
       try { fs.unlinkSync(out); } catch (e) { /* yok */ }
       fs.writeFileSync(inp, JSON.stringify({ game: gameOf(media, segs), names, bad: badWords(segs),
-        segs: segs.map((s) => ({ words: (s.words || []).map((w) => ({ w: w.w, p: w.p })) })) }), 'utf8');
+        segs: segs.map((s) => ({ words: (s.words || []).map((w) => ({ w: w.w, p: w.p })) })), choices: called.map((f) => nameChoice(segs, f)) }), 'utf8');
       $('info').textContent = `${label}: ${T('altyazı yapay zekâyla denetleniyor')}`;
       await st.run(py, [st.P.script('sub_check.py'), '--input', inp, '--out', out, '--llama', llama, '--model', model], 'info', null);
-      const ideas = JSON.parse(fs.readFileSync(out, 'utf8')).fixes || [];
+      const res = JSON.parse(fs.readFileSync(out, 'utf8')), picks = res.picks || [];
+      const named = N.agreed(called, picks).map((f) => Object.assign({ name: true }, f));
+      const ideas = named.concat((res.fixes || []).filter((f) => !N.hasName(f.from, people) || N.hasName(f.to, people)));
       const scores = await A.scoreTexts(ideas.map((f) => {
         const ws = segs[f.seg].words;
         return { media, stream, lo: Math.max(0, ws[0].s - 0.3), hi: ws[ws.length - 1].e + 0.3, texts: lineTexts(segs[f.seg], f) };
@@ -297,13 +310,14 @@
   }
   // Iki dinleyisi birlestirir. groups: [{first: [kelime], second: [kelime]}] -> [yeni first] (kelime sayisi / yeri disinda alanlar korunur)
   const CTX = 7;
-  async function second(groups, media, label, tr) {
+  // all: videonun butun kelimeleri (kisi adlari oradan taninir)
+  async function second(groups, media, label, tr, all) {
     const rules = A.curseRules(), bad = (t) => A.S.findProfane(String(t).split(/\s+/).map((x, i) => ({ text: x, s: i, e: i + 1 })), rules).some(Boolean);
-    const asks = [], drop = groups.map(() => []);
+    const asks = [], drop = groups.map(() => []), people = tr ? N.friendsIn((all || []).map((w) => ({ w: w.text, p: w.p }))) : [];
     groups.forEach((g, gi) => {
       for (const d of differences(g.first, g.second)) {
         if (invented(g.first, d)) drop[gi].push(d);
-        else if (askable(g.first, d, bad)) asks.push({ gi, d });
+        else if (askable(g.first, d, bad, people)) asks.push({ gi, d });
       }
     });
     let picks = null;
@@ -314,7 +328,7 @@
       try {
         fs.mkdirSync(dir, { recursive: true });
         try { fs.unlinkSync(out); } catch (e) { /* yok */ }
-        fs.writeFileSync(inp, JSON.stringify({ game: gameOf(media, groups.map((g) => ({ words: g.first.map((w) => ({ w: w.text })) }))), names: [st.creator()].filter(Boolean),
+        fs.writeFileSync(inp, JSON.stringify({ game: gameOf(media, groups.map((g) => ({ words: g.first.map((w) => ({ w: w.text })) }))), names: [st.creator()].filter(Boolean).concat(people.map(N.cap)),
           choices: asks.map(({ gi, d }) => { const f = groups[gi].first; return { once: cut(f.slice(Math.max(0, d.i - CTX), d.i)), a: cut(f.slice(d.i, d.i + d.n)), b: d.b.map((w) => w.w).join(' '), sonra: cut(f.slice(d.i + d.n, d.i + d.n + CTX)) }; }) }), 'utf8');
         $('info').textContent = `${label}: ${T('altyazı yapay zekâyla denetleniyor')}`;
         await st.run(py, [st.P.script('sub_check.py'), '--input', inp, '--out', out, '--llama', llama, '--model', model], 'info', null);

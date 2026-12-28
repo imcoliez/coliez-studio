@@ -301,7 +301,6 @@
   function setRunning(r) {
     running = r;
     $('bot').classList.toggle('think', !!r);
-    $('bot_send').title = T(r ? 'Durdur' : 'Gönder');
     if (!r) state();
   }
   const dirOf = () => path.join(A.outDir(), 'bot');
@@ -365,8 +364,8 @@
         more = { idea, titles, spoken: !!(v.words || []).length, speech: (v.words || []).map((w) => w.text || w.w || '').join(' ').slice(0, 120000), game: named, aliases: (window.ACLOGO && named && window.ACLOGO.shortNames(named)) || [], source: A.baseVideoName((v.video && v.video.name) || ''), episode: (v.video && v.video.name && window.ACMETA.ownEpisode(v.video.name)) || 0 };
       }
       if (done) return;
-      const items = idea ? [] : X.related(q, X.collect());
-      const now0 = info(), look = live ? window.ACPRE.text(live) : '', known = X.related(q, X.collect(), 10).filter((x) => x.kind !== 'button').map((x) => { const e = $(x.id); return `${x.where ? x.where + ' > ' : ''}${x.name}: ${e.type === 'checkbox' ? (e.checked ? 'açık' : 'kapalı') : x.options ? (e.options[e.selectedIndex] || {}).textContent || '' : e.value}`; }).join('\n');
+      const related = X.related(q, X.collect()), items = idea ? [] : related;
+      const now0 = info(), look = live ? window.ACPRE.text(live) : '', known = related.slice(0, 10).filter((x) => x.kind !== 'button').map((x) => { const e = $(x.id); return `${x.where ? x.where + ' > ' : ''}${x.name}: ${e.type === 'checkbox' ? (e.checked ? 'açık' : 'kapalı') : x.options ? (e.options[e.selectedIndex] || {}).textContent || '' : e.value}`; }).join('\n');
       write(inp, Object.assign(B.parts(now0), { premiere: look, panel: known, playing: (now0.video && now0.video.game) || '', messages: B.recent(c.msgs), me, stop, net: navigator.onLine !== false, want: !idea && X.wants(q, items), core: X.CORE.map((x) => `${x.id}: ${x.d}${x.arg ? ` (değer: ${x.arg})` : ''}`), items: items.map(X.line), ids: X.CORE.concat(items).map((x) => x.id) }, more));
       const end = await talkTo(inp, (ev) => {
         if (ev.asama === 'bot_not') fact = String(ev.metin || '').trim();
@@ -451,7 +450,8 @@
     else if (live && !chat.msgs.length) draw();
   }
 
-  const submit = () => { const t = $('bot_text').value; if (running && !X.instant(X.parse(t))) return running.stop(); $('bot_text').value = ''; grow(); ask(t); };
+  const submit = () => { const t = $('bot_text').value; if (!t.trim()) return; if (running && !X.instant(X.parse(t))) running.stop();   // yeni soru eski cevabi beklemez
+    $('bot_text').value = ''; grow(); ask(t); };
   const grow = () => { const x = $('bot_text'); x.style.height = '36px'; x.style.height = Math.min(140, x.scrollHeight) + 'px'; $('bot').classList.toggle('typed', !!x.value.trim()); };
   $('bot_text').oninput = grow;
   $('bot_open').onclick = () => show($('bot').style.display === 'none');
@@ -464,7 +464,8 @@
   $('bot_dim').onclick = () => side(false);
   $('bot_mic').onclick = listen;
   $('bot_send').onclick = submit;
-  $('bot_text').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!running || X.instant(X.parse($('bot_text').value))) submit(); } else if (e.key === 'Escape') show(false); };
+  $('bot_halt').onclick = () => { if (running) running.stop(); };
+  $('bot_text').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } else if (e.key === 'Escape') show(false); };
   // Timeline'daki konusma: daha once yaziya dokulduyse hemen, yoksa bir kez dinlenir
   const readVideo = () => A.sourceJob(async (f) => {
     const r = await A.timelineWords(f.clips, [], false, T('Videon okunuyor'), false), end = parseFloat(String(await A.evalJSX('getSeqEnd()'))) || 0;

@@ -57,23 +57,30 @@
     const n = new Map();
     return (String(text).toLocaleLowerCase('tr').match(/[\p{L}\p{N}]+/gu) || []).some((w) => { n.set(w, (n.get(w) || 0) + 1); return n.get(w) >= BABBLE; });
   }
+  const spelled = (w) => (root.ACTRUST ? root.ACTRUST.spelled(w) : w);
   // Gosterilen baslik: buyuk harf, sonda tek ! ya da ?
   function titleOf(text, tr) {
-    const s = String(text || '').replace(/#\S*/g, ' ').replace(/[\u0000-\u001f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[\s.,;:…-]+$/, '');
+    const s = String(text || '').replace(/#\S*/g, ' ').replace(/[\u0000-\u001f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[\s.,;:…-]+$/, '').split(' ').map(spelled).join(' ');
     if (!/\p{L}/u.test(s) || babble(s)) return '';
     return upper(/[!?]$/.test(s) ? s.replace(/[!?]+$/, (m) => (m.includes('?') ? '?' : '!')) : s + (/(^|\s)m[ıiuü](y[ıiuü][mz]|s[ıiu]n|yd[ıiuü]|ym[ıiuü]ş)?$/i.test(s) ? '?' : '!'), tr);
   }
   // Windows'ta gecerli dosya adi (uzantisiz). n: ayni baslikli baska Shorts varsa sira
-  function fileBase(title, dir, n) {
-    const room = Math.max(TITLE_MIN, Math.min(TITLE_MAX, PATH_MAX - PATH_TAIL - String(dir || '').length));
+  // tag: oyunun aranan adi ('#gta5'); dosya adi YouTube'da baslik olur, oyunu arayan da bulsun
+  function fileBase(title, dir, n, tag) {
+    const room = Math.max(TITLE_MIN, Math.min(TITLE_MAX, PATH_MAX - PATH_TAIL - String(dir || '').length - (tag ? tag.length + 1 : 0)));
     let s = String(title).replace(/%\s*(\d+)/g, 'YÜZDE $1').replace(/(\d+)\s*%/g, 'YÜZDE $1').replace(/\?/g, '!').replace(/[<>:"/\\|*%#\u0000-\u001f]/g, ' ').replace(/!+/g, '!').replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
     if (s.length > room) s = (s.slice(0, room + 1).replace(/\s+\S*$/, '').slice(0, room).replace(/[\s.,!-]+$/, '') || s.slice(0, room)) + '!';
-    return `${s || 'SHORTS'}${n > 1 ? ' ' + n : ''} #shorts`;
+    return `${s || 'SHORTS'}${n > 1 ? ' ' + n : ''}${tag ? ' ' + tag : ''} #shorts`;
   }
   const KIND_TAG = { komik: 'komik', gerilim: 'gerilim', aksiyon: 'aksiyon', saskinlik: 'oyunanları', basari: 'zafer', kayip: 'oyunanları' };
-  function tagsOf(game, kind) {
-    const g = String(game || '').toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]/gu, '');
-    return ['#shorts', g ? '#' + g : '#oyun', '#' + (KIND_TAG[kind] || 'oyunanları')];
+  // Oyunun en cok aranan kisa adi ('Grand Theft Auto V' -> '#gta5'); oyun bilinmiyorsa bos
+  function gameTag(game, shortNames) {
+    const plain = (s) => String(s || '').toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]/gu, ''), g = plain((shortNames || []).find((s) => plain(s).length >= 3) || game);
+    return g && g.length <= TAG_MAX && !/^\d+$/.test(g) ? '#' + g : '';
+  }
+  const TAG_MAX = 22;
+  function tagsOf(game, kind, tag) {
+    return ['#shorts', tag || gameTag(game) || '#oyun', '#' + (KIND_TAG[kind] || 'oyunanları')];
   }
   // Anin en vurucu TAM cumlesi (yapay zeka baslik yazamadiysa). words: [{text, s, e, p, seg}], bad(w): kufur / argo
   const HYPE = /(^|\s)(oha|vay|yok artık|olamaz|inanılmaz|nasıl|neden|niye|kaç|öldü|öldüm|geliyor|kaçtı|bitti|patladı)(\s|$)/i;
@@ -99,7 +106,7 @@
   }
   // items: [{span, cands: [baslik, ...]}], old: klasorun kaydi [{file, title, media, a, b}], has(ad): dosya var mi
   // -> [{title, base}] : ayni an eski adini korur, baska bir Shorts'un dosyasina asla yazilmaz
-  function nameAll(items, old, has, dir) {
+  function nameAll(items, old, has, dir, tag) {
     const taken = new Set(), key = (s) => s.toUpperCase(), res = items.map(() => null);
     items.forEach((it, i) => {
       const o = old.find((x) => !babble(x.title) && sameSpan(x, it.span) && !taken.has(key(x.file)) && has(x.file));
@@ -109,14 +116,14 @@
       if (res[i]) return;
       const free = (b) => !taken.has(key(b + '.mp4')) && !has(b + '.mp4') && !has(b + '_kapak.json');
       const list = it.cands.filter(Boolean).concat(it.cands.some(Boolean) ? [] : ['EN İYİ AN!']);
-      let got = list.map((title) => ({ title, base: fileBase(title, dir) })).find((x) => free(x.base));
-      for (let n = 2; !got; n++) { const base = fileBase(list[0], dir, n); if (free(base)) got = { title: list[0], base }; }
+      let got = list.map((title) => ({ title, base: fileBase(title, dir, 1, tag) })).find((x) => free(x.base));
+      for (let n = 2; !got; n++) { const base = fileBase(list[0], dir, n, tag); if (free(base)) got = { title: list[0], base }; }
       taken.add(key(got.base + '.mp4'));
       res[i] = got;
     });
     return res;
   }
-  const api = { bars, levelOf, fixOf, opening, FIXES, titleOf, fileBase, tagsOf, bestSentence, nameAll };
+  const api = { bars, levelOf, fixOf, opening, FIXES, titleOf, fileBase, tagsOf, gameTag, bestSentence, nameAll };
   root.ACSHORTSCORE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : this);

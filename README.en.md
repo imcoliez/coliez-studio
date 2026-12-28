@@ -104,6 +104,7 @@ Uses the same AI selection as the teaser: scores the best moments out of 100 and
 - Title, channel name and closing text.
 - Clearer speech and audio leveled to -14 LUFS.
 - An editable 1080x1920 cover for every clip, drawn by the same AI.
+- **Vertical video description:** one text for all the Shorts made from a video, using your own description template, without chapters. Paste it as it is into YouTube Shorts, Instagram Reels and TikTok. It is written in Turkish and saved next to the Shorts as "Vertical video description.txt" ("Dikey video açıklaması.txt" when the panel is in Turkish).
 
 <br clear="both">
 
@@ -124,6 +125,8 @@ The thumbnail AI needs a dedicated graphics card with 4 GB of memory or more. Wi
 ### Subscribe panel
 
 Finds the places where you ask viewers to subscribe, like or comment. At that exact moment a panel with your channel's name and picture slides up, and the cursor clicks what you asked for, in the order you asked. It works in Turkish and English. Preview it in the panel, or add it with one button.
+
+Even if you never ask, a long video gets at least 3 panels at its most exciting moments; you can change that number or turn it off. You can also add one yourself at the playhead.
 
 ### Publishing details
 

@@ -140,8 +140,10 @@ DÜRÜSTLÜK
   const asksSource = (q) => SOURCE.test(String(q || '').trim());
   // En son arastirmali cevabin kaynaklari (ayni adres bir kez)
   function sourcesOf(msgs) {
-    const last = (msgs || []).slice().reverse().find((m) => m.role === 'assistant' && !m.links && !m.acts);
-    return ((last && last.src) || []).filter((x, i, a) => x && x.url && a.findIndex((y) => y.url === x.url) === i);
+    const last = (msgs || []).slice().reverse().find((m) => m && m.role === 'assistant' && !m.links && !m.acts);
+    const src = last && Array.isArray(last.src) ? last.src : [];
+    const seen = new Set();
+    return src.filter((x) => { if (!x || typeof x.url !== 'string' || !x.url || seen.has(x.url)) return false; seen.add(x.url); return true; });
   }
   const DAY = 864e5, midnight = (t) => new Date(t).setHours(0, 0, 0, 0);
   const when = (t, now) => { const d = Math.round((midnight(now) - midnight(t)) / DAY); return d <= 0 ? 'Bugün' : d === 1 ? 'Dün' : d < 7 ? 'Bu hafta' : 'Daha eski'; };

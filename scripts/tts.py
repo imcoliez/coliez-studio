@@ -85,7 +85,10 @@ def spoken(text):
 # Ek alabilirler. Iki okunuslu yazilislar (hala, adet, vakıf, alem) bilerek yok.
 LONG_A = re.compile(r'\b(?:%s)' % '|'.join('%s(?=%s)' % (''.join('[%s%s]' % (c, c.upper()) for c in w[:w.index('a') + 1]), w[w.index('a') + 1:]) for w in (
     'arıza akıbet aşık aile aniden badem bazı cahil cazip cazibe daima facia galip hazır hatıra kanun katil lazım layık mavi nadir razı '
-    'sade sadık sahil sahip sakin şahit şair tamir tane tarih taze vali(?!z) yani\\b zalim').split()))      # re.I yok: 'ı' ile 'i'yi bir sayiyor (katılmak / katil)
+    'sade sadık sahil sahip sakin şahit şair tamir tane tarih taze vali(?!z) yani\\b zalim '
+    'abide acil adil(?!i) afet ahenk ahiret aidat ait\\b amir aşikar avare ayin azami bariz batıl cami(?!n) daire dahil dava(?!r) faiz fatih gazi(?!n) hadise hafız hain hakim hamile hane hariç harika '
+    'kabiliyet kabus kafile kafiye kahin kaide kainat kaşif katip lale macera maliye masum mazi\\b nafile namus sabit sabık sahi\\b salih salise saniye sayesinde şahane şahin şaibe '
+    'tabir taciz takip talih taviz taziye vade(?!s) vadi vasıta varis zayiat').split()))      # re.I yok: 'ı' ile 'i'yi bir sayiyor (katılmak / katil)
 
 
 def stretch(text):

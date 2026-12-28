@@ -61,6 +61,11 @@ test('kaynak yalnizca istenince verilir', () => {
   assert.deepEqual(B.sourcesOf([{ role: 'assistant', src: [w] }, { role: 'user' }, { role: 'assistant', src: [] }]), []);
 });
 
+test('source list ignores malformed saved entries and deduplicates valid links', () => {
+  const link = { ad: 'Kaynak', url: 'https://example.com/' };
+  assert.deepEqual(B.sourcesOf([null, { role: 'assistant', src: [null, link, {}, link] }]), [link]);
+});
+
 test('sohbetler once gruplara, sonra gune gore dizilir', () => {
   const now = new Date(2026, 5, 15, 13).getTime(), h = 36e5, S = B.sections([{ id: 1, at: now - 26 * h }, { id: 2, at: now }, { id: 3, at: now - 24 * h * 30, grup: 'Oyunlar' }, { id: 4, at: now - h }], now);
   assert.deepEqual(S.map((x) => [x.key, x.chats.map((c) => c.id)]), [['g:Oyunlar', [3]], ['d:Bugün', [2, 4]], ['d:Dün', [1]]]);

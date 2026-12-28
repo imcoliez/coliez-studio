@@ -413,7 +413,7 @@ namespace ColiezStudioSetup
         // setup-ai.ps1: curl.exe yok (4); setup-ai/setup-runtime: internete ulasilamadi (5)
         const int ExitNoCurl = 4, ExitNoNet = 5;
         static volatile Process proc;
-        // kurulum kaydi (Belgeler\ColiezAutoCut\kurulum_log.txt): iki betigin her satiri geldigi anda yazilir
+        // kurulum kaydi (Belgeler\Coliez Studio\kurulum_log.txt): iki betigin her satiri geldigi anda yazilir
         StreamWriter logw;
         readonly object logLock = new object();
         string lastProgLabel;
@@ -421,7 +421,7 @@ namespace ColiezStudioSetup
         bool crashed;
         // PowerShell betik calistirmayi engelleyen kurumsal/guvenlik politikasi (ExecutionPolicy GPO, AppLocker, ConstrainedLanguage)
         volatile bool psBlocked;
-        static string LogPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ColiezAutoCut", "kurulum_log.txt"); } }
+        static string LogPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Coliez Studio", "kurulum_log.txt"); } }
         static string RuntimeDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ColiezAutoCut", "runtime"); } }
 
         static int S(float v) { return Theme.S(v); }

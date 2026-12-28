@@ -40,11 +40,12 @@ js/
   remind.js              Kesimden sonra eksik Shorts / kapak hatırlatması (çıktı klasörüne bakar)
   moments.js             En iyi anları yerel modelle bulur (fragman, Shorts ve kapak aynı listeyi kullanır)
   subcheck.js            Altyazı denetimi: yanlış duyulan kelimeler (model önerir, ses doğrular)
+  friends.js             Videodaki kişi adları: yanlış duyulan ad için öneri çıkarır (kararı model ve ses verir)
   channels.js            Birden fazla kanal: kanala ait kayıtlar (KEYS) ayrı saklanır, geçiş panel açılırken yapılır; kanala ait yeni bir ayar eklersen KEYS'e yaz
   chanbar.js             Kanal listesi ve üstteki kanal resmi
   subtrust.js            Altyazıya girecek sözün son kapısı: söylenmeyen (özellikle dinî) söz yazılmaz, İngilizce İngilizce kalır
   studio.js, studio-core.js   Kanal bağlama, abone paneli ayarları, Python süreçleri
-  calls.js, subpanel.js  Konuşmadaki abone / beğeni / yorum çağrılarını bulma ve panel animasyonu
+  calls.js, subpanel.js  Konuşmadaki abone / beğeni / yorum çağrılarını bulma ve panel animasyonu; çağrı yoksa heyecanlı anlarda en az 3 panel (studio-core.js hypePanelSpots), elle ekleme
   meta.js                Başlık, açıklama, bölümler, etiketler
   bot.js, bot-core.js    Chat Coliez: sohbet ekranı, sohbet listesi, mesaj biçimi, panel bilgisi
   botpremiere.js         Sohbetin Premiere'e bakan gözü: projenin o anki durumu (jsx botState, yalnızca okur) ve zamana git / işaret / kaydet
@@ -86,6 +87,7 @@ scripts/
   trends.py              oyun için aranan sözler ve tür: YouTube -> Dailymotion, Steam -> Wikidata -> Vikipedi; internetsiz son bilinen
   dictate.py             Mikrofondaki konuşmayı canlı yazıya döker
   video_meta.py          Başlık, açıklama, bölüm ve etiket üretimi
+  shorts_meta.py         Bir videodan çıkan bütün dikey videolara ortak açıklama (Shorts, Reels, TikTok; bölümsüz)
   ai/                    manifest.json (model / araç listesi), core.json, fw-lock.txt
 img/logo.svg             Tek logo kaynağı; değiştirince python installer/logo_uret.py ve installer/ico_uret.py çalıştır (Edge ya da Chrome ister)
 installer/               Kurulum sihirbazı (Kurulum.cs, build.ps1, app.manifest, logo.*, icons/)
@@ -106,7 +108,7 @@ Bu klasör hem **canlı kurulum** (Premiere buradan yükler) hem de git deposudu
 | `%APPDATA%\Adobe\CEP\extensions\ColiezAutoCut` | Eklenti dosyaları |
 | `%LOCALAPPDATA%\ColiezAutoCut\runtime` | Çalışma ortamı (aşağıda) |
 | `%USERPROFILE%\.cache\huggingface` | Whisper modelleri |
-| `Belgeler\ColiezAutoCut` | Kurulum logu (`kurulum_log.txt`), işlem raporları (CSV) |
+| `Belgeler\Coliez Studio` | Kurulum logu (`kurulum_log.txt`), işlem raporları (CSV) |
 | `Masaüstü\Coliez Studio\<video adı>\` | `Altyazı`, `Shorts`, `Kapak`, `Açıklama` çıktıları |
 
 `runtime` içinde:

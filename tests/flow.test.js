@@ -27,8 +27,8 @@ function checkVideo(k, q) {
   assert.ok(ducks[0].s < bad.t && ducks[0].e > bad.t, `ördek ${ducks[0].s} küfür ${bad.t}`);
   // abone paneli: konusmada istendigi anda
   const ask = at(20, 1, 7), subs = clips.filter((c) => /^abone_paneli/.test(c.name) && c.track.kind === 'v');
-  assert.strictEqual(subs.length, 1, 'tek abone paneli');
-  assert.ok(Math.abs(subs[0].s - ask.t) < 2.5, `panel ${subs[0].s} çağrı ${ask.t}`);
+  assert.strictEqual(subs.length, 3, 'çağrı + heyecanlı anlar: en az 3 abone paneli');
+  assert.ok(subs.some((x) => Math.abs(x.s - ask.t) < 2.5), `paneller ${subs.map((x) => x.s)} çağrı ${ask.t}`);
   // tam altyazi dosyasi fragmandan sonraki zamani yazar
   const z = at(30, 0, 7), [a, b] = srtTime(k, 'Zümrütler');
   assert.ok(a - 0.3 < z.t && b + 0.3 > z.t, `altyazı ${a}-${b} ses ${z.t}`);

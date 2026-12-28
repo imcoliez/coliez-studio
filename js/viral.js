@@ -357,7 +357,7 @@
     const res = await A.relisten(wins, label);
     if (!res) return null;
     groups.forEach((g, i) => { g.second = (res[i] || []).filter((x) => x.e > wins[i].a - 0.3 && x.s < wins[i].b + 0.3); g.second.en = (res[i] || []).en; });
-    const fixed = await C.second(groups, wins[0].media, label, isTr(res.lang || vr.lang));
+    const fixed = await C.second(groups, wins[0].media, label, isTr(res.lang || vr.lang), vr.words);
     return lists.map((l, li) => {
       const gone = new Set(), add = [];
       groups.forEach((g, i) => { if (g.li === li) { g.first.forEach((w) => gone.add(w)); add.push(...fixed[i]); } });
@@ -736,7 +736,7 @@
   }
   const spanOf = (it) => { const m = it.pieces[0] && it.pieces[0].media, ps = it.pieces.filter((p) => p.media === m); return m ? { media: m, a: Math.min(...ps.map((p) => p.m0)), b: Math.max(...ps.map((p) => p.m0 + p.d)) } : null; };
   function nameShorts(items, dir, game) {
-    const C = window.ACSHORTSCORE, tr = isTr(vrState.lang), rules = A.curseRules();
+    const C = window.ACSHORTSCORE, tr = isTr(vrState.lang), rules = A.curseRules(), tag = C.gameTag(game, (window.ACLOGO && window.ACLOGO.shortNames(game)) || []);
     const dirty = (t) => S.findProfane(t.split(/\s+/).map((x, i) => ({ text: x, s: i, e: i + 1 })), rules).some(Boolean);
     const list = items.map((it) => {
       const { ws, flags } = clipWords(it);
@@ -744,8 +744,8 @@
          said = C.bestSentence(ws, (w) => flags(w) || X.isSlang(w.text));
       return { span: spanOf(it), cands: own.concat(said, own.length || said.length ? [] : [momentLine(vrState, it.s, it.e, 50)]).map((t) => C.titleOf(t, tr)).filter(Boolean) };
     });
-    const names = C.nameAll(list, readBook(dir), (f) => fs.existsSync(path.join(dir, f)), dir);
-    items.forEach((it, i) => { it.title = names[i].title; it.base = names[i].base; it.span = list[i].span; it.tags = C.tagsOf(game, it.kind); });
+    const names = C.nameAll(list, readBook(dir), (f) => fs.existsSync(path.join(dir, f)), dir, tag);
+    items.forEach((it, i) => { it.title = names[i].title; it.base = names[i].base; it.span = list[i].span; it.tags = C.tagsOf(game, it.kind, tag); });
   }
   // Cikan Shorts deftere yazilir; basliklar etiketleriyle yapistirmaya hazir tek dosyada durur
   function noteShort(it, dir) {
@@ -824,6 +824,13 @@
     frames.forEach((f) => { for (const x of [f.file, f.probe]) if (x) { try { fs.unlinkSync(x); } catch (e) { /* kalabilir */ } } });
     return out;
   }
+  // Cikan butun Shorts'lara ortak tek aciklama; yazilamazsa Shorts'lar yine teslim edilir
+  async function describeShorts(dir, game) {
+    if (!window.ACMETA) return;
+    $('info').textContent = T('Dikey video açıklaması yazılıyor');
+    const list = vrState.items.filter((it) => it.base && fs.existsSync(path.join(dir, it.base + '.mp4'))).map((it) => ({ olay: it.event || '', text: vrState.words.filter((w) => w.s >= it.s && w.e <= it.e).map((w) => w.text).join(' ') }));
+    try { await window.ACMETA.shortsDesc(list, game, dir); } catch (e) { if (A.isCancelled()) throw e; log('⚠ ' + T('Dikey video açıklaması yazılamadı') + ': ' + e.message); }
+  }
   const MAX_FAILS = 3;
   const aiNote = () => (vrState && vrState.noAi ? ' · ⚠ ' + T('Yapay zekâ anları seçemedi; ses ve kelimelere göre seçildi, Shorts sayısı az olabilir') : '');
   async function exportList(items, review, hooks) {
@@ -888,6 +895,7 @@
     await Promise.all(Array.from({ length: conc }, () => worker().catch((e) => { if (!firstErr) firstErr = e; })));
     if (firstErr) throw firstErr;
     if ($('vr_cover').checked && window.ACSHCOVER) await window.ACSHCOVER.paintAll(game);
+    if (done) await describeShorts(dir, game);
     A.setProgress(1);
     vrState.dir = dir;
     if (fails.length) throw new Error(`${done}/${items.length} ${T('dikey Shorts çıkarıldı')}. ${T('Çıkarılamayan')}: ${fails.join(' · ')}${aiNote()}`);

@@ -225,7 +225,8 @@
   function outDir() {
     // cok sik cagriliyor (onbellek, rapor, log): klasor bir kez olusturulur, silinirse yeniden
     if (outDirCache && fs.existsSync(outDirCache)) return outDirCache;
-    let dir = path.join(knownFolder('MyDocuments', path.join(os.homedir(), 'Documents')), 'ColiezAutoCut');
+    let dir = window.ACWORKDIR.workFolder(fs, path, knownFolder('MyDocuments', path.join(os.homedir(), 'Documents')),
+      (p) => require('child_process').execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'attrib.exe'), ['+h', p, '/L'], { windowsHide: true }, () => {}));
     try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { dir = os.tmpdir(); }
     outDirCache = dir;
     return dir;
@@ -2008,7 +2009,7 @@
     for (const g of mediaGroups(clips)) {
       if (cancel) throw new Error(T('İptal edildi.'));
       const tr = check ? await checkedTranscript(g, label) : await getTranscript(g, label);
-      const list = S.flattenWords(tr.segs, 0, $('sublang').value, tr.lang).map((w) => ({ ...w, media: g.media, stream: g.stream, key: g.key }));
+      const flat = S.flattenWords(tr.segs, 0, $('sublang').value, tr.lang), list = (check ? S.tighten(flat, tr.speech) : flat).map((w) => ({ ...w, media: g.media, stream: g.stream, key: g.key }));
       for (const w of D.mapSubtitles(list, pieces.filter((p) => p.key === g.key), 0.02)) words.push(w);
       if (tr.lang) lang = tr.lang;
     }
@@ -3221,7 +3222,7 @@
     }
   } catch (e) {}
   showExtRollback();
-  // Belgeler\ColiezAutoCut'ta biriken eski gecici altyazi dosyalari (7 gunden eski .ass / .srt) silinir.
+  // Belgeler\Coliez Studio'da biriken eski gecici altyazi dosyalari (7 gunden eski .ass / .srt) silinir.
   // .mov katmanlari silinmez: acik olmayan baska projeler onlari kullaniyor olabilir (cevrimdisi medya olmasin).
   const TEMP_MAX_AGE = 7 * 24 * 3600 * 1000;
   setTimeout(() => {

@@ -118,6 +118,11 @@ class LongVowels(unittest.TestCase):
         self.assertEqual(tts.stretch('Arıza var. Normal bir arızadan farklı, arızalı.'), 'Aarıza var. Normal bir aarızadan farklı, aarızalı.')
         self.assertEqual(tts.stretch('Hazır mısın? Bazı hatıralar lazım, razıyım; ailesi yani tarihi sahilde.'), 'Haazır mısın? Baazı haatıralar laazım, raazıyım; aailesi yaani taarihi saahilde.')
 
+    def test_the_whole_family_of_long_a_words(self):
+        self.assertEqual(tts.stretch('Acil takip: saniyeler kaldı, dahil olan daireye sabit bir macera, camiye vadiden.'), 'Aacil taakip: saaniyeler kaldı, daahil olan daaireye saabit bir maacera, caamiye vaadiden.')
+        for s in ('takım asistan manav animasyon davar gazino mazimizin adilik caminin' .split()):
+            self.assertEqual(tts.stretch(s), s)
+
     def test_other_words_stay(self):
         for s in ('ışık kapı kırmızı sanıyordum', 'hala hazine kadar sabah yanık yanımda valiz', 'baz tanıdık katılmak kanıt yanı başında', 'pazarı yazı kazı tarım arı'):
             self.assertEqual(tts.stretch(s), s)

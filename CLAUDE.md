@@ -24,3 +24,6 @@ Kullanıcı Türkçe ve samimi konuşur ("aga"); işlerin baştan sona yapılmas
 3. `python -I tools/release.py` → `dist/` (ColiezAutoCut.zip, ColiezAutoCut-update.zip, version.json; imzalar), ardından `powershell -File installer/build.ps1` → ColiezStudioKurulum.exe ve SHA256SUMS.txt.
 4. `gh release create vX.Y.Z dist/ColiezAutoCut.zip dist/ColiezAutoCut-update.zip dist/version.json dist/SHA256SUMS.txt dist/ColiezStudioKurulum.exe --title "Coliez Studio X.Y.Z" --notes "..."`
 Commit kimliği: `imcoliez <347347034+imcoliez@users.noreply.github.com>` (gerçek e-posta asla).
+
+## Codex ile ortak çalışma
+Oturum başında SHARED_WORK.md dosyasını ve git durumunu oku. Her değişikliği, test sonucunu ve karşı inceleme bulgularını oraya ekle.

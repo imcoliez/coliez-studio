@@ -72,21 +72,42 @@
 
   // ---------- karakteri bulma ----------
   const FIND_LONG = 384, GRID = 96, BODY = 160;
+  const crowd = new WeakMap(), hints = new WeakMap();   // kare -> kisi kutulari / kaba kiyafet rengi
+  // Karede kim var (hizli, ~0,1 sn): bir kare icin bir kez bakilir. Insan olmayan kare yalnizca sahnedir, kalip cizdirilmez (hem uydurma olmaz hem zaman kazanilir)
+  async function look(frames) {
+    const all = frames.filter((f, i) => !found.has(f.img) && !crowd.has(f.img) && frames.findIndex((x) => x.img === f.img) === i);
+    if (!all.length || !ready()) return;
+    const dir = path.join(root(), 'work', 'ara' + Date.now().toString(36));
+    active.add(path.basename(dir));
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      const files = all.map((f, i) => { const k = path.join(dir, `k${i}.jpg`); writeRef(f.img, k, [f.img.width, f.img.height], 1); return k; });
+      (await people(files)).forEach((p, i) => crowd.set(all[i].img, SJ.bigPeople(p)));
+    } catch (e) { log('⚠ ' + e.message); } finally { active.delete(path.basename(dir)); wipe(dir); }   // bakilamadi: sahne oldugu gibi cizilir
+    if (stopped()) throw Object.assign(new Error(T('İptal edildi.')), { cancelled: true });   // yarim kalan arama 'kimse yok' sayilmaz, cizime gecilmez
+    all.forEach((f) => { if (!(crowd.get(f.img) || []).length) found.set(f.img, { part: null, bald: false, empty: true, colors: null }); });
+  }
+  // Kaba kiyafet rengi: kisinin kutusunun govdesi. Kesin karar locate'tedir (kare basina ~4 sn); bu, bosuna aranacak kareleri eler
+  const TORSO = { x: 0.25, w: 0.5, y: 0.33, h: 0.52 };
+  async function glance(frames) {
+    await look(frames);
+    for (const f of frames) {
+      const list = crowd.get(f.img) || [];
+      if (!list.length || hints.has(f.img)) continue;
+      const own = f.face && list.find((b) => f.face.x + f.face.w / 2 >= b.x && f.face.x + f.face.w / 2 <= b.x + b.w), mid = (b) => b.w * b.h * Math.max(0.05, 1 - 1.2 * Math.abs(b.x + b.w / 2 - 0.5));
+      const b = own || list.reduce((x, y) => (mid(y) > mid(x) ? y : x)), c = document.createElement('canvas');
+      c.width = 48; c.height = 64;
+      const g = c.getContext('2d'); g.drawImage(f.img, (b.x + b.w * TORSO.x) * f.img.width, (b.y + b.h * TORSO.y) * f.img.height, b.w * TORSO.w * f.img.width, b.h * TORSO.h * f.img.height, 0, 0, 48, 64);
+      hints.set(f.img, SJ.colors(g.getImageData(0, 0, 48, 64).data, () => 1));
+    }
+  }
+  const hint = (img) => hints.get(img) || null;
   // frames: [{img, face}]; sonuc found'a yazilir. Bulunamazsa sahne oldugu gibi kullanilir
   async function locate(frames, statId) {
     const all = frames.filter((f, i) => !found.has(f.img) && frames.findIndex((x) => x.img === f.img) === i);
     if (!all.length || !ready()) return;
-    const look = path.join(root(), 'work', 'ara' + Date.now().toString(36)), who = new Map();
-    active.add(path.basename(look));
-    try {
-      fs.mkdirSync(look, { recursive: true });
-      const files = all.map((f, i) => { const k = path.join(look, `k${i}.jpg`); writeRef(f.img, k, [f.img.width, f.img.height], 1); return k; });
-      (await people(files)).forEach((p, i) => who.set(all[i].img, SJ.bigPeople(p)));
-    } catch (e) { log('⚠ ' + e.message); } finally { active.delete(path.basename(look)); wipe(look); }   // bakilamadi: sahne oldugu gibi cizilir
-    if (stopped()) throw Object.assign(new Error(T('İptal edildi.')), { cancelled: true });   // yarim kalan arama 'kimse yok' sayilmaz, cizime gecilmez
-    // insan olmayan kare: yalnizca sahne. Kalip cizdirilmez (hem uydurma olmaz hem zaman kazanilir)
-    all.forEach((f) => { if (!(who.get(f.img) || []).length) found.set(f.img, { part: null, bald: false, empty: true, colors: null }); });
-    let list = all.filter((f) => (who.get(f.img) || []).length);
+    await look(all);
+    let list = all.filter((f) => (crowd.get(f.img) || []).length);
     if (!list.length) return;
     const tall = list[0].img.height > list[0].img.width, size = tall ? [224, FIND_LONG] : [FIND_LONG, 224];
     const search = () => session(size, 'karakter', T('Karakterin aranıyor'), { statId }, (dir) => list.map((f, i) => {
@@ -96,7 +117,7 @@
       const img = list[i].img, gw = tall ? Math.round(GRID * 0.56) : GRID, gh = tall ? GRID : Math.round(GRID * 0.56), read = (im) => { const c = document.createElement('canvas'); c.width = gw; c.height = gh; const g = c.getContext('2d'); g.drawImage(im, 0, 0, gw, gh); return g.getImageData(0, 0, gw, gh).data; };
       const m = read(await keep(path.join(dir, `o${i}.png`))), raw = new Float32Array(gw * gh);
       for (let k = 0; k < raw.length; k++) raw[k] = m[k * 4 + 1] - Math.max(m[k * 4], m[k * 4 + 2]) > 60 ? 0 : 1;
-      const real = who.get(img), face = list[i].face, at = face && { x: face.x + face.w / 2, y: face.y + face.h / 2 };
+      const real = crowd.get(img), face = list[i].face, at = face && { x: face.x + face.w / 2, y: face.y + face.h / 2 };
       const part = SJ.main(SJ.onlyPeople(raw, gw, gh, real), gw, gh, at) || SJ.main(SJ.boxGrid(gw, gh, real[0]), gw, gh, at), on = new Uint8Array(gw * gh);
       if (part) for (const k of part.cells) on[k] = 1;
       // kiyafet: bas (ust ucte bir) sayilmaz; arkadan sac, onden yuz gorunur ve ayni kisi farkli cikar
@@ -309,5 +330,5 @@ const near = writeRef(it.img, path.join(dir, `r${i}.jpg`), size, it.zoom || (it.
   };
   const located = (img) => found.get(img) || null;
 
-  window.ACPAINT = { ready, seesPeople, paint, locate, located, faces, glowOf, understand, editor, learn, picks, subjectFor, keep };
+  window.ACPAINT = { ready, seesPeople, paint, locate, located, glance, hint, faces, glowOf, understand, editor, learn, picks, subjectFor, keep };
 })();

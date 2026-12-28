@@ -9,7 +9,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 if (-not $Lang) { $Lang = $(if ((Get-UICulture).Name -like 'tr*') { 'tr' } else { 'en' }) }
 function Say([string]$tr, [string]$en) { Write-Host $(if ($Lang -eq 'tr') { $tr } else { $en }) }
 
-$logDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'ColiezAutoCut'
+$logDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Coliez Studio'
 try { New-Item -ItemType Directory -Force -Path $logDir | Out-Null; if (-not $Panel) { Start-Transcript -Path (Join-Path $logDir 'kurulum_log.txt') -Force | Out-Null } } catch { }
 
 $src = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path.TrimEnd('\')

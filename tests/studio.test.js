@@ -2,6 +2,31 @@ const test = require('node:test');
 const assert = require('node:assert');
 const C = require('../js/studio-core.js');
 
+test('progress ignores JSON values that are not event objects', () => {
+  const r = C.parseProgress('', 'PROGRESS null\nPROGRESS 42\nPROGRESS []\nPROGRESS {}\nPROGRESS {"asama":"tamam"}\n');
+  assert.deepStrictEqual(r.events, [{ asama: 'tamam' }]);
+  assert.strictEqual(C.describe(null), null);
+});
+
+test('withPcInfo updates existing rows and inserts missing ones once', () => {
+  const info = { gpu: 'New GPU', cpu: 'New CPU', ram: '32 GB $1' };
+  const out = C.withPcInfo('SİSTEM BİLGİLERİM\n---\nEKRAN KARTI: Old GPU\n---\nETİKETLER\n{ETIKETLER}', info);
+  assert.match(out, /EKRAN KARTI: New GPU/);
+  assert.match(out, /İŞLEMCİ: New CPU/);
+  assert.match(out, /RAM: 32 GB \$1/);
+  assert.ok(out.indexOf('RAM:') < out.indexOf('ETİKETLER'));
+  assert.strictEqual(C.withPcInfo(out, info), out);
+});
+
+test('Short panels stay between the title and end text even for early calls', () => {
+  const plan = require('../js/subpanel.js').plan;
+  const words = [{ text: 'subscribe', s: 0, e: 0.3 }];
+  const spot = C.shortPanelSpot(words, { dur: 30, after: 3, before: 27.5, plan });
+  assert.ok(spot.at >= 3.3);
+  assert.ok(spot.at + spot.dur <= 27.2);
+  assert.strictEqual(C.shortPanelSpot([], { dur: 4, after: 3, before: 1.5, plan }), null);
+});
+
 test('parseProgress handles split chunks and noise', () => {
   let r = C.parseProgress('', 'log satiri\nPROGRESS {"asama":"okunuyor","satir":0,"toplam":2}\nPROGRESS {"asa');
   assert.deepStrictEqual(r.events, [{ asama: 'okunuyor', satir: 0, toplam: 2 }]);
@@ -129,6 +154,16 @@ test('withPcInfo inserts the block before tags and updates existing lines', () =
   assert.ok(C.withPcInfo('Merhaba', info).endsWith('RAM: 32 GB $1'));
 });
 
+test('shortPanelSpot: no Short from 8 to 59 seconds is left without a panel, and the closing text stays clear', () => {
+  const plan = require('../js/subpanel.js').plan;
+  for (const dur of [8, 10, 12, 15, 25, 40, 59]) for (const after of [0, 3, 5]) for (const end of [0.4, 2, 2.5, 3, 4]) {
+    const name = `${dur} ${after} ${end}`, s = C.shortPanelSpot([], { dur, after, before: dur - end, plan });
+    if (dur - end < 1.7) { assert.strictEqual(s, null, name); continue; }
+    assert.ok(s && s.at >= 0 && s.at + s.dur <= dur - end + 0.001, name);
+    assert.deepStrictEqual(plan(s.clicks).dur, s.dur, name);
+  }
+});
+
 test('shortPanelSpot: every Short gets a panel, at the call if there is one, never over the end text', () => {
   const plan = require('../js/subpanel.js').plan, o = (dur) => ({ dur, after: 3, before: dur - 2.5, plan });
   const none = C.shortPanelSpot([], o(30));
@@ -138,6 +173,11 @@ test('shortPanelSpot: every Short gets a panel, at the call if there is one, nev
   const said = C.shortPanelSpot(w, o(30));
   assert.ok(Math.abs(said.at - 19.95) < 0.5);
   assert.deepStrictEqual(said.clicks.map((c) => c.kind), ['sub']);
-  for (const d of [6, 8, 15, 90]) { const s = C.shortPanelSpot([], o(d)); assert.ok(s.at >= 0.3 && s.at + s.dur <= d - 2.5, String(d)); }
+  // 8 sn: baslik ile bitis yazisi arasina kisa panel; 6 sn: baslik (ustte) surerken, yine bitis yazisindan once
+  const eight = C.shortPanelSpot([], o(8));
+  assert.ok(eight.at >= 3 && eight.at + eight.dur <= 5.5);
+  const six = C.shortPanelSpot([], o(6));
+  assert.ok(six.at >= 0 && six.at + six.dur <= 3.5);
+  for (const d of [15, 90]) { const s = C.shortPanelSpot([], o(d)); assert.ok(s.at >= 3.3 && s.at + s.dur <= d - 2.5, String(d)); }
   assert.strictEqual(C.shortPanelSpot([], o(4)), null);
 });

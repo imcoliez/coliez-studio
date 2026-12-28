@@ -56,6 +56,8 @@ def bare(w):
     return ct.lower_tr(EDGE.sub('', str(w)))
 
 
+BUDGET_SEC = 150             # yavas bilgisayarda (kart dolu, islemci) sure siniri: once en supheli parcalar okunur, kalan az supheliler atlanir
+LOW_P = 0.5
 NEAR = 1                     # supheli satirin iki yanindan okunan satir: supheli yeri olmayan uzun bolumler modele hic okutulmaz
 
 
@@ -73,6 +75,11 @@ def chunks(segs):
         cur.append(i)
         n += k
     return out + ([cur] if cur else [])
+
+
+def by_doubt(parts, segs):
+    """En cok yanlis duyulmus sozu olan parca once."""
+    return sorted(parts, key=lambda ids: -sum(float(w.get('p', 1) or 0) < LOW_P for i in ids for w in segs[i]['words']))
 
 
 def doubtful(w):
@@ -189,10 +196,12 @@ def guessed(words, k, n, new, known):
 
 def check(llm, game, segs, names=(), bad=()):
     who = (' Videoda geçebilecek özel adlar: %s.' % ', '.join(n for n in names if n)) if any(names) else ''
-    parts, known = chunks(segs), known_words(segs, game, names)
+    parts, known, t0 = by_doubt(chunks(segs), segs), known_words(segs, game, names), time.time()
 
     def one(c):
         ids, out = parts[c], []
+        if time.time() - t0 > BUDGET_SEC:
+            return out
         progress(asama='altyazi_denetim', sira=c + 1, toplam=len(parts))
         where, rows = {}, []
         for i in ids:

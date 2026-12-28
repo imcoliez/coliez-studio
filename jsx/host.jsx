@@ -120,6 +120,11 @@ function getSeqEnd() {
   } catch (e) { return "-1"; }
 }
 
+// Oynatma cizgisinin yeri (sn): abone paneli elle oraya eklenir
+function getPlayheadSec() {
+  try { var seq = app.project.activeSequence; return seq ? String(Number(seq.getPlayerPosition().seconds)) : "-1"; } catch (e) { return "-1"; }
+}
+
 // Eklentinin kendi koydugu ses / panel dosyasi mi (anlatim, ayrilmis oyun sesi, abone paneli): konusma kaynagi sayilmaz
 function isOwnMedia(c) {
   try { return /[\\\/]ColiezAutoCut[\\\/](voice|panel)[\\\/]/i.test(String(c.projectItem.getMediaPath())); } catch (e) { return false; }

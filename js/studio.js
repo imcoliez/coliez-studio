@@ -31,7 +31,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     llm: () => first(ptr('llm_model.txt'), path.join(RT, 'llm', 'models', 'gemma-4-12b-it-Q4_K_M.gguf'), path.join(RT, 'llm', 'models', 'gemma-4-12b-it-UD-IQ3_XXS.gguf'))
   };
   // Yerel yazi modeli (llama.cpp + gguf) gereken araclar: model yoksa uzun dokum okumadan once acik hata
-  const LLM_SCRIPTS = ['video_meta.py', 'cover_text.py', 'moments.py', 'sub_check.py', 'cover_wish.py', 'bot.py'];
+  const LLM_SCRIPTS = ['video_meta.py', 'shorts_meta.py', 'cover_text.py', 'moments.py', 'sub_check.py', 'cover_wish.py', 'bot.py'];
   const HEAVY = ['paint.py', 'tts.py']; // kapak resmi ve metni sese cevirme: yazi modeliyle ayni sirada, ondan once yazi modeli kapatilir (ikisi birden karta sigmaz)
   function needLlm() {
     if (!P.llama() || !P.llm()) throw new Error(T('Yazı modeli kurulu değil. Kurulumu çalıştır.'));

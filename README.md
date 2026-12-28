@@ -160,6 +160,7 @@ Fragmanla aynı seçimi kullanır: yapay zekânın bulduğu en iyi anlara 100 ü
 - Her Shorts'ta kanalının adı ve resmiyle abone paneli: konuşmada istediysen tam o anda, istemediysen klibin ortasında çıkar. İstemezsen kapatırsın.
 - Instagram Reels ile uyumlu: yazılar, panel ve kapak iki uygulamanın da düğmelerinin altında kalmaz. Panel düğmesinde "Abone ol" ya da "Takip et" seçersin.
 - Konuşmayı netleştirme ve sesi -14 LUFS'a eşitleme.
+- **Dikey video açıklaması:** bir videodan çıkan bütün Shorts'lar için tek metin, senin açıklama şablonunla ve bölümsüz. YouTube Shorts, Instagram Reels ve TikTok'a aynen yapıştırırsın; Shorts'ların yanına "Dikey video açıklaması.txt" olarak da kaydedilir.
 - Her Shorts için oyun logolu 1080x1920 kapak; istemezsen tek anahtarla kapatırsın. Uzun videonun kapağıyla aynı yapay zekâ çizer; yazıyı sonradan değiştirir, yazının ve logonun yerini sürükleyerek ayarlarsın.
 
 <br clear="both">
@@ -197,6 +198,8 @@ Videoda "abone olun", "beğenin" ya da "yorumlara yazın" dediğin yerleri bulur
 
 - Farklı söyleyişleri ve ekleri tanır: "abone olmayı unutmayın", "bir like atın", "yorumlarda buluşalım".
 - "Abonelik ücreti" ya da "yorum yapmıyorum" gibi çağrı olmayan cümlelerde çıkmaz.
+- Videoda hiç istemesen de uzun videonun heyecanlı anlarında en az 3 panel çıkar. Sayıyı **Hiç söylemesem de en az** ayarından değiştirirsin ya da kapatırsın.
+- **İmlecin olduğu yere ekle** ile timeline'da istediğin noktaya kendin de koyarsın.
 - Ad ve resim bağladığın kanaldan gelir, istersen değiştirirsin.
 - **Önizleme** ile panelin içinde izler, **Videoya ekle** ile tek başına kullanırsın. **Hepsini yap** içinde de bir adımdır.
 
@@ -335,7 +338,7 @@ Buna göre tasarlandı: bütün parçaların sürümü sabit ve yedeği bu depod
 
 </details>
 
-Çözülmediyse [Issues](https://github.com/imcoliez/coliez-studio/issues) sayfasına ya da [Discord](https://discord.gg/eXbFM9CPW8)'a yaz. Paneldeki **Logu kopyala** çıktısını ve `Belgeler\ColiezAutoCut\kurulum_log.txt` dosyasını eklersen daha hızlı çözülür.
+Çözülmediyse [Issues](https://github.com/imcoliez/coliez-studio/issues) sayfasına ya da [Discord](https://discord.gg/eXbFM9CPW8)'a yaz. Paneldeki **Logu kopyala** çıktısını ve `Belgeler\Coliez Studio\kurulum_log.txt` dosyasını eklersen daha hızlı çözülür.
 
 <details>
 <summary><b>Güncelleme ve kaldırma</b></summary>

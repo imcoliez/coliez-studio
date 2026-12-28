@@ -102,3 +102,100 @@ test('a quiet call inside the talk is kept, the same words alone in silence are 
   assert.ok(S.flattenWords([seg(6, 9, 'görüşmek üzere arkadaşlar', 0.9), quiet], 0, 'tr').some((w) => /abone/.test(w.text)));
   assert.equal(S.flattenWords([seg(1, 3, 'bir şey söyledim', 0.9), quiet], 0, 'tr').filter((w) => /abone/.test(w.text)).length, 0);
 });
+
+// ---------- hic istenmese de heyecanli anlardan sonra panel ----------
+const hype = (moments, o) => C.hypePanelSpots(moments, Object.assign({ taken: [], end: 600, plan: P.plan, min: 3 }, o));
+const clear = (spots, end, taken) => {
+  const all = (taken || []).concat(spots.map((s) => ({ s: s.at, e: s.at + s.dur }))).sort((a, b) => a.s - b.s);
+  all.forEach((x, i) => { if (i) assert.ok(x.s >= all[i - 1].e, 'no overlap'); });
+  spots.forEach((s) => assert.ok(s.at >= 0 && s.at + s.dur <= end + 0.001, 'inside the video'));
+};
+test('hype panels: the most exciting moments win, the panel comes right after the peak', () => {
+  const r = hype([{ e: 100, score: 9 }, { e: 110, score: 8 }, { e: 300, score: 5 }, { e: 450, score: 7 }, { e: 520, score: 1 }]);
+  assert.deepStrictEqual(r.map((x) => x.at), [100.4, 300.4, 450.4]);
+  assert.deepStrictEqual(r.map((x) => x.clicks.map((c) => c.kind)), [['like', 'sub'], ['sub'], ['like', 'sub', 'comment']]);
+  r.forEach((x) => assert.deepStrictEqual(P.plan(x.clicks), { clicks: x.clicks, out: P.plan(x.clicks).out, dur: x.dur }));
+  clear(r, 600);
+});
+test('hype panels: never in the opening or the last 20 seconds; missing ones are spread out', () => {
+  const r = hype([{ e: 5, score: 9 }, { e: 590, score: 9 }]);
+  assert.strictEqual(r.length, 3);
+  r.forEach((x) => assert.ok(x.at >= 36 && x.at + x.dur <= 580, String(x.at)));
+  r.forEach((x, i) => { if (i) assert.ok(x.at - r[i - 1].at >= 90, 'spread'); });
+  assert.strictEqual(hype(null, { min: 5 }).length, 5);
+});
+test('hype panels: panels already there count toward the minimum and keep their distance', () => {
+  const taken = [{ s: 100, e: 105 }, { s: 300, e: 305 }];
+  const r = hype([{ e: 101, score: 9 }, { e: 130, score: 8 }, { e: 480, score: 2 }], { taken });
+  assert.deepStrictEqual(r.map((x) => x.at), [480.4]);
+  clear(r, 600, taken);
+  assert.deepStrictEqual(hype([{ e: 200, score: 1 }], { taken: [50, 200, 400] }), []);
+  assert.deepStrictEqual(hype([{ e: 200, score: 1 }], { min: 0 }), []);
+});
+test('hype panels: a short video gets as many as fit', () => {
+  for (const end of [3, 8, 20, 45, 59, 90]) { const r = hype([{ e: end / 2, score: 1 }], { end, min: 5 }); assert.ok(r.length <= 5); clear(r, end); }
+  assert.strictEqual(hype([], { end: 3 }).length, 0);
+  assert.strictEqual(hype([], { end: 59 }).length, 3);
+});
+test('hype moments: shouting, short reactions and loud sound beat calm talk', () => {
+  const calm = said('sonra buradan yavaşça ilerleyip kapıyı açacağız', 10), wild = said('oha vay be kaçtı!', 100);
+  const top = (list) => list.slice().sort((a, b) => b.score - a.score)[0];
+  assert.strictEqual(top(C.hypeMoments(calm.concat(wild))).e, wild[wild.length - 1].e);
+  const loud = (t0) => (t0 >= 10 && t0 < 20 ? 1 : 0);
+  assert.ok(top(C.hypeMoments(calm, loud)).e < 20);
+  assert.deepStrictEqual(C.hypeMoments([]), []);
+  assert.deepStrictEqual(C.hypeMoments(null), []);
+});
+test('a panel by hand needs a free place that fits', () => {
+  const spans = [{ s: 100, e: 105 }];
+  assert.strictEqual(C.panelFits(50, 4, spans, 600), '');
+  assert.strictEqual(C.panelFits(102, 4, spans, 600), 'taken');
+  assert.strictEqual(C.panelFits(97, 4, spans, 600), 'taken');
+  assert.strictEqual(C.panelFits(598, 4, spans, 600), 'end');
+  assert.strictEqual(C.panelFits(-1, 4, spans, 600), 'end');
+});
+
+// ---------- panel adimi (js/calls.js) ----------
+const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+function job(o) {
+  const placed = [], els = { s_min: { value: String(o.min === undefined ? 3 : o.min) }, s_calls: {}, s_here: {}, info: {} };
+  let run;
+  const A = { $: (id) => els[id], T: (x) => x, log() {}, fmt: String, isCancelled: () => false, holdSeq: async () => {},
+    timelineWords: async () => ({ words: o.words || [] }), sourceJob: (fn) => { run = fn({ clips: [] }); },
+    evalJSX: async (c) => (/^toolPanelTimes/.test(c) ? JSON.stringify({ seqId: 'V', end: 600, at: (o.spans || []).map((x) => x.s) }) : /^getPlayheadSec/.test(c) ? String(o.playhead)
+      : JSON.stringify((o.spans || []).map((x) => [x.s, x.e]))),
+    evalJSXTimeout: async (c) => { placed.push(JSON.parse(c.slice(10, -1))); return 'OK|V2'; } };
+  const win = { ACF: A, ACSUBPANEL: P, ACSTUDIOCORE: C, ACSTUDIO: { subSettings: () => ({ name: o.name === undefined ? 'Kanal' : o.name }), makePanel: async (k) => ({ path: 'p', dur: P.plan(k).dur }) } };
+  const sb = { window: win, JSON };
+  vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'calls.js'), 'utf8'), sb);
+  return { placed, run: () => win.ACCALLS.addCallPanels({ clips: [] }), here: async () => { els.s_here.onclick(); return run; } };
+}
+test('no call at all: three panels are still put in; turned off, none', async () => {
+  const a = job({});
+  assert.strictEqual(await a.run(), '3 abone paneli');
+  assert.strictEqual(a.placed.length, 3);
+  const b = job({ min: 0 });
+  assert.strictEqual(await b.run(), 'Konuşmada çağrı bulunamadı.');
+  assert.strictEqual(b.placed.length, 0);
+});
+test('a spoken call keeps its moment and counts toward the three', async () => {
+  const a = job({ words: said('abone olun', 200) });
+  assert.strictEqual(await a.run(), '3 abone paneli');
+  assert.ok(a.placed.some((x) => Math.abs(x.at - 200) < 1.5));
+});
+test('enough panels already, or no channel name: a plain sentence and nothing placed', async () => {
+  const full = job({ spans: [{ s: 100, e: 105 }, { s: 250, e: 255 }, { s: 400, e: 405 }] });
+  assert.strictEqual(await full.run(), 'Videoda yeterince abone paneli var.');
+  const anon = job({ name: '' });
+  assert.match(await anon.run(), /kanal adı yok/);
+  assert.strictEqual(full.placed.length + anon.placed.length, 0);
+});
+test('by hand: one panel with all three buttons where the playhead is', async () => {
+  const a = job({ playhead: 42 });
+  await a.here();
+  assert.strictEqual(a.placed.length, 1);
+  assert.strictEqual(a.placed[0].at, 42);
+  await assert.rejects(job({ playhead: 101, spans: [{ s: 100, e: 105 }] }).here(), /zaten bir abone paneli/);
+  await assert.rejects(job({ playhead: 599 }).here(), /sığmıyor/);
+  await assert.rejects(job({ playhead: 5, name: '' }).here(), /kanalını bağla/);
+});

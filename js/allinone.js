@@ -10,7 +10,7 @@
 
   const PREF_KEY = 'coliezautocut_all';
   const PREF_IDS = ['all_cut', 'all_cens', 'all_tlsubs', 'all_srt', 'all_zoom', 'all_zoomamt', 'all_zoomfreq', 'all_teaser', 'all_teaserlen', 'all_teasersub', 'all_teaserflash', 'all_fade', 'all_shorts', 'all_thumb', 'all_meta',
-    'all_review', 'all_submask', 'all_calls'];
+    'all_review', 'all_submask', 'all_calls', 's_min'];
   U.bindPrefs(PREF_KEY, PREF_IDS, () => showOpts());
   U.showVal('all_zoomamt', (v) => v + '%');
   function showOpts() {

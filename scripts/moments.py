@@ -197,7 +197,7 @@ Kurallar:
 
 {ITEMS}"""
 TITLE_JUDGE = """Sen titiz bir Türkçe öğretmeni ve YouTube Shorts editörüsün. Aşağıda her an için konuşma ve başlık adayları var. Her adaya 1-10 puan ver:
-9-10 = kusursuz Türkçe tam cümle, tek başına anlaşılıyor, konuşmada gerçekten geçiyor, tıklatır; 6-8 = doğru ve anlaşılır; 5 = doğru ama hiçbir şey anlatmıyor; 1-4 = yazım ya da ek hatası, uydurma kelime, yarım cümle, anlamsız ya da konuşmada olmayan bir şey.
+9-10 = kusursuz Türkçe tam cümle, tek başına anlaşılıyor, konuşmada gerçekten geçiyor, tıklatır ve birinin YouTube'da aratacağı somut bir söz (araç, eşya, yer, hayvan, olay, oyun) içeriyor; 6-8 = doğru ve anlaşılır ama aranacak somut söz yok; 5 = doğru ama hiçbir şey anlatmıyor; 1-4 = yazım ya da ek hatası, uydurma kelime, yarım cümle, anlamsız ya da konuşmada olmayan bir şey.
 
 {ITEMS}"""
 

@@ -7,6 +7,11 @@ test('yazilan zaman saniyeye cevrilir', () => {
   for (const [k, v] of Object.entries(ok)) assert.equal(P.seconds(k), v, k);
   for (const k of ['', 'abc', null, 'burası güzel', 'başarılı an', 'Başlık burada', 'basit hata', '5 minecraft bloğu']) assert.equal(P.seconds(k), null, String(k));
 });
+
+test('invalid timecodes are rejected instead of partially seeking', () => {
+  for (const s of ['1:60', '12:99', '1:02:70', '1:2:3:4', '-5:10', '-5 saniye']) assert.equal(P.seconds(s), null, s);
+  assert.equal(P.seconds("12:30'a git"), 750);
+});
 test('proje durumu modelin okuyacagi satirlara doner', () => {
   const t = P.text({ project: 'a.prproj', seqCount: 2, seqs: ['Ana', 'Kopya'], seq: { name: 'Ana', w: 1920, h: 1080, fps: 30, end: 1892, playhead: 6.5, video: [{ n: 158 }, { n: 0 }], audio: [{ n: 3, muted: true, locked: true }], under: ['oyun.mp4'], selCount: 1, sel: [{ name: 'oyun.mp4', s: 0, e: 10 }], markCount: 1, marks: [{ t: 65, name: 'Not' }] } });
   for (const x of ['Ana, 1920x1080, 30 fps, süre 31:32, imleç 0:07', 'V1: 158 klip', 'A1: 3 klip, kapalı, kilitli', 'Seçili klip: 1 (oyun.mp4 0:00-0:10)', '1:05 Not']) assert.ok(t.includes(x), x + '\n' + t);
