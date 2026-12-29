@@ -419,6 +419,7 @@
     while (call === c) {
       if (c.barged) { await turn(c); continue; }
       if (c.out.length) { const item = c.out.shift(), own = item.own; await speak(c, item); if (!own) c.heard = Date.now(); continue; }
+      if (c.pending && root.ACBOT.running() && root.ACBOTACTS.hush(c.pending)) { c.pending = ''; c.asked = 0; c.out = []; c.skip = true; root.ACBOT.halt(); c.skip = false; c.heard = Date.now(); continue; }   // yazili sorunun cevabi surerken "dur" denirse o cevap da susar
       if (c.pending && (c.settled || Date.now() - c.start > SETTLE_MAX) && (!root.ACBOT.running() || root.ACBOTACTS.instant(root.ACBOTACTS.parse(c.pending)))) {   // yazili bir soru cevaplaniyorsa soylenen bekler, kaybolmaz
         const q = c.pending; c.pending = ''; c.askCut = c.cut; root.ACBOT.ask(q); }
       if (c.asked) {
@@ -453,7 +454,10 @@
     const c = call;
     if (c && c.held) return release(c, true);   // laf kesme suphesiyle zaten susmustu: dokununca kaldigi yerden surmez
     if (!c || (!c.audio && !c.out.length && !c.now)) return;
+    const wait = c.pending;   // sirasini bekleyen soz dokununca kaybolmaz, okunan susar
+    if (wait) c.asked = 0;
     discard(c, c.now);
+    if (wait) { c.pending = wait; c.asked = Date.now(); }
   }
   function confirm(yes, no) {
     const c = call, box = $('call_ask');

@@ -372,3 +372,17 @@ test('laf kesme şüphesiyle sustuğunda dokunulursa eski cevaba geri dönmez', 
   assert.equal(w.played.length, n);
   w.call.hang();
 });
+
+test('yazılı soru cevaplanırken "dur" denirse o cevap durur; dokunmak sırada bekleyen sözü kaybettirmez', async () => {
+  const o = {}, w = panel(o);
+  w.call.open(); await until(() => w.listens.length === 1);
+  o.busy = true; w.listens[0]({ said: 'dur', spoke: true });
+  await until(() => w.halted === 1); assert.deepEqual(w.asked, []); o.busy = false; w.call.hang();
+  const o2 = {}, v = panel(o2);
+  v.call.open(); await until(() => v.listens.length === 1);
+  o2.busy = true; v.listens[0]({ said: 'bana yeni bir başlık yaz', spoke: true }); await tick(80);
+  v.call.heard({ role: 'assistant', content: 'Yazılı sorunun cevabı.' }); v.call.interrupt();
+  assert.equal(v.halted || 0, 0); o2.busy = false;
+  await until(() => v.asked.length === 1); assert.equal(v.asked[0], 'bana yeni bir başlık yaz');
+  v.call.hang();
+});
