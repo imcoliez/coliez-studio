@@ -44,3 +44,9 @@ test('ana sayfadaki profil: takili cerceve, unvan, level ve cay gorunur, degisin
   assert.equal($('kisi_un').children.length, 0);
   $('kisi_dukkan').onclick(); assert.equal(shops, 1);
 });
+
+test('kanal resmi yalnizca ana sayfadaki profilde: sohbet basliginda ve ust cubukta yok', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), at = h.indexOf('id="chan_now"');
+  assert.ok(!h.includes('bot_chan')); assert.equal(h.split('id="chan_now"').length, 2);
+  assert.ok(at > h.indexOf('data-pane="home"') && at < h.indexOf('id="all_box"'));
+});

@@ -1,4 +1,4 @@
-// Kanallar arasi gecis: ustteki ve sohbetteki kucuk kanal resmi (tiklaninca kanal listesi; ana sayfada buyuk profil kutusu) ve Kanal sekmesindeki liste.
+// Kanallar arasi gecis: yalnizca ana sayfadaki buyuk profil kutusu (resme tiklaninca kanal listesi; sohbette ve ustte gorunmez) ve Kanal sekmesindeki liste.
 (function (root) {
   'use strict';
   const A = root.ACF, C = root.ACCHANNELS, st = root.ACSTUDIO, $ = (id) => document.getElementById(id);
@@ -69,12 +69,10 @@
     const all = C.list(), on = all.find((x) => x.on), box = $('ch2_all');
     box.textContent = '';
     all.forEach((x) => box.appendChild(row(x)));
-    ['chan_now', 'bot_chan'].forEach((id) => {
-      const b = $(id);
-      b.style.display = on ? '' : 'none'; b.textContent = '';
-      if (on) { b.appendChild(face(on)); b.title = `${T('Kanal')}: ${nameOf(on)}`; }
-      b.onclick = menu;
-    });
+    const b = $('chan_now');
+    b.style.display = on ? '' : 'none'; b.textContent = '';
+    if (on) { b.appendChild(face(on)); b.title = `${T('Kanal')}: ${nameOf(on)}`; }
+    b.onclick = menu;
     if (!on) $('kisi').style.display = 'none';
     show();
   }
