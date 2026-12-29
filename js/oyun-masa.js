@@ -1,8 +1,8 @@
 // Chat Coliez ile oyun masasi (arayuz). Kurallar ve rakip oyun-pisti / oyun-21 / oyun-okey'de; laflar oyun-laf'ta.
-// Bosta zamanlayici ya da surekli animasyon yok: yalnizca rakibin sirasinda tek bir bekleme calisir, masa gizlenince durur.
+// Is surerken ustte is takibi durur (js/oyun-is.js). Bosta zamanlayici ya da surekli animasyon yok: yalnizca rakibin sirasinda tek bir bekleme calisir, masa gizlenince durur.
 (function () {
   'use strict';
-  const L = window.ACOLAF, D = window.ACOCIZIM, GAMES = { pisti: window.ACOPISTI, b21: window.ACO21, okey: window.ACOOKEY, tavla: window.ACOTAVLA, satranc: window.ACOSATRANC, dama: window.ACODAMA }, W = window.ACOCUZDAN, S = window.ACODUKKAN, V = window.ACOVITRIN, LV = window.ACSEVIYE, AY = window.ACAYOZET, SES = window.ACOSES;
+  const L = window.ACOLAF, D = window.ACOCIZIM, GAMES = { pisti: window.ACOPISTI, b21: window.ACO21, okey: window.ACOOKEY, tavla: window.ACOTAVLA, satranc: window.ACOSATRANC, dama: window.ACODAMA }, W = window.ACOCUZDAN, S = window.ACODUKKAN, V = window.ACOVITRIN, LV = window.ACSEVIYE, AY = window.ACAYOZET, SES = window.ACOSES, IS = window.ACOIS;
   if (!L || !GAMES.pisti || typeof document === 'undefined') return;
   const $ = (id) => document.getElementById(id);
   const STORE = 'ac_oyun', SLOTS = 24, ROW = 12, THINK_MIN = 600, THINK_SPAN = 900, TABLE_MIN = 350, TABLE_SPAN = 450, LONG_MS = 25000, DRAG_PX = 6;
@@ -42,7 +42,7 @@
   let data = load();
   const save = () => { try { window.ACMUHUR.save(localStorage, STORE, data, Date.now()); } catch (e) { /* depo dolu: oyun yine surer */ } };
 
-  let box = null, ui = null, open = false, game = '', timer = 0, nag = 0, said = '', picked = null, seen = new Set(), fresh = new Set(), wasBusy = false, watcher = null, back = null, drag = null, swallow = false, gate = false, dealing = false, badges = false, lvPage = false, ozet = false, shop = '', wish = '', pul = -1;
+  let box = null, ui = null, open = false, game = '', timer = 0, nag = 0, said = '', picked = null, seen = new Set(), fresh = new Set(), wasBusy = false, watcher = null, ticker = 0, back = null, drag = null, swallow = false, gate = false, dealing = false, badges = false, lvPage = false, ozet = false, shop = '', wish = '', pul = -1;
   const state = () => data.games[game];
 
   // ---------- laflar ----------
@@ -775,13 +775,13 @@
   function build() {
     box = el('div', 'oyun'); box.id = 'oyun'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chat Coliez');
     ui = { menu: btn('oy-back', '', () => { ui.help.hidden = true; game = ''; gate = badges = lvPage = ozet = false; shop = wish = ''; pul = -1; clearTimeout(timer); clearTimeout(nag); render(); speak('opened'); }), title: el('b'), score: el('span', 'oy-score'), tea: btn('oy-caylar', undefined, () => { if (gate || !game) { clearTimeout(timer); clearTimeout(nag); game = ''; gate = false; openShop('masa'); } }), paid: el('div', 'oy-odeme'), sound: btn('oy-soru oy-sesac', undefined, () => sounds(), 'ses'), ask: btn('oy-soru', '?', () => help(true)), help: el('div', 'oy-yardim'), close: btn('oy-x', '', () => show(false)),
-      strip: btn('oy-strip', ''), face: el('div', 'oy-face'), say: el('p', 'oy-say'), table: el('div', 'oy-table'), mine: el('div', 'oy-mine'), acts: el('div', 'oy-acts') };
+      job: IS.make(t, () => { show(false); if (window.ACBOT) window.ACBOT.show(false); }), strip: btn('oy-strip', ''), face: el('div', 'oy-face'), say: el('p', 'oy-say'), table: el('div', 'oy-table'), mine: el('div', 'oy-mine'), acts: el('div', 'oy-acts') };
     ui.sound.append(D.art('oy-sesim', '0 0 24 24', '<path d="M3 9h4l5-4.500v15L7 15H3z" fill="currentColor"/><path class="dalga" d="M15 9q2.500 3 0 6M17.800 6.500q5 5.500 0 11" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/><path class="carpi" d="M15.500 9.500l5 5M20.500 9.500l-5 5" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/>'));
     ui.help.hidden = true;
     ui.say.setAttribute('aria-live', 'polite'); ui.paid.setAttribute('aria-live', 'polite'); ui.strip.hidden = true;
     ui.strip.onclick = () => { const asks = ui.strip.dataset.asks === '1'; show(false); if (asks && window.ACBOT) window.ACBOT.show(false); };
     if (window.ACMASCOT) ui.face.appendChild(window.ACMASCOT.make(64));
-    box.append(row('oy-top', ui.menu, ui.title, ui.score, ui.tea, ui.sound, ui.ask, ui.close), ui.strip, ui.paid, ui.help, row('oy-foe', ui.face, window.ACKEDI ? window.ACKEDI.make(54) : null, ui.say), ui.table, ui.mine, ui.acts);
+    box.append(row('oy-top', ui.menu, ui.title, ui.score, ui.tea, ui.sound, ui.ask, ui.close), ui.job.box, ui.strip, ui.paid, ui.help, row('oy-foe', ui.face, window.ACKEDI ? window.ACKEDI.make(54) : null, ui.say), ui.table, ui.mine, ui.acts);
     box.addEventListener('keydown', keys); box.addEventListener('pointerdown', () => { held = Date.now(); }, true);
     document.body.appendChild(box);
   }
@@ -803,10 +803,13 @@
   }
   // Is bitince ya da panel onay isteyince masa kapanmaz, ustte ince bir serit cikar
   function check() {
-    const asks = $('modal') && $('modal').classList.contains('show'), busy = job().busy;
+    const asks = $('modal') && $('modal').classList.contains('show'), busy = IS.going();
     if (busy) wasBusy = true;
+    ui.job.paint(); box.classList.toggle('isli', !ui.job.box.hidden);
+    if (busy && !ticker) ticker = setInterval(check, IS.TICK_MS); else if (!busy && ticker) { clearInterval(ticker); ticker = 0; }
     const text = asks ? t('jobAsks') : wasBusy && !busy ? t('jobDone') : '';
-    ui.strip.hidden = !text; ui.strip.textContent = text; ui.strip.dataset.asks = asks ? '1' : '';
+    if (ui.strip.textContent !== text) ui.strip.textContent = text;
+    ui.strip.hidden = !text; ui.strip.dataset.asks = asks ? '1' : '';
   }
   function start(k) {
     game = k; badges = lvPage = ozet = false; shop = wish = ''; pul = -1; syncTea(); picked = null; picks = -1; promo = null; arm = false; seen = new Set(); said = '';
@@ -823,6 +826,7 @@
     if (!on) {
       clearTimeout(timer); clearTimeout(nag); stopDrag(); SES.rest(); V.still();
       if (watcher) { watcher.disconnect(); watcher = null; }
+      if (ticker) { clearInterval(ticker); ticker = 0; }
       if (back && back.isConnected) back.focus();
       profile();
       return;

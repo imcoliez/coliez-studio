@@ -69,6 +69,7 @@ js/
   focus.js, diag.js      Odak ve tanılama / sistem testi
   links.js               Yapımcı bağlantıları: baglantilar.json (son indirilen > paketteki); düğmeler data-link anahtarıyla çalışır
   oyun-*.js      Chat Coliez ile oyun: kart, pisti, 21, okey, tavla, satranc, dama (saf kurallar + rakip), laf, cizim (sahneler, yuzler, pullar), masa (arayuz), cuzdan (ortak çay kesesi, seriler, başarımlar), yardim (nasıl oynanır özetleri); testler tests/oyun.test.js, tests/tavla.test.js; stil css/oyun.css (iskelet) + css/oyun-tema.css (gorunus)
+  oyun-is.js                 Oyun açıkken süren işin adı, adımı ve yüzdesi (üstteki şerit)
   oyun-ses.js, oyun-cerceve.js, oyun-muhur.js, seviye.js   Oyun sesleri, hareketli çerçeveler (css/oyun-canli.css), kaydın mührü, iki level
   botcall.js     Chat Coliez ile sesli arama (dinle -> sor -> söyle); hazır sözler sounds/tel (tools/telefon_sesleri.py üretir, metin değişince yeniden), serbest cevap scripts/call_voice.py; stil css/botcall.css
   i18n.js                TR/EN metinler (Türkçe metin eklersen EN karşılığını da ekle)

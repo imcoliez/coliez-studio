@@ -82,6 +82,7 @@
     x.state = row.ok ? 'ok' : 'bad'; x.note = row.msg; x.on = false; paint();
   }
   let inside = false;   // bir video 'Hepsini yap' icinde
+  let at = null;        // kacinci videoda ({i, n}): oyun ekranindaki is takibi okur
   async function run() {
     const todo = picked();
     if (running || A.isBusy() || !todo.length) return;
@@ -93,8 +94,8 @@
     $('ba_stop').style.display = 'block';
     paint();
     log(`${T('Toplu iş başladı')}: ${todo.length} ${T('video')}`);
-    try { for (const x of todo) { if (stop) break; await one(x, rows); } } finally {
-      running = false;
+    try { for (const x of todo) { if (stop) break; at = { i: rows.length, n: todo.length }; await one(x, rows); } } finally {
+      running = false; at = null;
       $('ba_stop').style.display = 'none';
       paint();
     }
@@ -113,5 +114,5 @@
   $('ba_one').onclick = () => { if (!running) renderOne('').then(() => A.playDone(true), () => A.playDone(false)); };
   $('tl_batch').addEventListener('toggle', () => { if ($('tl_batch').open) scan().catch((e) => log('⚠ ' + e.message)); });
   paint();
-  root.ACBATCH = { run, scan, renderOne, isRunning: () => running };
+  root.ACBATCH = { run, scan, renderOne, isRunning: () => running, place: () => at };
 })(typeof window !== 'undefined' ? window : globalThis);

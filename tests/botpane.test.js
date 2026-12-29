@@ -1,6 +1,6 @@
 // Sohbet ekrani ve is sirasi (js/bot.js, js/studio.js): sahte panelde calistirilir
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
-const ROOT = path.join(__dirname, '..', 'js'), tick = (ms) => new Promise((r) => setTimeout(r, ms || 5));
+const ROOT = path.join(__dirname, '..', 'js'), tick = (ms) => new Promise((r) => setTimeout(r, ms || 40));   // yogun bilgisayarda 5 ms yetmiyor
 
 class El {
   constructor(tag) { this.tagName = tag; this.kids = []; this.style = {}; this.dataset = {}; this.value = ''; this.own = ''; const c = new Set(); this.classList = { add: (...x) => x.forEach((y) => c.add(y)), remove: (...x) => x.forEach((y) => c.delete(y)), contains: (x) => c.has(x), toggle: (x, on) => { if (on === undefined ? !c.has(x) : on) c.add(x); else c.delete(x); } }; }
@@ -52,7 +52,8 @@ test('durdur ve gönder ayrı düğmelerdir: boş gönder de yeni soru da cevab�
   w.$('bot_text').value = 'bir de fıkra anlat'; w.$('bot_send').onclick(); await tick();
   assert.equal(w.talks.length, 1); assert.equal(w.bot.running(), true); assert.equal(w.$('bot_text').value, '');
   assert.match(w.$('bot_list').textContent, /bir de fıkra anlat/);
-  w.talks[0].res({ asama: 'tamam', metin: 'Hikaye bitti.' }); await tick(); w.seen(); await tick();
+  w.talks[0].res({ asama: 'tamam', metin: 'Hikaye bitti.' });
+  for (let n = 0; n < 60 && w.talks.length < 2; n++) { await tick(); w.seen(); }
   assert.equal(w.talks.length, 2); assert.equal(w.bot.running(), true);
   assert.deepEqual(w.saved()[0].msgs.map((m) => m.content), ['bana uzun bir hikaye anlat', 'Hikaye bitti.', 'bir de fıkra anlat']);
   w.$('bot_text').value = 'dur'; w.$('bot_send').onclick(); assert.equal(w.bot.running(), false);   // susturur, ise dokunmaz
@@ -109,7 +110,8 @@ test('yazılan cevap bitmeden yazı modeli kapatılmaz: arama açılınca, kapan
   };
   for (const act of [(s) => s.phone(), (s) => s.room(), (s) => s.stop()]) {
     const k = make(), answer = k.st.run('py', ['bot.py']);
-    await tick(30); assert.ok(k.chat()); act(k.st); await tick(30);
+    for (let i = 0; i < 200 && !k.chat(); i++) await tick(15);   // yogun bilgisayarda gec baslayabilir
+    assert.ok(k.chat()); act(k.st); await tick(30);
     assert.deepEqual(k.killed, []);
     k.chat().emit('close', 0); await answer;
   }
