@@ -209,6 +209,7 @@
     undoable('Bütün sohbetler silindi', () => { chats = chats.concat(old).slice(0, CHATS_MAX); saveChats(); });
   }
   function clearChat(c) {
+    if (c === chat) queue.length = 0;   // sirada bekleyen mesaj temizlenen sohbete sorulmaz
     if (running && c === chat) running.stop();
     const old = c.msgs;
     if (!old.length) return;
@@ -329,8 +330,9 @@
     if (running || !queue.length) return;
     const all = queue.splice(0), pics = all.filter((x) => x.pic);
     all.forEach((x) => x.row.remove());
-    if (pics.length && all.length > 1) { queue.push(...all.slice(1)); return void ask(all[0].text, all[0].pic); }
-    ask(all.map((x) => x.text).join('\n'), all[0].pic);
+    const one = pics.length && all.length > 1, sent = ask(one ? all[0].text : all.map((x) => x.text).join('\n'), all[0].pic);
+    if (one) all.slice(1).forEach((x) => { queue.push(x); list.appendChild(x.row); });   // gorselli mesajlar tek tek sorulur, sirasi gelmeyen gorunmeye devam eder
+    Promise.resolve(sent).catch(() => {}).then(pump);   // aninda cevaplandiysa (is, "dur") siradaki de sorulur
   }
   function setRunning(r) {
     running = r;

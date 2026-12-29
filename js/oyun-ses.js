@@ -19,6 +19,11 @@
     bambu: { pitch: 0.84, ring: 0.45, top: 6500 },
     su: { pitch: 0.72, ring: 2, top: 2400, glide: 0.6, echo: 1 },
     robot: { pitch: 0.88, ring: 1, top: 7500, square: 1, echo: 1 },
+    davul: { pitch: 0.5, ring: 0.8, top: 2800, clang: 0.2 },
+    kristal: { pitch: 1.85, ring: 3, top: 18000, sweet: 1 },
+    gramofon: { pitch: 0.9, ring: 1.6, top: 3200, crackle: 1, sweet: 1 },
+    kalimba: { pitch: 1.5, ring: 2.2, top: 5500, sweet: 1 },
+    salon: { pitch: 0.95, ring: 2.8, top: 9000, echo: 1 },
     uzay: { pitch: 1.1, ring: 2.4, top: 12000, glide: 1, echo: 1 },
   };
   // Ayni ses her bilgisayarda ayni cikar

@@ -17,8 +17,8 @@
     const need = lo === MAX ? 0 : cost(lo), into = lo === MAX ? 0 : xp - total(lo);
     return { level: lo, into, need, part: need ? into / need : 1 };
   }
-  // Level atlayinca gelen cay: her level 5, onda bir 50, yuzde bir 500 daha
-  function tea(from, to) { let n = 0; for (let l = from + 1; l <= to; l++) n += 5 + (l % 10 ? 0 : 50) + (l % 100 ? 0 : 500); return n; }
+  // Level atlayinca gelen cay: 5'ten baslar, her 20 levelde 1 artar (en cok 30); onda bir 50, yuzde bir 500 daha
+  function tea(from, to) { let n = 0; for (let l = from + 1; l <= to; l++) n += Math.min(30, 5 + Math.floor(l / 20)) + (l % 10 ? 0 : 50) + (l % 100 ? 0 : 500); return n; }
   const level = (w, kind) => info(w && w.xp && w.xp[kind]).level;
   // Puan ekler -> {w, up: null | {kind, from, to, tea}}
   function gain(w, kind, points) {
@@ -30,12 +30,13 @@
   const SHARE_MAX = 25, WIN_TIMES = 2;   // kazanilan elde level payi iki kat
   const share = (w, kind) => Math.min(SHARE_MAX, Math.floor(2.5 * Math.log2(level(w, kind))));
   const raise = (w) => KINDS.reduce((n, k) => n + share(w, k), 0);
+  const grow = (n, w) => Math.round(n * (100 + (w ? raise(w) : 0)) / 100);   // is ve basarim cayi da levelle buyur
   // Is puani: biten her is 60, uzun is videonun dakikasi kadar daha (3 saatten fazlasi sayilmaz)
   const JOB = 60, PER_MIN = 40, MIN_MAX = 180;
   const job = (minutes) => JOB + Math.round(Math.min(MIN_MAX, Math.max(0, +minutes || 0)) * PER_MIN);
-  // Biten kurgu isinin cayi: her is 10, uzun is videonun dakikasi basina 1 daha (en cok 60)
-  const pay = (minutes) => 10 + Math.round(Math.min(60, Math.max(0, +minutes || 0)));
-  const api = { MAX, KINDS, FULL, cost, total, info, tea, level, gain, job, pay, num, share, raise, SHARE_MAX, WIN_TIMES };
+  // Biten kurgu isinin cayi: her is 10, uzun is videonun dakikasi basina 1 daha (en cok 60); levellerin payi kadar artar
+  const pay = (minutes, w) => grow(10 + Math.min(60, Math.max(0, +minutes || 0)), w);
+  const api = { MAX, KINDS, FULL, cost, total, info, tea, level, gain, job, pay, grow, num, share, raise, SHARE_MAX, WIN_TIMES };
   root.ACSEVIYE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

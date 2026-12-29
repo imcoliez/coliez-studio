@@ -7,7 +7,7 @@ test('dukkandaki her tuy, tasma ve minderin kendi cizimi var; hicbiri otekine be
   for (const [slot, from] of [['tuy', K.TUY], ['tasma', K.TASMA], ['minder', K.MINDER]]) {
     assert.deepEqual(S.list(slot).map((x) => x.id).sort(), Object.keys(from).sort());
     const all = S.list(slot).map((x) => K.art({ [slot]: x.id }));
-    assert.equal(new Set(all).size, 15, slot);
+    assert.equal(new Set(all).size, 20, slot);
     all.forEach((x) => { assert.ok(!/undefined|NaN/.test(x)); assert.equal((x.match(/<g[ >]/g) || []).length, (x.match(/<\/g>/g) || []).length); });
   }
   const hats = read('js/oyun-vitrin.js').split('    gozluk: {')[0];
@@ -39,13 +39,33 @@ test('kediye isim verilir: temizlenir, kayitta kalir, alisveriste silinmez; boss
   assert.ok(!/['"]Demlik (?:aynaya|mamayı|artık|looked|heard|now)/.test(laf) && /kediad: \[/.test(laf));
   assert.ok(!read('js/mascotevents.js').includes("'Demlik,") && read('js/mascotplay.js').includes('replace(/\\{KEDI\\}/g') && read('js/oyun-masa.js').includes('replace(/\\{KEDI\\}/g'));
 });
-test('kedi sohbette, aramada, Kanal kartinda ve sayfalarin sonunda da var', () => {
+test('kedi Chat Coliez neredeyse orada: masada hemen yaninda, sohbette, aramada, ust cubukta, her sayfanin sonunda', () => {
   const k = read('js/kedi.js');
-  assert.ok(k.includes("['ch2_card', 58]") && k.includes("['more', 'shorts', 'pub', 'set']"));
+  assert.ok(k.includes("['ch2_card', 58]") && k.includes("['more', 'cut', 'subs', 'shorts', 'chan', 'pub', 'tools', 'set']") && k.includes("['h1 .logo', 32], ['.bothead svg.mk', 28]") && k.includes('two.append(root.ACMASCOT.make(72)); two.append(api.make(62))'));
+  assert.match(read('js/oyun-masa.js'), /row\('oy-foe', ui\.face, window\.ACKEDI \? window\.ACKEDI\.make\(54\)/);
   assert.ok(read('js/bot.js').includes('ACKEDI.make(58)') && read('js/botcall.js').includes('ACKEDI.make(72)'));
 });
 test('oyunda Chat Coliez ziplamaz: mola hareketleri masada kapali, soz kutusunun boyu sabit', () => {
   const c = read('css/oyun.css');
   assert.match(c, /\.oyun \.oy-face \.mk\.play:not\(\.hop\):not\(\.fly\):not\(\.land\),\.oyun \.oy-face \.mk\.play:not\(\.fly\) \.mk-body\{animation:none!important\}/);
   assert.match(c, /\.oy-say\{display:flex;align-items:center;height:64px/);
+});
+
+test('kedinin en az on bes numarasi var: hepsinin hareketi, suresi ve iki dilde lafi var, sonsuza kadar donmez', () => {
+  const N = K.NUMARA, css = read('css/kedi.css'), en = read('js/i18n.js');
+  assert.ok(Object.keys(N).length >= 15);
+  assert.ok(Object.values(N).filter((n) => n[3]).length >= 5, 'kendiliginden yaptigi sakin numaralar');
+  for (const [id, [ms, art, line]] of Object.entries(N)) {
+    const rules = css.split('\n').filter((l) => l.startsWith(`.kt-${id} `) && l.includes('animation:')).join('\n');
+    assert.ok(rules, id); assert.ok(!/infinite/.test(rules), id);
+    for (const [, name, sec, n] of rules.matchAll(/animation:([\w-]+) ([\d.]+)s [\w-]+(?: (\d+))?/g)) { assert.ok(css.includes(`@keyframes ${name}{`), `${id} ${name}`); assert.ok(sec * 1000 * (n || 1) <= ms + 200, `${id} ${name} suresi`); }
+    assert.equal((art.match(/<g[ >]/g) || []).length, (art.match(/<\/g>/g) || []).length, id);
+    assert.ok(en.includes(`"${line}":`), line);
+  }
+  K.DOST.forEach((l) => assert.ok(en.includes(`"${l}":`), l));
+  assert.match(read('js/kedi.js'), /strokes\(s\)/); assert.match(css, /prefers-reduced-motion/);
+});
+test('kedinin adi oldugu gibi yazilir: cevrilmez, icindeki $ isaretleri sozu bozmaz', () => {
+  for (const f of ['js/oyun-masa.js', 'js/mascotplay.js']) assert.match(read(f), /replace\(\/\\\{KEDI\\\}\/g, \(\) =>/, f);
+  assert.match(read('js/kedi.js'), /setAttribute\('data-ham', ''\)/);
 });

@@ -125,7 +125,7 @@
   function say(s, text, go) {
     document.querySelectorAll('.mk-say').forEach((x) => x.remove());
     const b = document.createElement('div');
-    b.className = 'mk-say' + (go ? ' teklif' : ''); b.textContent = T(text).replace(/\{KEDI\}/g, root.ACKEDI ? root.ACKEDI.name() : 'Demlik');
+    b.className = 'mk-say' + (go ? ' teklif' : ''); b.textContent = T(text).replace(/\{KEDI\}/g, () => (root.ACKEDI ? root.ACKEDI.name() : 'Demlik'));
     if (go) b.addEventListener('click', () => { b.remove(); go(); });
     document.body.appendChild(b);
     place(s, b);

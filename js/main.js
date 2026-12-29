@@ -2368,19 +2368,23 @@
     const ducks = duck ? await duckVariants(Math.max(...merged.map((x) => x.r[1] - x.r[0]))) : null;
     if (duck && !ducks) return false;
     log(`Sansür uygulanıyor: ${items.length} küfür (${merged.length} aralık)...`);
-    let duckTrack = -1, nm = 0, nd = 0, nk = 0, nf = 0;
+    // Yarida kalan sansur yeniden baslatilinca ayni ordek ve isaret ikinci kez konmaz; ses yine de bastan kisilir (arada geri alindiysa kufur acikta kalmasin)
+    const key = JSON.stringify([merged.map((x) => x.r), duck, mark]), was = st.part && st.part.key === key ? st.part : { key, done: 0, duckTrack: -1, nd: 0, nk: 0 };
+    let duckTrack = was.duckTrack, nm = 0, nd = was.nd, nk = was.nk, nf = 0;
     const CH = 20;
     for (let o = 0; o < merged.length; o += CH) {
       if (cancel) { log('⚠ Sansür yarıda durduruldu.'); return false; }
-      const part = merged.slice(o, o + CH);
+      const part = merged.slice(o, o + CH), again = o < was.done;
+      if (again && !mute) continue;
       await ensureSeq(st.seqId);
       const r = String(await evalJSXTimeout('censorChunk(' + JSON.stringify({
         seqId: st.seqId, fps: st.fps, ranges: part.map((x) => x.r), labels: part.map((x) => x.label),
-        tracks: st.tracks, media: st.media, fade: 0.012, mute, mark, ducks, duckTrack, duckRanges: duckTrack < 0 ? merged.map((x) => x.r) : []
+        tracks: st.tracks, media: st.media, fade: 0.012, mute, mark: mark && !again, ducks: again ? null : ducks, duckTrack, duckRanges: !again && duckTrack < 0 ? merged.map((x) => x.r) : []
       }) + ')', 300000));
       const q = r.split('|');
       if (q[0] !== 'OK') { log('⚠ Sansür hatası: ' + (q[1] || r)); return false; }
-      nm += +q[1]; nd += +q[2]; nk += +q[3]; nf += +q[4]; duckTrack = parseInt(q[5], 10);
+      nm += +q[1]; nf += +q[4];
+      if (!again) { nd += +q[2]; nk += +q[3]; duckTrack = parseInt(q[5], 10); st.part = { key, done: o + part.length, duckTrack, nd, nk }; }
       $('info').textContent = `Sansür ${Math.min(o + CH, merged.length)}/${merged.length}`;
       M.note = $('info').textContent; renderModal();
       await tick();

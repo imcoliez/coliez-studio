@@ -74,7 +74,7 @@
       return { state: s, ev };
     }
     if (a.t === 'insure') {
-      if (who !== 0 || s.phase !== 'sigorta') return null;
+      if (who !== 0 || s.phase !== 'sigorta' || (a.v && s.chips < s.bet / 2)) return null;   // cayi dukkanda harcanmis olabilir
       if (a.v) { s.insured = s.bet / 2; s.chips -= s.insured; }
       if (natural(s.dealer)) s.chips += s.insured * 3;
       s.phase = 'play';

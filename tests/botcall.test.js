@@ -71,7 +71,7 @@ function panel(o = {}) {
     Buffer, AudioContext: class { constructor() { this.t0 = Date.now(); this.state = 'running'; } get currentTime() { return (Date.now() - this.t0) / 1000; } close() {} createBuffer(a, n) { return { getChannelData: () => new Float32Array(n) }; }
       createBufferSource() { return { connect() {}, stop() {}, start() { played.push('akis'); } }; } },
     Audio: class { constructor(f) { this.f = f; } play() { played.push(path.basename(this.f)); if (!o.hold) setTimeout(() => this.onended(), 5); } pause() {} },
-    ACBOTCORE: require('../js/bot-core.js'), ACBOT: { show() {}, warm() { w.warmed++; }, hush() { const l = listens[listens.length - 1]; if (l) l({ said: '' }); }, running: () => o.running || false, halt: () => { w.halted = (w.halted || 0) + 1; }, ask: (t) => asked.push(t),
+    ACBOTCORE: require('../js/bot-core.js'), ACBOT: { show() {}, warm() { w.warmed++; }, hush() { const l = listens[listens.length - 1]; if (l) l({ said: '' }); }, running: () => !!(o.busy || (o.running && w.going)), halt: () => { w.halted = (w.halted || 0) + 1; }, ask: (t) => { w.going = true; asked.push(t); },
       listen: (phone, opened, ear) => { ears.push(ear); assert.equal(phone, true); opened(); return new Promise((r) => listens.push(r)); } } };
   window.document = { getElementById: $, createElement: () => new El(), createElementNS: () => new El() };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'botcall.js'), 'utf8'), { window, require: need, process, Buffer, setTimeout, clearTimeout, setInterval, clearInterval, module: undefined });
@@ -339,7 +339,7 @@ test('cevap okunurken biten işin sonucu cevabı bozmaz; baştan yazılan cevab�
   w.call.heard({ role: 'assistant', content: 'Bugün render iyi gidiyor. Sen de bir çay koy.' }, true);
   await until(() => w.listens.length === 2);
   assert.deepEqual(sent.filter(Boolean).slice(-2), ['Sen de bir çay koy.', 'Kapakların hazır, istediğini seç.']);
-  w.listens[1]({ said: 'bir şey daha anlat', spoke: true });
+  w.going = false; w.listens[1]({ said: 'bir şey daha anlat', spoke: true });
   await until(() => w.asked.length === 2);
   w.call.partial('Yarım kalacak uzun cümle burada. Son');
   w.call.lost();
@@ -353,5 +353,22 @@ test('hiç konuşulmadıysa "duyamadım" denmez', async () => {
   w.listens[0]({ said: '', spoke: true, silent: true });
   await until(() => w.listens.length === 2);
   assert.equal(w.played.length, 1);
+  w.call.hang();
+});
+
+test('yazılı bir soru cevaplanırken söylenen söz kaybolmaz, cevap bitince sorulur; susturmak için söylenen beklemez', async () => {
+  const o = {}, w = panel(o);
+  w.call.open(); await until(() => w.listens.length === 1);
+  o.busy = true; w.listens[0]({ said: 'bana yeni bir başlık yaz', spoke: true }); await tick(120);
+  assert.deepEqual(w.asked, []);
+  o.busy = false; await until(() => w.asked.length === 1);
+  assert.equal(w.asked[0], 'bana yeni bir başlık yaz');
+  w.call.hang();
+});
+test('laf kesme şüphesiyle sustuğunda dokunulursa eski cevaba geri dönmez', async () => {
+  const { w, barge } = await talking(C.SAY.job[0]), n = w.played.length, end = await barge();
+  w.call.interrupt(); await end('');
+  await until(() => w.listens.length === 3);
+  assert.equal(w.played.length, n);
   w.call.hang();
 });

@@ -1,5 +1,5 @@
 /* Oyun masasinin gorunusu: masa, istaka, tas, kart, pul, oyun secme ve giris ekrani. Renkler panelin koyu mavisi, resim dosyasi yok. */
-.oyun{--kw:clamp(46px,14.5vw,76px);--tw:calc((min(100vw,600px) - 62px) / 12);--mt:clamp(34px,10vw,46px);--sq:calc(min(100vw - 42px,100vh - 292px,560px) / 8)}
+.oyun{--kw:clamp(46px,14.5vw,76px);--tw:calc((min(100vw,600px) - 62px) / 12);--mt:clamp(34px,10vw,46px);--sq:max(min(30px,(100vw - 42px) / 8),min(100vw - 42px,100vh - 292px,560px) / 8)}   /* kisa panelde kare 30 px'in altina inmez, masa kayar */
 .oy-table{position:relative;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin:6px 10px;padding:12px 8px;border-radius:20px;background:radial-gradient(ellipse at 50% 42%,var(--cuha1) 0,var(--cuha2) 55%,var(--cuha3) 100%);
   border:7px solid var(--cila);box-shadow:0 0 0 1px #0a1a36,inset 0 0 0 1px #0a1c3b,inset 0 5px 16px rgba(3,10,26,.5)}
 /* cuhanin icindeki ince kakma cerceve ve ortadaki motif */
@@ -240,3 +240,4 @@
 @media (max-width:460px){.oy-top{flex-wrap:wrap;padding-top:6px;padding-bottom:6px}.oy-top b{margin-right:auto}.oy-score{order:9;flex:1 0 100%;text-align:center}.oy-score:empty{display:none}}
 .oyun{--tw:min(calc((min(100vw,600px) - 62px) / 12),max(4.9vh,26px))}
 .oy-seats .oy-seat{flex-direction:column;text-align:center;gap:3px}
+@media (max-width:340px){.oy-okey{grid-template-columns:minmax(72px,1fr) auto minmax(72px,1fr)}.oy-top b{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}

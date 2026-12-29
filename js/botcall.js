@@ -419,7 +419,8 @@
     while (call === c) {
       if (c.barged) { await turn(c); continue; }
       if (c.out.length) { const item = c.out.shift(), own = item.own; await speak(c, item); if (!own) c.heard = Date.now(); continue; }
-      if (c.pending && (c.settled || Date.now() - c.start > SETTLE_MAX)) { const q = c.pending; c.pending = ''; c.askCut = c.cut; root.ACBOT.ask(q); }
+      if (c.pending && (c.settled || Date.now() - c.start > SETTLE_MAX) && (!root.ACBOT.running() || root.ACBOTACTS.instant(root.ACBOTACTS.parse(c.pending)))) {   // yazili bir soru cevaplaniyorsa soylenen bekler, kaybolmaz
+        const q = c.pending; c.pending = ''; c.askCut = c.cut; root.ACBOT.ask(q); }
       if (c.asked) {
         if (!c.pending && !root.ACBOT.running() && Date.now() - c.asked > LOST) c.asked = 0;   // cevap gelmeyecek (hata ya da oyun acildi)
         else { await idle(c); continue; }
@@ -450,6 +451,7 @@
   // Dokununca ya da bosluk tusuyla susar ve dinler
   function interrupt() {
     const c = call;
+    if (c && c.held) return release(c, true);   // laf kesme suphesiyle zaten susmustu: dokununca kaldigi yerden surmez
     if (!c || (!c.audio && !c.out.length && !c.now)) return;
     discard(c, c.now);
   }
@@ -487,7 +489,7 @@
     if (!c || c.skip) return;
     if (c.live) c.live.closed = true;
     c.live = null; c.askCut = null; c.asked = 0;
-    say(SAY.job[3]);
+    say(T(SAY.job[3]));
   }
   // Cevap yazilirken: biten cumle hemen okunmaya baslar
   function partial(text) {

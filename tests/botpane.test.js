@@ -114,3 +114,21 @@ test('yazılan cevap bitmeden yazı modeli kapatılmaz: arama açılınca, kapan
     k.chat().emit('close', 0); await answer;
   }
 });
+
+test('sohbet temizlenince sırada bekleyen mesaj sorulmaz', async () => {
+  const w = chat(); w.bot.show(true); w.bot.ask('bana uzun bir hikaye anlat'); w.seen(); await tick();
+  w.$('bot_text').value = 'bir de fıkra anlat'; w.$('bot_send').onclick();
+  const src = fs.readFileSync(path.join(ROOT, 'bot.js'), 'utf8');
+  assert.match(src, /function clearChat\(c\) \{\s*if \(c === chat\) queue\.length = 0;/);
+  w.talks[0].res({ asama: 'tamam', metin: 'Bitti.' }); await tick();
+});
+test('sırada birden çok görselli mesaj varsa hepsi sırayla sorulur, hiçbiri kaybolmaz', async () => {
+  const w = chat(); w.bot.show(true); w.bot.ask('bana uzun bir hikaye anlat'); w.seen(); await tick();
+  const pics = ['a.png', 'b.png'];
+  for (const t of ['bu kapak nasıl', 'peki bu nasıl']) { w.window.ACBOTPIC.take = () => pics.shift() || ''; w.$('bot_text').value = t; w.$('bot_send').onclick(); }
+  w.window.ACBOTPIC.take = () => '';
+  w.talks[0].res({ asama: 'tamam', metin: 'Bitti.' }); await tick(20);
+  assert.match(w.$('bot_list').textContent, /peki bu nasıl/);
+  for (let i = 1; i < 3; i++) { for (let n = 0; n < 40 && w.talks.length <= i; n++) { w.seen(); await tick(); } assert.equal(w.talks.length, i + 1, `${i}. soru`); w.talks[i].res({ asama: 'tamam', metin: `Cevap ${i}` }); await tick(20); }
+  assert.deepEqual(w.saved()[0].msgs.filter((m) => m.role === 'user').map((m) => m.content), ['bana uzun bir hikaye anlat', 'bu kapak nasıl', 'peki bu nasıl']);
+});

@@ -20,22 +20,26 @@ def test_one_text_for_all_without_chapters():
     assert '#shorts' in d['aciklama'] and '#deneme' in d['aciklama'] and '#denemekanal' in d['aciklama']
 
 
-def test_own_template_is_kept():
-    for tpl in ('{ACIKLAMA}\n---\nBÖLÜMLER\n---\n{BOLUMLER}\n---\nSİSTEM\n---\nKart: X\n---\nETİKETLER\n---\n{ETIKETLER}', '-\n---\nBÖLÜMLER\n---\n-\n---\nSİSTEM\n---\nKart: X\n---\nETİKETLER\n---\n-'):
-        t = m.build(RAW, req(template=tpl))['aciklama']
-        assert 'BÖLÜM' not in t and 'Kart: X' in t and '#shorts' in t and '---\n---' not in t, t
+def test_no_links_or_specs_from_the_long_video():
+    tpl = '{ACIKLAMA}\n---\nSİSTEM\n---\nKart: X\nInstagram: https://www.instagram.com/deneme\nDonate: https://donate.example.com/x\n---\n{ETIKETLER}'
+    d = m.build(RAW, req(template=tpl))
+    for k in ('aciklama', 'reels'):
+        assert not m.HAS_LINK.search(d[k]) and 'Kart' not in d[k] and m.LINKS in d[k], d[k]
+        assert m.LINKS not in m.build(RAW, req())[k]
+
+
+def test_shorts_and_reels_have_their_own_text():
+    d = m.build(RAW, req())
+    assert d['aciklama'] != d['reels']
+    assert '#shorts' in d['aciklama'] and 'abone ol' in d['aciklama'] and '#reels' not in d['aciklama']
+    assert '#reels' in d['reels'] and '#shorts' not in d['reels'] and 'abone' not in d['reels'] and 'youtube' not in d['reels'].lower()
+    for k in ('aciklama', 'reels'):
+        assert d[k].count('#') <= m.MARKS_MAX and '#deneme' in d[k].split() and '#denemekanal' in d[k].split(), d[k]
 
 
 def test_broken_answer_uses_the_moments():
     t = m.build('', req())['aciklama']
     assert 'nehre düştü' in t and 'hangisiydi?' in t
-
-
-def test_fits_every_vertical_platform():
-    t = m.build(RAW, req())['aciklama']
-    assert '#reels' in t and 'takip et' in t and ', ' not in t.split('ETİKETLER')[-1]
-    long = m.build(RAW, req(template='{ACIKLAMA}\n' + 'x' * 3000 + '\n{ETIKETLER}'))['aciklama']
-    assert len(long) <= m.CAPTION_MAX and '#shorts' in long and 'nehre' in long
 
 
 def test_text_never_says_this_video():

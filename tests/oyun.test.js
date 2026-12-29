@@ -284,6 +284,7 @@ test('21: sigorta bahsin yarisi, 2:1 oder; ipucu temel stratejiye uyar ve hep ge
   let s = bet(['s9', 'h1', 's8', 'h13']);
   assert.deepStrictEqual([s.phase, s.chips, B.view(s).dealer], ['sigorta', 180, ['h1', '??']]);
   assert.strictEqual(B.act(s, 0, { t: 'hit' }), null, 'once sigorta sorusu');
+  assert.equal(B.act(Object.assign(JSON.parse(JSON.stringify(s)), { chips: s.bet / 2 - 1 }), 0, { t: 'insure', v: true }), null);   // cayi yetmeyen sigorta alamaz
   const yes = B.act(s, 0, { t: 'insure', v: true }).state, no = B.act(s, 0, { t: 'insure', v: false }).state;
   assert.deepStrictEqual([yes.phase, yes.chips, no.phase, no.chips], ['done', 200, 'done', 180]);
   s = B.act(bet(['s9', 'h1', 's8', 'h7']), 0, { t: 'insure', v: true }).state;

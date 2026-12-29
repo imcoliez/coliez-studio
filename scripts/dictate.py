@@ -36,6 +36,7 @@ SURE_LOW = -1.3              # emin olunan sozun yanindaki belirsiz parca bundan
 SILENT_MAX = 0.6             # model bu parcada buyuk ihtimalle konusma yok diyorsa kisa veda / tesekkur uydurmadir
 POLITE = re.compile(r'(hadi )?(g[öo]r[üu][şs][üu]r[üu]z|te[şs]ekk[üu]rler|te[şs]ekk[üu]r ederim|ho[şs][çc]a ?kal[ıi]n|bye|thank you)\W*', re.I)
 KEYS = re.compile(r'\bkontrol (zet|z|es)\b(?! et)', re.I)      # "Ctrl+Z", "Ctrl+S" okundugu gibi yaziliyordu
+HUM_HZ, CLEAR, GAIN_MAX = 80, 0.5, 30
 REPEAT_MAX = 2.4             # ayni sozu tekrar tekrar yazan cikti
 # Sessizlikte / gurultude uydurulan YouTube kaliplari: mikrofona soylenmez
 MADE_UP = re.compile(r'altyaz[ıi]\s*m\W*k|altyaz[ıi]\w*\s*(:|haz[ıi]rlayan|\S+ \S+ taraf[ıi]ndan)|izledi[ğg]iniz i[çc]in te[şs]ekk[üu]r|abone olmay[ıi] (ve .*)?unutmay[ıi]n\W*$|(sonraki|di[ğg]er) videoda g[öo]r[üu][şs]mek [üu]zere|subtitles? by|thanks? (you )?for watching', re.I)
@@ -179,6 +180,16 @@ def kept(segs, strict):
     return KEYS.sub(lambda m: 'Ctrl+' + ('S' if m.group(1).lower() == 'es' else 'Z'), ' '.join(out))
 
 
+def tidy_sound(np, x):
+    """Masa / fan ugultusu (80 Hz alti) atilir, kisik ses okunabilir duzeye cikarilir: gurultulu ve kisik kayitta daha az sozcuk yanlis duyuluyor (178 sozcukte 45 -> 42, 19 -> 18)"""
+    if len(x) < SR // 10:
+        return x
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    y = np.fft.irfft(np.fft.rfft(x) / (1 + (HUM_HZ / np.maximum(f, 1)) ** 6), len(x))
+    top = float(np.percentile(np.abs(y), 99))
+    return np.clip(y * min(GAIN_MAX, CLEAR / max(top, 1e-4)), -1, 1).astype(np.float32)
+
+
 class Failed(Exception):
     pass
 
@@ -290,7 +301,7 @@ def hear(a, flag, box):
         flag, raw = cut
 
     def write(x):
-        segs, _ = box['model'].transcribe(x, language=box['lang'], beam_size=5, without_timestamps=True, condition_on_previous_text=False, vad_filter=True)
+        segs, _ = box['model'].transcribe(tidy_sound(np, x), language=box['lang'], beam_size=5, without_timestamps=True, condition_on_previous_text=False, vad_filter=True)
         return kept(segs, a.loop)
     ahead = Ahead(write, lambda t: say(asama='ses_metin', metin=t))
     fed = Fed()

@@ -239,5 +239,32 @@
 .oz-resim{width:100%;aspect-ratio:4/5}.oz-resim canvas{display:block;width:100%;height:100%;border-radius:18px}
 .oyun button.oz-kaydet{width:100%;height:46px;border-radius:12px;font-size:16px;font-weight:700}
 .oz-sayfa small{color:var(--fg-2);font-size:13px}
-/* Genis panel: bosluk kalmadan tam siralar (3 dugme, 3 oyun, rafta 15 urun = 5 x 3) */
+.sk-masa-zeytin{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cg fill='%23dbe7a8' fill-opacity='.4'%3E%3Cpath d='M20 60q6-22 22-30-4 20-22 30zM36 52q14-6 24 0-10 8-24 0zM78 30q6-12 18-14-4 12-18 14z'/%3E%3C/g%3E%3Cg fill='%233d4a1c'%3E%3Ccircle cx='30' cy='70' r='4'/%3E%3Ccircle cx='84' cy='44' r='4'/%3E%3Ccircle cx='66' cy='92' r='4'/%3E%3C/g%3E%3C/svg%3E");--boy:110px;--kay:110px 110px;--sure:28s;--adim:336;--saydam:0.8;--hale:#b9cf5a}
+.sk-masa-gulkurusu{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23ffd9e2' stroke-opacity='.5' stroke-width='1.5'%3E%3Cpath d='M26 26q-8 0-8-8 8-2 10 6 8-4 10 4-6 6-12-2zM76 74q-8 0-8-8 8-2 10 6 8-4 10 4-6 6-12-2z'/%3E%3C/g%3E%3Ccircle cx='70' cy='22' r='1.6' fill='%23ffd9e2'/%3E%3Ccircle cx='26' cy='78' r='1.6' fill='%23ffd9e2'/%3E%3C/svg%3E");--boy:100px;--kay:-100px 100px;--sure:24s;--adim:288;--saydam:0.8;--hale:#f29db4}
+.sk-masa-turkuaz{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23bdfff4' stroke-opacity='.42' stroke-width='1.4'%3E%3Cpath d='M40 6l10 24 24 10-24 10-10 24-10-24L6 40l24-10z'/%3E%3Ccircle cx='40' cy='40' r='7'/%3E%3C/g%3E%3Ccircle cx='40' cy='40' r='2.4' fill='%23ffd766'/%3E%3C/svg%3E");--boy:80px;--kay:80px 80px;--sure:18s;--adim:216;--saydam:0.75;--hale:#3ee0cf}
+.sk-masa-sehir{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cg fill='none' stroke-width='1.6' stroke-opacity='.75'%3E%3Cpath d='M4 100V62h16V40h18v60' stroke='%23ff4fd0'/%3E%3Cpath d='M46 100V54h20v46M74 100V30h16v70h14V70' stroke='%2346e0ff'/%3E%3C/g%3E%3Cg fill='%23ffe14d'%3E%3Cpath d='M26 50h3v4h-3zM54 64h3v4h-3zM79 42h3v4h-3zM79 56h3v4h-3z'/%3E%3C/g%3E%3C/svg%3E");--boy:110px;--kay:-110px 0;--sure:14s;--adim:168;--saydam:0.75;--hale:#ff4fd0}
+.sk-masa-volkan{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cg fill='none' stroke='%23ff7a2b' stroke-width='2' stroke-opacity='.75' stroke-linejoin='round'%3E%3Cpath d='M10 0l12 26-10 20 22 18-8 26 14 20M80 0L68 30l18 18-14 26 20 36'/%3E%3C/g%3E%3Cg fill='%23ffd23f'%3E%3Ccircle cx='34' cy='64' r='2'/%3E%3Ccircle cx='86' cy='48' r='2'/%3E%3Ccircle cx='52' cy='20' r='1.4'/%3E%3C/g%3E%3C/svg%3E");--boy:110px;--kay:0 -110px;--sure:18s;--adim:216;--saydam:0.9;--hale:#ff6a2b}
+.sk-kart-dalga .oy-card.back,.dk-kart.sk-kart-dalga .oy-card{--kay:24px 0, 0 0;--ksure:3s;--kadim:36;--kpar:rgba(190,240,255,.85);--kpars:3.4s}
+.sk-kart-petek .oy-card.back,.dk-kart.sk-kart-petek .oy-card{--kay:0 48px, 0 0;--ksure:8s;--kadim:96;--kpar:rgba(255,240,180,.85);--kpars:3.2s}
+.sk-kart-puantiye .oy-card.back,.dk-kart.sk-kart-puantiye .oy-card{--kay:24px 24px, 0 0;--ksure:5s;--kadim:72;--kpar:rgba(255,255,255,.85);--kpars:3.4s}
+.sk-kart-yaprak .oy-card.back,.dk-kart.sk-kart-yaprak .oy-card{--kay:-32px 36px, 0 0;--ksure:7s;--kadim:84;--kpar:rgba(200,255,190,.85);--kpars:3.4s}
+.sk-kart-kraliyet .oy-card.back,.dk-kart.sk-kart-kraliyet .oy-card{--kay:0 30px, 0 0;--ksure:6s;--kadim:90;--kpar:rgba(255,225,130,.85);--kpars:2.6s}
+.sk-tas-cikolata{--tpar:rgba(255,225,180,.95);--tsure:4.4s}
+.sk-tas-oniks{--tpar:rgba(205,190,255,.95);--tsure:4.2s}
+.sk-tas-turkuaz{--tpar:rgba(170,255,245,.95);--tsure:3.9s}
+.sk-tas-seftali{--tpar:rgba(255,215,180,.95);--tsure:3.9s}
+.sk-tas-ay{--tpar:rgba(225,230,255,.95);--tsure:2.8s}
+.sk-zar-cikolata{--zpar:rgba(255,225,180,.95);--zsure:4s}
+.sk-zar-turkuaz{--zpar:rgba(220,255,250,.95);--zsure:3.6s}
+.sk-zar-akide{--zpar:rgba(255,255,255,.95);--zsure:3s}
+.sk-zar-zumrut{--zpar:rgba(210,255,230,.95);--zsure:2.9s}
+.sk-zar-galaksi{--zpar:rgba(180,150,255,.95);--zsure:2.6s}
+.sk-zar-akide .oy-zar{background:repeating-linear-gradient(45deg,#ff8fb0 0 6px,#e23a6c 6px 12px)}.sk-zar-galaksi .oy-zar{animation:zr-is 2.200s ease-in-out infinite;--zis:#a86fff}
+.un-sadrazam{--u1:#ffe3a1;--u2:#1fa37a;--u3:#ffffff;--us:2.9s}
+.un-profesor{--u1:#c9e2ff;--u2:#5a6ff0;--u3:#ffffff;--us:2.8s}
+.un-sihirbaz{--u1:#d9bcff;--u2:#7a3fe0;--u3:#8dffd6;--us:2.7s}
+.un-yildiz{--u1:#fff3a0;--u2:#ff8a1f;--u3:#ffffff;--us:2.5s}
+.un-hakan{--u1:#9fe8ff;--u2:#2a62d6;--u3:#ffd766;--us:2.4s}
+.oyun .cn-kiyafet-kimono{animation:cn-salla 3s ease-in-out infinite}
+/* Genis panel: bosluk kalmadan tam siralar (3 dugme, 3 oyun, rafta 20 urun = 5 x 4) */
 @media (min-width:700px){.oy-ust .oy-ikili,.oy-menu{grid-template-columns:repeat(3,minmax(0,1fr))}.oyun .oy-ust .oy-ikili button.oz-dugme{grid-column:auto;justify-content:flex-start}.dk-raf{grid-template-columns:repeat(5,minmax(0,1fr))}.dk-ikram{grid-template-columns:repeat(4,minmax(0,1fr))}.ok-kart .ok-isik{width:1300px;height:1300px;left:50%;right:auto;bottom:auto;margin:0 0 0 -650px;top:-570px}}

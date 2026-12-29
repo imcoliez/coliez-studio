@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const V = root.ACSEVIYE || (typeof require === 'function' ? require('./seviye.js') : null), A = root.ACAYOZET || (typeof require === 'function' ? require('./ayozet.js') : null);
-  const FIRST = 200, REFILL = 50, CONSOLE = 10, STREAK_STEP = 0.1, STREAK_MAX = 1;
+  const FIRST = 200, REFILL = 50, CONSOLE = 10, HAND = 2, STREAK_STEP = 0.1, STREAK_MAX = 1;
   const GAMES = ['pisti', 'b21', 'okey', 'tavla', 'satranc', 'dama'];
   // [kimlik, oyun ('' = ortak), sayac, hedef, odul, [ad tr, en], [aciklama tr, en]]
   const LIST = [
@@ -125,13 +125,13 @@
     const stat = Object.assign({}, w.stat[game]), res = outcome(game, ev, before, now);
     for (const k of facts(game, ev, before, now, who)) stat[k] = (stat[k] || 0) + 1;
     const run = res > 0 ? (w.streak[game] || 0) + 1 : res < 0 ? 0 : w.streak[game] || 0;
-    const base = prize(game, ev, now), bonus = res > 0 && run > 1 ? Math.round(base * Math.min(STREAK_MAX, (run - 1) * STREAK_STEP)) : 0;
+    const base = game === 'b21' ? (res || (now.phase === 'done' && before.phase !== 'done') ? HAND : 0) : prize(game, ev, now), bonus = res > 0 && run > 1 ? Math.round(base * Math.min(STREAK_MAX, (run - 1) * STREAK_STEP)) : 0;
     const chips = game === 'b21' ? now.chips - before.chips : 0;
     // 21'de bahis zaten kazandirir: orada net kazanca level payinin dortte biri eklenir
     const won21 = game === 'b21' && res > 0 && now.phase === 'done' ? now.hands.reduce((t, h) => t + (h.res === 'bj' ? h.bet * 1.5 : h.res === 'win' ? h.bet : 0), 0) / 4 : 0;
     const extra = Math.round((base + won21) * V.raise(w) * (res > 0 ? V.WIN_TIMES : 1) / 100);
     let n = Object.assign({}, w, { tea: Math.max(0, w.tea + base + bonus + extra + chips), stat: Object.assign({}, w.stat, { [game]: stat }), streak: Object.assign({}, w.streak, { [game]: run }), best: Object.assign({}, w.best, { [game]: Math.max(run, w.best[game] || 0) }) });
-    const got = LIST.filter((a) => n.got.indexOf(a.id) < 0 && progress(n, a) >= a.n);
+    const got = LIST.filter((a) => n.got.indexOf(a.id) < 0 && progress(n, a) >= a.n).map((a) => Object.assign({}, a, { prize: V.grow(a.prize, w) }));
     if (got.length) n = Object.assign({}, n, { got: n.got.concat(got.map((a) => a.id)), tea: n.tea + got.reduce((t, a) => t + a.prize, 0) });
     const lv = V.gain(n, 'oyun', points(game, ev, res, now) + got.length * GOT_XP);
     return { w: lv.w, res, gain: base + bonus + extra, bonus, extra, got, run: res > 0 ? run : 0, up: lv.up };

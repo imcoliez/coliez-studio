@@ -4,16 +4,16 @@ const S = require('../js/oyun-dukkan.js'), W = require('../js/oyun-cuzdan.js'), 
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const rich = () => Object.assign(W.load(), { tea: 5000 });
 
-test('her rafta on bes urun (uclu bes tam sira, butun raflar esit): ilki bedava, on biri artan fiyatli, son ucu yalnizca levelle', () => {
+test('her rafta yirmi urun (2, 4 ve 5 sutunda tam sira, butun raflar esit): ilki bedava, on besi artan fiyatli, son dordu yalnizca levelle', () => {
   for (const s of S.SLOTS) {
     const l = S.list(s);
-    assert.equal(l.length, 15, s);
+    assert.equal(l.length, 20, s);
     assert.equal(l[0].price, 0);
-    l.slice(12).forEach((x) => { assert.equal(x.price, 0); assert.ok(x.lock && x.lock.level >= 5 && x.lock.level <= 10000, s + x.id); });
-    l.slice(0, 12).forEach((x) => assert.equal(x.lock, null));
-    l.slice(1, 12).forEach((x, i) => assert.ok(x.price > l[i].price, s + ':' + x.id));
+    l.slice(16).forEach((x) => { assert.equal(x.price, 0); assert.ok(x.lock && x.lock.level >= 5 && x.lock.level <= 10000, s + x.id); });
+    l.slice(0, 16).forEach((x) => assert.equal(x.lock, null));
+    l.slice(1, 16).forEach((x, i) => assert.ok(x.price > l[i].price, s + ':' + x.id));
     l.forEach((x) => assert.ok(x.name[0] && x.name[1]));
-    assert.equal(new Set(l.map((x) => x.id)).size, 15);
+    assert.equal(new Set(l.map((x) => x.id)).size, 20);
   }
   Object.values(S.BOLUM).forEach((b) => assert.equal(b.length, 4));
   assert.deepEqual(Object.values(S.IKRAM_YER).map((l) => l.length), [4, 4]);   // iki ikram bolumu de esit
@@ -39,7 +39,7 @@ test('ismarlama sayilir', () => {
 });
 test('alinanlar kayittan geri gelir ve oyun oynaninca kaybolmaz', () => {
   const a = S.buy(rich(), 'masa', 'yesil'), b = W.load(JSON.parse(JSON.stringify(a)));
-  assert.equal(S.worn(b, 'masa'), 'yesil'); assert.equal(S.count(b).n, 1); assert.equal(S.count(b).all, 224);
+  assert.equal(S.worn(b, 'masa'), 'yesil'); assert.equal(S.count(b).n, 1); assert.equal(S.count(b).all, 304);
   const c = W.after(b, 'pisti', ['youPisti'], {}, { score: [0, 0] }, 0).w;
   assert.equal(S.worn(c, 'masa'), 'yesil');
 });
@@ -82,15 +82,16 @@ test('levelle acilan urun parayla alinmaz; level gelince kendiliginden acilir, k
   const up = LV.gain(w, 'oyun', LV.total(x.lock.level)), y = W.load(JSON.parse(JSON.stringify(S.use(up.w, 'masa', 'sampiyon'))));
   assert.equal(S.worn(y, 'masa'), 'sampiyon'); assert.equal(up.up.to, x.lock.level);
   assert.deepEqual(S.between('oyun', 1, x.lock.level).map((z) => z.id), ['sampiyon']);
-  assert.equal(S.rewards('oyun').length, 24); assert.equal(S.rewards('is').length, 24);   // iki yol esit
-  assert.equal(S.rewards('is')[23].lock.level, 10000);
+  assert.equal(S.rewards('oyun').length, 32); assert.equal(S.rewards('is').length, 32);   // iki yol esit
+  assert.equal(S.rewards('is')[31].lock.level, 10000);
 });
 
 test('menu, dukkan ve basarimlar her panel genisliginde ayni hizada: tek genislik, ortada, siralar tam', () => {
   const css = read('css/oyun-canli.css'), masa = read('js/oyun-masa.js');
   assert.match(css, /\.oy-ust,\.oy-menu,\.oy-basarim\{width:100%;max-width:var\(--oy-en,860px\);margin-left:auto;margin-right:auto\}\.oy-ust \.oy-ikili\{max-width:none\}/);
   assert.match(css, /min-width:700px\)\{\.oy-ust \.oy-ikili,\.oy-menu\{grid-template-columns:repeat\(3,/);
-  assert.equal(S.list('masa').length % 5, 0); assert.equal(S.list('masa').length % 3, 0);
+  for (const k of S.SLOTS) for (const n of [2, 4, 5]) assert.equal(S.list(k).length % n, 0, k);
+  assert.match(read('css/oyun-dukkan.css'), /\.dk-raf\{display:grid;grid-template-columns:repeat\(4,.*max-width:480px\)\{\.dk-raf\{grid-template-columns:repeat\(2,/);
   const games = Object.keys(L.TEXT).filter((k) => masa.includes(`${k}Sub`) || L.TEXT[k + 'Sub']);
   assert.equal(games.length % 3, 0); assert.equal(games.length % 2, 0);
 });

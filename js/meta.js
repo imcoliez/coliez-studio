@@ -186,22 +186,20 @@
     return `${T('Açıklama')}, ${meta.bolumler.length} ${T('bölüm')}${ep}${warn}`;
   }
 
-  // ---------- Shorts aciklamasi: bir videodan cikan butun dikey videolara ortak tek metin (Shorts, Reels, TikTok; kisinin sablonu, bolumsuz) ----------
+  // ---------- Shorts aciklamasi: bir videodan cikan butun dikey videolara ortak iki metin: YouTube Shorts ve Instagram Reels / TikTok (baglantisiz, kisa) ----------
   // list: [{olay, text}]
-  const SHORTS_FILE = 'Dikey video açıklaması';
-  const saveShorts = (dir, text) => fs.writeFileSync(path.join(dir, T(SHORTS_FILE) + '.txt'), '\ufeff' + String(text).replace(/\r?\n/g, '\r\n') + '\r\n', 'utf8');
+  const TALL = { vr_desc: 'YouTube Shorts açıklaması', vr_reels: 'Instagram Reels açıklaması' };
+  const saveShorts = (dir, id, text) => fs.writeFileSync(path.join(dir, T(TALL[id]) + '.txt'), '\ufeff' + String(text).replace(/\r?\n/g, '\r\n') + '\r\n', 'utf8');
   async function shortsDesc(list, game, dir) {
     const st = window.ACSTUDIO, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'coliez-')), inp = path.join(tmp, 'istek.json'), out = path.join(tmp, 'sonuc.json');
-    $('vr_descbox').style.display = 'none'; $('vr_desc').value = '';   // yazilamazsa onceki videonun aciklamasi ekranda kalmasin
+    $('vr_descbox').style.display = 'none'; Object.keys(TALL).forEach((id) => { $(id).value = ''; });   // yazilamazsa onceki videonun aciklamasi ekranda kalmasin
     st.needLlm();
     try {
       fs.writeFileSync(inp, JSON.stringify({ game: game || '', aliases: (game && window.ACLOGO && window.ACLOGO.shortNames(game)) || [], channel: st.creator(), handle: ownHandle(st), template: tplText(), items: list }), 'utf8');
       await st.run(st.P.mainPy(), [st.P.script('shorts_meta.py'), '--input', inp, '--out', out, '--llama', st.P.llama(), '--model', st.P.llm()], null, null);
       checkCancel();
-      const text = JSON.parse(fs.readFileSync(out, 'utf8')).aciklama;
-      saveShorts(dir, text);
-      $('vr_desc').value = text;
-      $('vr_desc').dataset.dir = dir;
+      const r = JSON.parse(fs.readFileSync(out, 'utf8')), text = { vr_desc: r.aciklama, vr_reels: r.reels };
+      Object.keys(TALL).forEach((id) => { saveShorts(dir, id, text[id]); $(id).value = text[id]; $(id).dataset.dir = dir; });
       $('vr_descbox').style.display = '';
       log(`✔ ${T('Dikey video açıklaması kaydedildi')}: ${dir}`);
     } finally {
@@ -210,11 +208,12 @@
     }
   }
   $('vr_desccopy').onclick = () => copy($('vr_desc').value, $('vr_desccopy'));
-  $('vr_desc').onchange = () => {
-    const d = $('vr_desc').dataset.dir;
+  $('vr_reelscopy').onclick = () => copy($('vr_reels').value, $('vr_reelscopy'));
+  Object.keys(TALL).forEach((id) => { $(id).onchange = () => {
+    const d = $(id).dataset.dir;
     if (!d || !fs.existsSync(d)) return;
-    try { saveShorts(d, $('vr_desc').value); } catch (e) { log('⚠ ' + e.message); }
-  };
+    try { saveShorts(d, id, $(id).value); } catch (e) { log('⚠ ' + e.message); }
+  }; });
 
   $('m_go').onclick = () => A.sourceJob((f) => make(f, {}), 'm_stat', null, T('Açıklama ve etiketler'));
   $('m_copy').onclick = () => copy($('m_desc').value, $('m_copy'));

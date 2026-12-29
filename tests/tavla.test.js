@@ -76,7 +76,7 @@ test('tea: 21 bets come out of and go back into the same purse', () => {
   for (let i = 0; i < 200 && w.tea >= 10; i++) {
     const a = s.phase === 'bet' || s.phase === 'done' ? { t: 'bet', v: 10 } : s.phase === 'sigorta' ? { t: 'insure', v: false } : s.phase === 'dealer' ? { t: 'dealer' } : { t: 'stand' };
     const r = B.act(s, B.turn(s), a), p = W.after(w, 'b21', r.ev, s, r.state, B.turn(s)), prizes = p.got.reduce((n, x) => n + x.prize, 0);
-    assert.equal(p.w.tea, r.state.chips + prizes + (p.up ? p.up.tea : 0));
+    assert.equal(p.w.tea, r.state.chips + prizes + p.gain + (p.up ? p.up.tea : 0));   // gain: biten elin kucuk cayi
     w = p.w; s = Object.assign({}, r.state, { chips: w.tea });
   }
   assert.ok(w.stat.b21.win > 0);

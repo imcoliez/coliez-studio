@@ -52,7 +52,7 @@
   }
   function speak(ev) {
     const j = job(), line = L.say({ game, ev, lang: lang(), busy: j.busy, pct: j.pct, last: said });
-    if (line && ui) { said = line; ui.say.textContent = line.replace(/\{KEDI\}/g, window.ACKEDI ? window.ACKEDI.name() : 'Demlik'); ui.say.classList.remove('pop'); ui.say.getBoundingClientRect(); ui.say.classList.add('pop'); }
+    if (line && ui) { said = line; ui.say.textContent = line.replace(/\{KEDI\}/g, () => (window.ACKEDI ? window.ACKEDI.name() : 'Demlik')); ui.say.classList.remove('pop'); ui.say.getBoundingClientRect(); ui.say.classList.add('pop'); }
   }
   function react(events) {
     const ev = events.slice().reverse().find((e) => L.lines(game, e));
@@ -107,7 +107,7 @@
   // Eklentiyle is yapildikca kurgu leveli artar (js/main.js playDone); oyunlar hic acilmamis olsa da sayilir
   const profile = () => { if (window.ACCHANBAR) window.ACCHANBAR.show(); };      // ana sayfadaki profil guncel kalsin
   function work(minutes) {
-    const r = LV.gain(data.purse, 'is', LV.job(minutes)), pay = LV.pay(minutes), all = pay + (r.up ? r.up.tea : 0);
+    const r = LV.gain(data.purse, 'is', LV.job(minutes)), pay = LV.pay(minutes, r.w), all = pay + (r.up ? r.up.tea : 0);
     data.purse = Object.assign({}, r.w, { tea: r.w.tea + pay }); save(); profile();
     if (window.ACCHANBAR) window.ACCHANBAR.won(`+${num(all)} ${t('tea')}`);
     if (open && ui) { render(); earned({ gain: pay, got: [], up: r.up }); if (r.up) speak('level'); }
@@ -263,7 +263,8 @@
       ui.acts.append(a('hit', 'hit', true, 'hit'), a('stand', 'stand', true, 'stand'), a('double', 'double', can.double, 'double'), a('split', 'split', can.split, 'split'), btn('', t('hint'), () => { tip = G.hint(state()); render(); tip = null; }, 'hint'));
       if (tip) { const b = ui.acts.querySelector(`[data-k="${tip}"]`); if (b) b.classList.add('oy-ipucu'); }
     } else if (s.phase === 'sigorta') {
-      ui.acts.append(row('oy-hint', el('span', '', t('insureAsk'))), btn('', `${t('insure')} (${s.bet / 2})`, () => play(0, { t: 'insure', v: true }), 'insure'), btn('oy-go', t('noInsure'), () => play(0, { t: 'insure', v: false }), 'next'));
+      const sure = btn('', `${t('insure')} (${s.bet / 2})`, () => play(0, { t: 'insure', v: true }), 'insure'); sure.disabled = s.chips < s.bet / 2;
+      ui.acts.append(row('oy-hint', el('span', '', t('insureAsk'))), sure, btn('oy-go', t('noInsure'), () => play(0, { t: 'insure', v: false }), 'next'));
     } else if (s.phase === 'dealer') ui.acts.append(tag(t('thinking')));
     else if (s.chips < G.BETS[0]) ui.acts.append(btn('oy-go', t('restart'), () => play(0, { t: 'restart' }), 'restart'));
     else ui.acts.append(tag(t('bet')), ...G.BETS.map((n) => { const b = btn('oy-pulbtn' + (n === s.bet ? ' son' : ''), undefined, () => play(0, { t: 'bet', v: n }), 'bet' + n); b.append(D.chip(n)); b.setAttribute('aria-label', String(n)); b.disabled = n > s.chips; return b; }));
@@ -780,7 +781,7 @@
     ui.say.setAttribute('aria-live', 'polite'); ui.paid.setAttribute('aria-live', 'polite'); ui.strip.hidden = true;
     ui.strip.onclick = () => { const asks = ui.strip.dataset.asks === '1'; show(false); if (asks && window.ACBOT) window.ACBOT.show(false); };
     if (window.ACMASCOT) ui.face.appendChild(window.ACMASCOT.make(64));
-    box.append(row('oy-top', ui.menu, ui.title, ui.score, ui.tea, ui.sound, ui.ask, ui.close), ui.strip, ui.paid, ui.help, row('oy-foe', ui.face, ui.say, window.ACKEDI ? window.ACKEDI.make(54) : null), ui.table, ui.mine, ui.acts);
+    box.append(row('oy-top', ui.menu, ui.title, ui.score, ui.tea, ui.sound, ui.ask, ui.close), ui.strip, ui.paid, ui.help, row('oy-foe', ui.face, window.ACKEDI ? window.ACKEDI.make(54) : null, ui.say), ui.table, ui.mine, ui.acts);
     box.addEventListener('keydown', keys); box.addEventListener('pointerdown', () => { held = Date.now(); }, true);
     document.body.appendChild(box);
   }

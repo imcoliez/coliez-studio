@@ -512,7 +512,7 @@
   #kisi_cay{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:#ffe3a1;font-variant-numeric:tabular-nums}#kisi_cay svg{width:17px;height:17px}
   .kisi button:focus-visible{outline:2px solid var(--accent-hi);outline-offset:3px}
   body:is(.allrun,.oyun-acik) .kisi *{animation-play-state:paused!important}
-  @media (max-width:400px){.kisi{gap:18px;padding:18px 10px 18px 24px}.kisi .kisi-yuz,.kisi .kisi-yuz .chface{width:60px;height:60px}.kisi .kisi-dukkan{width:66px}.kisi-dukkan .mk{width:44px;height:44px}.kisi-lv{grid-template-columns:1fr;gap:5px}.kisi-lv .lv-kutu{gap:3px}.kisi-lv .lv-kutu b{font-size:12.5px}.kisi-lv .lv-cubuk{height:5px}.kisi-orta>b{font-size:17px}}
+  @media (max-width:400px){.kisi{gap:18px;padding:18px 10px 18px 24px}.kisi .kisi-yuz,.kisi .kisi-yuz .chface{width:60px;height:60px}.kisi .kisi-dukkan{width:auto;min-width:66px}.kisi-dukkan .mk{width:44px;height:44px}.kisi-lv{grid-template-columns:1fr;gap:5px}.kisi-lv .lv-kutu{gap:3px}.kisi-lv .lv-kutu b{font-size:12.5px}.kisi-lv .lv-cubuk{height:5px}.kisi-orta>b{font-size:17px}}
   /* ses duzeyleri */
   .sesduz{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 46px;align-items:center;gap:10px;margin-top:8px}.sesduz label{margin:0;font-size:14.5px;line-height:1.3}.sesduz b{font-variant-numeric:tabular-nums;text-align:right}.sesduz input[type=range]{width:100%!important}
   .sesduz:has(button){grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 46px auto}
@@ -1331,10 +1331,14 @@
       <div class="mini" id="vr_acts" style="display:none"><button id="vr_expall">Seçilenleri MP4 çıkar</button><button id="vr_markall" class="sec">Marker</button><button id="vr_open" class="sec">Klasörü aç</button></div>
       <div id="vr_stat" class="jobstat"></div>
       <div id="vr_descbox" style="display:none">
-        <div class="grp">Dikey video açıklaması</div>
-        <div class="hint">Bu videodan çıkanların hepsinde kullan: YouTube Shorts, Instagram Reels, TikTok.</div>
-        <textarea id="vr_desc" rows="8"></textarea>
+        <div class="grp">YouTube Shorts açıklaması</div>
+        <div class="hint">Bu videodan çıkan bütün Shorts'larda kullan. Link yok: YouTube, Shorts açıklamasındaki linkleri tıklatmıyor.</div>
+        <textarea id="vr_desc" rows="7"></textarea>
         <div class="mini"><button id="vr_desccopy" class="sec">Açıklamayı kopyala</button></div>
+        <div class="grp">Instagram Reels açıklaması</div>
+        <div class="hint">Reels ve TikTok için. En çok 5 etiket, link yok; linklerini profiline koy.</div>
+        <textarea id="vr_reels" rows="7"></textarea>
+        <div class="mini"><button id="vr_reelscopy" class="sec">Açıklamayı kopyala</button></div>
       </div>
       <div id="vr_covers" class="thumbs vthumbs"></div>
       <div id="vr_cedit" style="display:none">

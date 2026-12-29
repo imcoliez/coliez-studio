@@ -36,11 +36,22 @@ test('iki level de oyun kazancını ölçülü artırır: ilk levelde yok, birli
   const lost = (w) => W.after(w, 'pisti', ['matchWon'], { score: [10, 51], goal: 51 }, { score: [10, 51], goal: 51 }, 0), l = lost(at(100, 100));
   assert.equal(l.extra, Math.round((l.gain - l.extra) * 0.32));   // kaybedilen elde tek kat
   const b = { phase: 'play', chips: 0, bet: 50, hands: [] }, win = (w, r) => W.after(w, 'b21', [], b, { phase: 'done', chips: r === 'win' ? 100 : 0, bet: 50, hands: [{ c: [], bet: 50, res: r }] }, 0);
-  assert.equal(win(at(100, 100), 'win').extra, 8); assert.equal(win(at(100, 100), 'lose').extra, 0);
+  assert.equal(win(at(100, 100), 'win').extra, 9); assert.equal(win(at(100, 100), 'lose').extra, 1);   // biten her 21 eli kucuk bir cay getirir
 });
 
 test('biten kurgu isi cay getirir: kisa is az, uzun is olculu', () => {
   assert.deepEqual([LV.pay(0), LV.pay('x'), LV.pay(12), LV.pay(1e9)], [10, 10, 22, 70]);
+  let was = 0;
+  for (const l of [1, 10, 100, 1000, LV.MAX]) { const w = { xp: { oyun: LV.total(l), is: LV.total(l) } }, n = LV.pay(12, w); assert.ok(n >= was && n <= 33, `${l}: ${n}`); was = n; }
+  assert.equal(was, 33);
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/oyun-masa.js'), 'utf8');
   assert.ok(/tea: r\.w\.tea \+ pay/.test(src));
+});
+
+test('level atladıkça gelen çay ve başarım ödülü levelle büyür', () => {
+  const one = (l) => LV.tea(l, l + 1);
+  assert.equal(one(1), 5); assert.ok(one(100) > one(1)); assert.ok(one(2000) > one(100)); assert.equal(one(5001), 30);
+  const end = { score: [51, 10], goal: 51 }, at = (l) => Object.assign(W.load(), { xp: { oyun: LV.total(l), is: LV.total(l) } });
+  const prize = (l) => { const r = W.after(at(l), 'pisti', ['matchLost'], end, end, 0), a = r.got.find((x) => x.id === 'pisti1') || r.got[0]; return a ? a.prize : 0; };
+  assert.ok(prize(1) > 0 && prize(LV.MAX) > prize(1), `${prize(1)} ${prize(LV.MAX)}`);
 });

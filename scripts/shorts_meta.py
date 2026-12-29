@@ -1,7 +1,9 @@
-"""Dikey video aciklamasi: bir videodan cikan BUTUN Shorts / Reels / TikTok videolarinda kullanilacak tek aciklama, kisinin kendi sablonuyla (bolumler olmadan).
+"""Dikey video aciklamalari: bir videodan cikan BUTUN dikey videolarda kullanilir. Biri YouTube Shorts, biri Instagram Reels / TikTok icin.
+Uzun videonun sablonu (baglantilar, bilgisayar ozellikleri) buraya girmez: Shorts aciklamasinda baglantilar 31.08.2023'ten beri tiklanmaz, Reels altyazisinda da tiklanmaz ve
+kalabalik durur; Instagram Aralik 2025'ten beri gonderi basina en cok 5 hashtag alir. Baglantilar profilde durur, sablonda baglanti varsa oraya yonlendirilir.
 
 istek: {"game", "aliases": [...], "channel", "handle", "template", "items": [{"olay", "text"}]}
-sonuc: {"aciklama", "etiket_metni", "hashtagler", "sure_sn"}
+sonuc: {"aciklama", "reels", "etiket_metni", "hashtagler", "sure_sn"}
 """
 import argparse
 import json
@@ -34,21 +36,33 @@ Emoji, küfür, argo YOK. Sadece JSON döndür."""
 SCHEMA = {'type': 'object', 'required': ['aciklama', 'etiketler', 'turler', 'soru'], 'properties': {
     'aciklama': {'type': 'string', 'maxLength': 420}, 'etiketler': {'type': 'array', 'maxItems': 8, 'items': {'type': 'string', 'maxLength': 40}},
     'turler': {'type': 'array', 'maxItems': 3, 'items': {'type': 'string', 'maxLength': 40}}, 'soru': {'type': 'string', 'maxLength': vm.QUESTION_MAX}}}
-# Ayni metin YouTube Shorts, Instagram Reels ve TikTok'a yapisir: hicbirine ozel soz yok
-ASK_SUPPORT = ("Videonun tamamı YouTube kanalımda. Beğenmeyi, abone olmayı ve takip etmeyi unutma!", "Uzun hâli YouTube'da; beğen, takip et, sıradakini kaçırma!",
-               'Hoşuna gittiyse beğen, devamı için abone ol ve takip et!')
-FORMATS = ['#shorts', '#reels', '#keşfet']
-CAPTION_MAX = 2200          # Instagram siniri (YouTube 5000)
+SUPPORT = {
+    'shorts': ('Videonun tamamı kanalımda. Beğenmeyi ve abone olmayı unutma!', 'Uzun hâli kanalda; beğen, abone ol, sıradakini kaçırma!', 'Hoşuna gittiyse beğen, devamı için abone ol!'),
+    'reels': ('Uzun hâli için profilime bak. Beğenmeyi ve takip etmeyi unutma!', 'Devamı profilimde; beğen, takip et, sıradakini kaçırma!', 'Hoşuna gittiyse beğen, devamı için takip et!')}
+LINKS = 'Linkler profilde.'
+HAS_LINK = re.compile(r'https?://|www\.|\b[\w-]+\.(?:com|gg|tv|net|me)/', re.I)
+FORMATS = {'shorts': ['#shorts'], 'reels': ['#reels', '#keşfet']}
+MARKS_MAX = 5               # Instagram siniri; YouTube'da da az ve ilgili etiket yeter
 
 
-def call_text(question, seed):
-    q = vm.clean_line(question, vm.QUESTION_MAX)
-    n = sum(ord(c) * (i + 1) for i, c in enumerate(seed))
-    return (q if q.endswith('?') else 'En komik an sence hangisiydi?') + ' ' + vm.ASK_COMMENT[n % len(vm.ASK_COMMENT)] + '\n' + ASK_SUPPORT[n // 3 % len(ASK_SUPPORT)]
+def pick_n(seed):
+    return sum(ord(c) * (i + 1) for i, c in enumerate(seed))
+
+
+def call_text(question, seed, where, links):
+    q, n = vm.clean_line(question, vm.QUESTION_MAX), pick_n(seed)
+    return (q if q.endswith('?') else 'En komik an sence hangisiydi?') + ' ' + vm.ASK_COMMENT[n % len(vm.ASK_COMMENT)] + '\n' + SUPPORT[where][n // 3 % 3] + (' ' + LINKS if links else '')
+
+
+def marks(own, names, where):
+    """Oyun, kanalin adi ve kulpu her zaman; kalan yere yerin kendi etiketi ve videodan bir etiket"""
+    mine = ['#' + n.replace(' ', '') for n in names]
+    out = [t for t in own if t not in mine][:1] + mine + FORMATS[where] + [t for t in own if t not in mine][1:]
+    return list(dict.fromkeys(out))[:MARKS_MAX]
 
 
 def build(raw, req):
-    """Model cevabini denetler ve kisinin sablonuna yerlestirir; cevap bozuksa anlarin kendi cumleleri kullanilir."""
+    """Model cevabini denetler; cevap bozuksa anlarin kendi cumleleri kullanilir."""
     try:
         d = json.loads(raw)
     except ValueError:
@@ -65,16 +79,12 @@ def build(raw, req):
     text = vm.describe(said, vm.first_line_start(channel, vm.shown_name(game, aliases, speech)), game, [{'olay': ''}] + [{'olay': e} for e in events if e][:SENTENCES], guard)
     text = re.sub(r'(^|! )Bu videoda (\w)', lambda m: m.group(1) + vm.upper_tr(m.group(2)), text)
     ask = str(d.get('soru') or '')
-    text += '\n\n' + call_text(ask if good(ask) else '', text)
     tags = vm.make_tags([t for t in map(str, d.get('etiketler') or []) if guard.clean(t)], game, aliases, evidence, channel, None, False,
                         [t for t in map(str, d.get('turler') or []) if good(t)], None, handle)
     own = vm.make_hashtags(game, aliases, channel, tags, handle)
-    marks = own[:3] + FORMATS + own[3:]     # YouTube basligin ustunde ilk ucunu gosterir: oyun ve kanal
-    line = ' '.join(marks)      # virgullu etiketler yalnizca YouTube'un etiket kutusuna gider, altyazi metnine yazilmaz
-    whole = vm.link_up(re.sub(r'\n{3,}', '\n\n', vm.fill_template(req.get('template') or vm.DEFAULT_TEMPLATE, text, '', line, ''))).strip()
-    if len(whole) > CAPTION_MAX:
-        whole = text + '\n\n' + line
-    return {'aciklama': whole, 'etiket_metni': vm.tag_line(tags), 'hashtagler': marks}
+    names, links = vm.own_names(channel, handle), bool(HAS_LINK.search(req.get('template') or ''))
+    whole = {w: text + '\n\n' + call_text(ask if good(ask) else '', text, w, links) + '\n\n' + ' '.join(marks(own, names, w)) for w in SUPPORT}
+    return {'aciklama': whole['shorts'], 'reels': whole['reels'], 'etiket_metni': vm.tag_line(tags), 'hashtagler': marks(own, names, 'shorts')}
 
 
 def write(llm, req):

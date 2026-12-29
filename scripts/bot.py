@@ -446,6 +446,8 @@ NO_EYES = "Görsellere bakamıyorum, bir parça eksik. Ayarlar'dan Güncellemele
 SWEAR = re.compile(r"\b(siktir\w*|sikt\w*|sike(yim|rim|r|cem)\w*|sikik\w*|amk|aq|amına\w*|amını\w*|orospu\w*|piç\w*|göt(ü|ün|üne|ünü|veren)?|yarrak\w*|yarak|bok(tan|u|unu|un|a|lar)?|şerefsiz\w*|gerizekal\w*|(salak|aptal)(?!ça|\w*\s+gibi|\w*\s+hisse)\w*|fuck\w*|shit\w*|bitch\w*)\b", re.I)
 
 
+# Kulak her sozu dogru yazamaz: tuhaf duran sozcuk sesce benzeriyle, konusmanin gidisine gore anlasilir
+HEARD_NOTE = '\n\n(Kişinin sözü mikrofondan yazıya döküldü, bir iki sözcük yanlış duyulmuş olabilir. Tuhaf duran sözcüğü konuşmanın gidişine göre, sesçe benzeyen doğrusuyla anla ve düzeltmeden cevap ver. Cümleden hiçbir anlam çıkmıyorsa uydurma, ne dediğini kısaca sor.)'
 PHONE_MOST = 4               # telefonda iki kisa cumle istenir; emniyet siniri, panel gelenin hepsini okur
 
 
@@ -558,7 +560,7 @@ def main():
         elif not on_work and not PREMIERE.search(question):
             text += '\n\n(Bu bir sohbet. Panelden, sekmelerden, video kurgusundan söz etme; işe bağlama, yalnızca söylenene içten bir karşılık ver.)'
         if job.get('phone'):
-            text += '\n\n(Telefondasınız, cevabın sesli söylenecek: en çok iki kısa cümle, liste ve yıldız yok. İlk cümle en çok beş kelimelik doğal bir karşılık olsun.)'
+            text += '\n\n(Telefondasınız, cevabın sesli söylenecek: en çok iki kısa cümle, liste ve yıldız yok. İlk cümle en çok beş kelimelik doğal bir karşılık olsun.)' + HEARD_NOTE
         temp = IDEA_TEMP if guide else 0.35
         most = 0 if guide else most_sentences(question, on_work, pic)
         if job.get('phone'):

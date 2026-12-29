@@ -36,6 +36,18 @@ class DictateTest(unittest.TestCase):
         self.assertEqual(D.kept([seg('Önce kontrol es, sonra kontrol z yap, sesi kontrol et.')], True), 'Önce Ctrl+S, sonra Ctrl+Z yap, sesi kontrol et.')
         self.assertTrue(D.ended([], 2.5, D.QUIET_END, D.KEEP_BACK + D.CUT_QUIET))
 
+    def test_quiet_and_humming_sound_is_cleaned(self):
+        import numpy as np
+        t = np.arange(D.SR * 2) / D.SR
+        voice, hum = 0.01 * np.sin(2 * np.pi * 300 * t), 0.02 * np.sin(2 * np.pi * 50 * t)
+        y = D.tidy_sound(np, (voice + hum).astype(np.float32))
+        f = np.abs(np.fft.rfft(y))
+        self.assertEqual((len(y), y.dtype), (len(t), np.float32))
+        self.assertGreater(f[600], 5 * f[100])
+        self.assertGreater(np.abs(y).max(), 0.25)
+        self.assertLessEqual(np.abs(D.tidy_sound(np, np.ones(3200, np.float32) * 0.9)).max(), 1)
+        self.assertEqual(np.abs(D.tidy_sound(np, np.zeros(3200, np.float32))).max(), 0)
+
     def test_waiting_mic_keeps_the_start_of_the_words(self):
         import tempfile
         import numpy as np
