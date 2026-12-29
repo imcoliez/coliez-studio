@@ -96,3 +96,5 @@ body.oyun-acik .mk-say{display:none}
 .oyun .oy-sq.ipucu{box-shadow:inset 0 0 0 4px #7fb0ff}
 .oy-alinan{display:flex;flex-wrap:wrap;align-items:center;min-height:20px;width:100%;padding:0 4px}
 .oy-alinan .oy-piece{width:18px;height:18px}
+/* tas iki tasin arasina girerken yeri gosteren cizgi */
+.oy-rack .arasol{box-shadow:-4px 0 0 #ffd766!important}.oy-rack .arasag{box-shadow:4px 0 0 #ffd766!important}

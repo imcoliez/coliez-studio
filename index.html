@@ -512,6 +512,9 @@
   .kisi button:focus-visible{outline:2px solid var(--accent-hi);outline-offset:3px}
   body:is(.allrun,.oyun-acik) .kisi *{animation-play-state:paused!important}
   @media (max-width:400px){.kisi{gap:18px;padding:18px 10px 18px 24px}.kisi .kisi-yuz,.kisi .kisi-yuz .chface{width:60px;height:60px}.kisi .kisi-dukkan{width:66px}.kisi-dukkan .mk{width:44px;height:44px}.kisi-lv{grid-template-columns:1fr;gap:5px}.kisi-lv .lv-kutu{gap:3px}.kisi-lv .lv-kutu b{font-size:12.5px}.kisi-lv .lv-cubuk{height:5px}.kisi-orta>b{font-size:17px}}
+  /* ses duzeyleri */
+  .sesduz{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 46px;align-items:center;gap:10px;margin-top:8px}.sesduz label{margin:0;font-size:14.5px;line-height:1.3}.sesduz b{font-variant-numeric:tabular-nums;text-align:right}.sesduz input[type=range]{width:100%!important}
+  .sesduz:has(button){grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 46px auto}
   /* kanal vitrini: resim + oyunda takili cerceve, ad, unvan, iki level */
   .chvit{position:relative;flex-direction:column;gap:0!important;margin-top:10px;padding:0 14px 14px!important;overflow:hidden;border-radius:18px!important;border-color:var(--cer2)!important;background:linear-gradient(180deg,#143265 0,#0f2447 48%,#0c1c3a 100%)!important;text-align:center}
   .chvit>*:not(.ok-isik){position:relative}
@@ -969,6 +972,7 @@
 <script defer src="js/oyun-dukkan.js"></script>
 <script defer src="js/oyun-cerceve.js"></script>
 <script defer src="js/oyun-vitrin.js"></script>
+<script defer src="js/volume.js"></script>
 <script defer src="js/oyun-ses.js"></script>
 <script defer src="js/oyun-muhur.js"></script>
 <script defer src="js/ayresim.js"></script>
@@ -1665,9 +1669,13 @@
     <div class="group">
       <label style="margin-top:0">Dil / Language</label>
       <select id="uilang"><option value="auto">Otomatik (Premiere dili)</option><option value="tr">Türkçe</option><option value="en">English</option></select>
-      <label class="chk"><input id="donesound" type="checkbox" checked> İşlem bitince ses çal</label>
       <label class="chk"><input type="checkbox" id="mk_talk"> Chat Coliez arada kendiliğinden konuşsun</label>
-      <div class="row"><label>Ses seviyesi: <b id="donevolv">100</b>%</label><input id="donevol" type="range" min="0" max="100" step="5" value="100" style="width:110px"><button id="testsound" class="sec tiny" title="Sesi dene">▶</button></div>
+    </div>
+    <div class="group" id="ses_ayar">
+      <b>Sesler</b>
+      <div class="hint">Her sesi ayrı ayarla. Sıfırda o ses kapalıdır.</div>
+      <label style="display:none"><input id="donesound" type="checkbox" checked></label>
+      <div class="row sesduz"><label for="donevol">İşlem bitince çalan ses</label><input id="donevol" type="range" min="0" max="100" step="5" value="100"><b>%<span id="donevolv">100</span></b><button id="testsound" class="sec tiny" title="Sesi dene">▶</button></div>
     </div>
     <details><summary>Gelişmiş analiz</summary>
       <label>Minimum konuşma süresi (sn) <small>daha kısa sesler gürültü sayılır</small></label>

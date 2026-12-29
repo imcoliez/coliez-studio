@@ -135,6 +135,32 @@ test('okey: "Diz" hicbir tasi kaybetmez', () => {
   }
 });
 
+test('okey: Seri Diz ve Cift Diz her peri ayri birakir, iki sirayi da kullanir, tas kaybetmez', () => {
+  for (let seed = 1; seed <= 60; seed++) for (const kind of ['per', 'cift']) {
+    const s = O.create(seed), a = O.arrange(s.hands[0], s.ind, kind), r = O.lay(a.sets, a.rest, s.ind, 12);
+    assert.strictEqual(r.length, 24);
+    assert.deepStrictEqual(r.filter(Boolean).sort(), s.hands[0].slice().sort());
+    assert.ok(r.slice(0, 12).some(Boolean) && r.slice(12).some(Boolean));
+    a.sets.forEach((g) => {
+      const at = r.indexOf(g[0]), end = at + g.length;
+      assert.deepStrictEqual(r.slice(at, end), g);
+      assert.ok(at % 12 === 0 || r[at - 1] === null, `per bitisik: ${seed} ${kind}`);
+      assert.ok(end % 12 === 0 || r[end] === null, `per bitisik: ${seed} ${kind}`);
+    });
+  }
+});
+
+test('okey: tas iki tasin arasina girer, otekiler kayar, yer degistirmez', () => {
+  const R = (s) => s.split('').map((x) => (x === '.' ? null : x)), J = (r) => r.map((x) => x || '.').join(''), go = (s, f, t, after) => J(O.insert(R(s), f, t, after, 6).rack);
+  assert.strictEqual(go('abc..d......', 5, 1, false), 'adbc........');
+  assert.strictEqual(go('abc..d......', 5, 1, true), 'abdc........');
+  assert.strictEqual(go('abcd........', 0, 2, true), 'bcad........', 'ayni sirada kendi bos yeri kapanir');
+  assert.strictEqual(go('abc.........', 0, 4, false), '.bc.a.......');
+  assert.strictEqual(go('abcdefg.....', 6, 2, false), 'abgcdef.....'.slice(0, 12), 'dolu sirada sondaki tas oteki siraya gecer');
+  assert.strictEqual(go('abcdefg.....', 6, 5, true), 'bcdefga.....');
+  for (let f = 0; f < 12; f++) for (let t = 0; t < 12; t++) for (const a of [true, false]) assert.strictEqual(go('abcdefg.hi..', f, t, a).split('').sort().join(''), '...abcdefghi');
+});
+
 test('200 tohumlu tam el donmadan biter, kart ve tas kaybolmaz', () => {
   for (const [name, G, n] of [['pisti', P, 100], ['okey', O, 30]]) {
     for (let seed = 1; seed <= n; seed++) {

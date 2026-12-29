@@ -423,7 +423,7 @@
   function playLib(f) {
     try {
       if (libAudio) { libAudio.pause(); if (libAudio.srcPath === f.p) { libAudio = null; return; } }
-      libAudio = new Audio(A.fileUrlOf(f.p));
+      libAudio = new Audio(A.fileUrlOf(f.p)); if (window.ACVOL) window.ACVOL.tune(libAudio, 'dinle');
       libAudio.srcPath = f.p;
       libAudio.play().catch((e) => log('⚠ ' + T('Çalınamadı') + ': ' + e.message));
     } catch (e) { log('⚠ ' + T('Çalınamadı') + ': ' + e.message); }

@@ -76,7 +76,7 @@
     const same = audio && audio.srcPath === file;
     stopPlay();
     if (same) return;
-    audio = new Audio(A.fileUrlOf(file) + '?' + (v || 0));
+    audio = new Audio(A.fileUrlOf(file) + '?' + (v || 0)); if (window.ACVOL) window.ACVOL.tune(audio, 'dinle');
     audio.srcPath = file;
     const me = audio;
     me.onended = () => { if (audio === me) audio = null; };

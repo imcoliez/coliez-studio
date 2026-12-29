@@ -137,32 +137,35 @@
   const ENTER = { pisti: 'dagit', b21: 'cip', okey: 'tasdiz', satranc: 'figur', tavla: 'pul', dama: 'dama' };
 
   // ---------- calma ----------
-  let ctx = null, on = true, set = 'klasik';
+  let ctx = null, set = 'klasik';
+  const RESULT = ['elkazan', 'elkaybet', 'kazan', 'kaybet', 'rozet', 'sah'], SHOP = ['kasa', 'cay', 'ye', 'tik', 'yetmez'];
+  const kindOf = (name) => (RESULT.includes(name) ? 'sonuc' : SHOP.includes(name) ? 'dukkan' : 'tas');
+  // Kisinin yuzdeleri (js/volume.js): genel x tur x rakip
+  function loud(name, rival) { const V = root.ACVOL, of = (k) => (V ? V.level(k) : 1); return of('oyun') * of(kindOf(name)) * (rival ? of('rakip') : 1); }
   const made = {};
   function buffer(name, kind) {
     const key = kind + '/' + name;
     if (!made[key]) { const d = render(name, kind, ctx.sampleRate); made[key] = ctx.createBuffer(1, d.length, ctx.sampleRate); made[key].getChannelData(0).set(d); }
     return made[key];
   }
-  // o: {ms: gecikme, vol: 0-1, set: baska takimdan dinletme}
+  // o: {ms: gecikme, vol: 0-1, rival: rakibin hamlesi, set: baska takimdan dinletme}
   function play(name, o) {
-    const w = o || {};
-    if (!on || !RECIPE[name] || root.document.hidden || !root.AudioContext) return;
+    const w = o || {}, user = loud(name, w.rival);
+    if (!(user > 0) || !RECIPE[name] || root.document.hidden || !root.AudioContext) return;
     try {
       if (!ctx) ctx = new root.AudioContext();
       if (ctx.state === 'suspended') ctx.resume();
       const s = ctx.createBufferSource(), g = ctx.createGain(), call = root.ACCALL && root.ACCALL.on && root.ACCALL.on();
       s.buffer = buffer(name, w.set && SETS[w.set] ? w.set : set);
       s.playbackRate.value = RECIPE[name][2] ? 1 : 0.96 + Math.random() * 0.08;   // ust uste ayni ses makine gibi durmaz
-      g.gain.value = (w.vol === undefined ? 1 : w.vol) * (call ? 0.25 : 1);          // telefonda konusurken geride kalir
+      g.gain.value = (w.vol === undefined ? 1 : w.vol) * user * (call ? 0.25 : 1);          // telefonda konusurken geride kalir
       s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + (w.ms || 0) / 1000);
     } catch (e) { ctx = null; }   // ses aygiti yoksa oyun sessiz surer
   }
-  const OTHERS = 0.6;   // rakiplerin hamlesi biraz daha kisik
-  const moved = (game, ev, who) => cues(game, ev, who).forEach(([n, ms]) => play(n, { ms, vol: who ? OTHERS : 1 }));
+  const moved = (game, ev, who) => cues(game, ev, who).forEach(([n, ms]) => play(n, { ms, rival: !!who }));
   const enter = (game) => play(ENTER[game]);
   const rest = () => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); };   // masa kapaninca ses aygiti birakilir
-  const api = { SETS, NAMES: Object.keys(RECIPE), PEAK, render, cues, play, moved, enter, rest, turn(x) { on = !!x; if (!on) rest(); }, use(x) { set = SETS[x] ? x : 'klasik'; } };
+  const api = { SETS, NAMES: Object.keys(RECIPE), PEAK, render, cues, play, moved, enter, rest, kindOf, loud, use(x) { set = SETS[x] ? x : 'klasik'; } };
   root.ACOSES = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

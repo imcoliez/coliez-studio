@@ -35,6 +35,7 @@
       if (x.wins && typeof x.wins === 'object') d.wins = x.wins;
       if (Array.isArray(x.rack)) d.rack = x.rack;
       d.ses = x.ses !== false;
+      if (!d.ses) { window.ACVOL.set('oyun', 0); d.ses = true; }   // eski ac/kapa: kapaliysa yuzde sifir olur
     } catch (e) { /* bozuk kayit: temiz baslanir */ }
     return d;
   }
@@ -274,23 +275,20 @@
     data.rack = rack;
   }
   function sortRack(kind) {
-    const s = state(), a = window.ACOOKEY.arrange(s.hands[0], s.ind, kind), groups = a.sets.concat(a.rest.length ? [a.rest] : []);
-    let gaps = SLOTS - s.hands[0].length;
-    const rack = [];
-    groups.forEach((g) => {
-      const used = rack.length % ROW;
-      if (used && used + 1 + g.length > ROW && ROW - used <= gaps) { gaps -= ROW - used; while (rack.length % ROW) rack.push(null); }
-      else if (used && gaps > 0) { rack.push(null); gaps--; }
-      rack.push(...g);
-    });
-    data.rack = Array.from({ length: SLOTS }, (_, i) => rack[i] || null);
+    const s = state(), a = window.ACOOKEY.arrange(s.hands[0], s.ind, kind);
+    data.rack = window.ACOOKEY.lay(a.sets, a.rest, s.ind, ROW);
     picked = null; save(); render();
     if (!gate && !dealing) SES.play('tasdiz', { vol: 0.8 });
   }
-  function moveTile(from, to) {
-    const r = data.rack.slice(), x = r[from]; r[from] = r[to]; r[to] = x; data.rack = r;
+  // Tasin sag yarisina birakilan onun sagina girer; klavyede gidis yonune gore
+  function rightHalf(slot, e, from) {
+    const r = slot.getBoundingClientRect();
+    return e && e.clientX > 0 ? e.clientX > r.left + r.width / 2 : +slot.dataset.slot > from;
+  }
+  function moveTile(from, to, after) {
+    const m = window.ACOOKEY.insert(data.rack, from, to, !!after, ROW); data.rack = m.rack;
     picked = null; save(); render(); SES.play('tas', { vol: 0.5 });
-    const f = ui.mine.querySelector(`[data-slot="${to}"]`); if (f) f.focus();
+    const f = ui.mine.querySelector(`[data-slot="${m.at}"]`); if (f) f.focus();
   }
   const myTurn = (s) => s.phase === 'play' && s.turn === 0;
   const full = (s) => s.hands[0].length === 15;
@@ -315,8 +313,16 @@
       const rack = ui.mine.querySelector('.oy-rack'); if (rack) rack.classList.add('tasvar');
     }
     drag.ghost.style.transform = `translate(${e.clientX - 14}px,${e.clientY - 20}px)`;
+    mark(e);
+  }
+  // Tas nereye girecekse orada ince bir cizgi yanar
+  function mark(e) {
+    ui.mine.querySelectorAll('.arasol,.arasag').forEach((x) => x.classList.remove('arasol', 'arasag'));
+    const at = e && document.elementFromPoint(e.clientX, e.clientY), slot = at && at.closest('.oy-tas[data-slot]');
+    if (slot && slot !== drag.node) slot.classList.add(rightHalf(slot, e, 0) ? 'arasag' : 'arasol');
   }
   function stopDrag() {
+    if (drag && drag.ghost && ui) mark(null);
     if (drag && drag.ghost) drag.ghost.remove();
     drag = null;
     window.removeEventListener('pointermove', onDrag); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', stopDrag);
@@ -328,34 +334,34 @@
     const rack = ui.mine.querySelector('.oy-rack'); if (rack && picked === null) rack.classList.remove('tasvar');
     swallow = true; setTimeout(() => { swallow = false; }, 0);
     const at = document.elementFromPoint(e.clientX, e.clientY);
-    if (at) d.drop(at);
+    if (at) d.drop(at, e);
   }
-  function dropTile(from, at) {
+  function dropTile(from, at, e) {
     const slot = at.closest('[data-slot]');
-    if (slot) moveTile(from, +slot.dataset.slot);
+    if (slot) moveTile(from, +slot.dataset.slot, rightHalf(slot, e, from));
     else if (at.closest('[data-drop]')) throwTile('discard', data.rack[from]);
     else if (at.closest('[data-end]')) throwTile('finish', data.rack[from]);   // son tas ortaya birakilir: bitis
   }
   function slotEl(s, i) {
     const id = data.rack[i];
-    const press = () => {
+    const press = (e) => {
       if (swallow) return;
       if (picked === null) { if (id) { picked = i; render(); SES.play('tik'); } return; }
       if (picked === i) { picked = null; render(); return; }
-      moveTile(picked, i);
+      moveTile(picked, i, rightHalf(b, e, picked));
     };
     const b = id ? tileEl(id, s.ind, press) : btn('oy-bos', '', press, 'slot' + i);
     if (!id) b.setAttribute('aria-label', t('empty'));
-    else b.addEventListener('pointerdown', (e) => startDrag(e, (at) => dropTile(i, at)));
+    else b.addEventListener('pointerdown', (e) => startDrag(e, (at, up) => dropTile(i, at, up)));
     if (picked === i) b.classList.add('sec');
     b.dataset.slot = i;
     return b;
   }
   // Ortadan ya da soldakinin attigindan al; slot verilirse tas istakada oraya konur
-  function getTile(kind, slot) {
+  function getTile(kind, slot, after) {
     if (!play(0, { t: kind }) || slot === undefined) return;
     const h = state().hands[0], from = data.rack.indexOf(h[h.length - 1]);
-    if (state().phase === 'play' && from >= 0 && from !== slot) moveTile(from, slot);
+    if (state().phase === 'play' && from >= 0 && from !== slot) moveTile(from, slot, after);
   }
   const names = ['you', 'coliez', 'p2', 'p3'];
   function seatEl(s, p) {
@@ -371,7 +377,7 @@
     const x = row('oy-pile4 a' + p, tile);
     if (can) {
       tile.dataset.k = 'take'; tile.classList.add('alinir'); x.append(tag(t('take')));
-      tile.addEventListener('pointerdown', (e) => startDrag(e, (at) => dropNew('take', at)));
+      tile.addEventListener('pointerdown', (e) => startDrag(e, (at, up) => dropNew('take', at, up)));
     }
     if (p === 0) {
       if (myTurn(s) && full(s)) x.classList.add('atilir');
@@ -380,9 +386,9 @@
     }
     return x;
   }
-  function dropNew(kind, at) {
+  function dropNew(kind, at, e) {
     const slot = at.closest('[data-slot]');
-    if (slot || at.closest('.oy-rack')) getTile(kind, slot ? +slot.dataset.slot : undefined);
+    if (slot || at.closest('.oy-rack')) getTile(kind, slot ? +slot.dataset.slot : undefined, !!slot && rightHalf(slot, e, 0));
   }
   function okeyEnd(s) {
     const r = s.result, who = r.who, how = { cift: 'byPairs', okey: 'byOkey', okeyCift: 'byOkey' }[r.kind], over = s.phase === 'match';
@@ -400,7 +406,7 @@
     else {
       const idle = myTurn(s) && !full(s), stock = btn('oy-tas oy-deste', undefined, () => { if (!swallow) getTile('draw'); }, 'draw');
       stock.append(el('b', '', String(s.stock.length))); stock.setAttribute('aria-label', `${t('stock')} ${s.stock.length}`); stock.disabled = !idle;
-      if (idle) { stock.classList.add('alinir'); stock.addEventListener('pointerdown', (e) => startDrag(e, (at) => dropNew('draw', at))); }
+      if (idle) { stock.classList.add('alinir'); stock.addEventListener('pointerdown', (e) => startDrag(e, (at, up) => dropNew('draw', at, up))); }
       const mid = row('oy-orta', row('oy-col', tag(t('indicator')), tileEl(s.ind, s.ind)), row('oy-col', tag(t('stock')), stock));
       mid.dataset.end = '1';
       ui.table.append(row('oy-okey', pileEl(s, 2), seatEl(s, 2), pileEl(s, 1), seatEl(s, 3), mid, seatEl(s, 1), pileEl(s, 3), seatEl(s, 0), pileEl(s, 0)));
@@ -726,6 +732,15 @@
     ui.help.append(row('oy-kural', el('h2', '', `${t(game)}: ${t('how')}`), ...window.ACOYARDIM.steps(game, lang()).map((x) => row('oy-kuralsatir', el('b', '', x.head), el('p', '', x.text))), ok));
     ok.focus();
   }
+  // Ses dugmesi: her tur yuzdeyle ayarlanir (js/volume.js)
+  function sounds() {
+    const X = window.ACVOL, T = window.ACF.T, x = row('oy-kural oy-sesayar', el('h2', '', T('Sesler')), el('p', '', T('Her sesi ayrı ayarla. Sıfırda o ses kapalıdır.')));
+    clearTimeout(timer); clearTimeout(nag);
+    ui.help.hidden = false; ui.help.textContent = '';
+    X.rows(x, X.GAME.concat('tel'), T, (k) => { ui.sound.classList.toggle('kapali', !X.get('oyun')); X.sample(k); });
+    const ok = btn('oy-go', t('gotIt'), () => help(false), 'anladim');
+    x.append(ok); ui.help.append(x); ok.focus();
+  }
   function drawGate(s) {
     const P = GAMES[game], half = begun(game), x = row('oy-giris', D.scene(game, MAKE), el('h2', '', t(game)), el('p', '', t(game + 'How')));
     if (played(game)) x.append(el('small', 'oy-karne', record(game)));
@@ -743,7 +758,7 @@
     fresh = new Set();
     ui.title.textContent = game ? t(game) : t(shop ? 'shop' : badges ? 'badges' : ozet ? 'monthly' : lvPage ? 'levels' : 'title');
     ui.tea.textContent = ''; ui.tea.append(D.tea(), el('b', '', num(data.purse.tea))); ui.tea.setAttribute('aria-label', `${num(data.purse.tea)} ${t('tea')}`);
-    ui.menu.textContent = t('menu'); ui.menu.hidden = !game && !badges && !shop && !lvPage && !ozet; ui.sound.classList.toggle('kapali', !data.ses); ui.sound.title = t(data.ses ? 'soundOn' : 'soundOff'); ui.sound.setAttribute('aria-label', ui.sound.title); ui.sound.setAttribute('aria-pressed', data.ses); SES.use(S.worn(data.purse, 'ses')); ui.ask.hidden = !game || gate; ui.ask.title = t('how'); ui.ask.setAttribute('aria-label', t('how')); ui.close.textContent = t('close');
+    ui.menu.textContent = t('menu'); ui.menu.hidden = !game && !badges && !shop && !lvPage && !ozet; ui.sound.classList.toggle('kapali', !window.ACVOL.get('oyun')); ui.sound.title = window.ACF.T('Sesler'); ui.sound.setAttribute('aria-label', ui.sound.title); SES.use(S.worn(data.purse, 'ses')); ui.ask.hidden = !game || gate; ui.ask.title = t('how'); ui.ask.setAttribute('aria-label', t('how')); ui.close.textContent = t('close');
     box.dataset.game = game || 'menu'; box.classList.toggle('kapida', !game || gate);
     V.skins(box, data.purse); V.dress(data.purse); box.classList.toggle('dukkanda', !!shop && !game);
     if (!game && shop) drawShop(); else if (!game && ozet) drawOzet(); else if (!game && lvPage) ui.table.append(V.levels({ purse: data.purse, go: openShop, t, en: lang() === 'en', num, btn, row, make: MAKE })); else if (!game && badges) drawBadges(); else if (!game) menu(); else if (gate) drawGate(state()); else ({ pisti: drawPisti, b21: draw21, okey: drawOkey, satranc: drawSatranc, tavla: drawTavla, dama: drawDama })[game](state());
@@ -756,10 +771,9 @@
   }
   function build() {
     box = el('div', 'oyun'); box.id = 'oyun'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chat Coliez');
-    ui = { menu: btn('oy-back', '', () => { ui.help.hidden = true; game = ''; gate = badges = lvPage = ozet = false; shop = wish = ''; pul = -1; clearTimeout(timer); clearTimeout(nag); render(); speak('opened'); }), title: el('b'), score: el('span', 'oy-score'), tea: btn('oy-caylar', undefined, () => { if (gate || !game) { clearTimeout(timer); clearTimeout(nag); game = ''; gate = false; openShop('masa'); } }), paid: el('div', 'oy-odeme'), sound: btn('oy-soru oy-sesac', undefined, () => { data.ses = !data.ses; SES.turn(data.ses); save(); render(); SES.play('tas'); }, 'ses'), ask: btn('oy-soru', '?', () => help(true)), help: el('div', 'oy-yardim'), close: btn('oy-x', '', () => show(false)),
+    ui = { menu: btn('oy-back', '', () => { ui.help.hidden = true; game = ''; gate = badges = lvPage = ozet = false; shop = wish = ''; pul = -1; clearTimeout(timer); clearTimeout(nag); render(); speak('opened'); }), title: el('b'), score: el('span', 'oy-score'), tea: btn('oy-caylar', undefined, () => { if (gate || !game) { clearTimeout(timer); clearTimeout(nag); game = ''; gate = false; openShop('masa'); } }), paid: el('div', 'oy-odeme'), sound: btn('oy-soru oy-sesac', undefined, () => sounds(), 'ses'), ask: btn('oy-soru', '?', () => help(true)), help: el('div', 'oy-yardim'), close: btn('oy-x', '', () => show(false)),
       strip: btn('oy-strip', ''), face: el('div', 'oy-face'), say: el('p', 'oy-say'), table: el('div', 'oy-table'), mine: el('div', 'oy-mine'), acts: el('div', 'oy-acts') };
     ui.sound.append(D.art('oy-sesim', '0 0 24 24', '<path d="M3 9h4l5-4.500v15L7 15H3z" fill="currentColor"/><path class="dalga" d="M15 9q2.500 3 0 6M17.800 6.500q5 5.500 0 11" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/><path class="carpi" d="M15.500 9.500l5 5M20.500 9.500l-5 5" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/>'));
-    SES.turn(data.ses);
     ui.help.hidden = true;
     ui.say.setAttribute('aria-live', 'polite'); ui.paid.setAttribute('aria-live', 'polite'); ui.strip.hidden = true;
     ui.strip.onclick = () => { const asks = ui.strip.dataset.asks === '1'; show(false); if (asks && window.ACBOT) window.ACBOT.show(false); };

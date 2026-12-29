@@ -1412,6 +1412,7 @@
     if (i < 0) return;
     M.step = i; M.ind = name !== 'Kesim'; renderModal();
   }
+  const heardAt = (a) => (window.ACVOL ? window.ACVOL.tune(a, 'dinle') : a);   // dinleme dugmelerinin ses duzeyi
   function beep(ok, vol) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -2437,7 +2438,7 @@
     if (r.code !== 0) { log('⚠ Ses çıkarılamadı: ' + r.text.slice(-120)); return; }
     try {
       if (audioEl) audioEl.pause();
-      audioEl = new Audio(fileUrlOf(file) + '?' + Date.now());
+      audioEl = heardAt(new Audio(fileUrlOf(file) + '?' + Date.now()));
       await audioEl.play();
     } catch (e) { log('⚠ Ses çalınamadı: ' + e.message); }
   }
@@ -2691,7 +2692,7 @@
   $('censplay').onclick = async () => {
     const v = await duckVariants();
     if (!v) return;
-    try { if (duckAudio) duckAudio.pause(); duckAudio = new Audio(fileUrlOf(v[0].path) + '?' + Date.now()); await duckAudio.play(); }
+    try { if (duckAudio) duckAudio.pause(); duckAudio = heardAt(new Audio(fileUrlOf(v[0].path) + '?' + Date.now())); await duckAudio.play(); }
     catch (e) { log('⚠ Ses çalınamadı: ' + e.message); }
   };
   $('censpick').onclick = () => {
@@ -3016,7 +3017,7 @@
     if (r.code !== 0) { log('⚠ Ses çıkarılamadı: ' + r.text.slice(-120)); return; }
     try {
       if (audioEl) { audioEl.pause(); }
-      audioEl = new Audio(fileUrlOf(file) + '?' + Date.now());
+      audioEl = heardAt(new Audio(fileUrlOf(file) + '?' + Date.now()));
       await audioEl.play();
     } catch (e) { log('⚠ Ses çalınamadı: ' + e.message); }
   }
@@ -3036,7 +3037,7 @@
     if (r.code !== 0) { log('⚠ Önizleme üretilemedi: ' + r.text.slice(-150)); return; }
     try {
       if (audioEl) audioEl.pause();
-      audioEl = new Audio(fileUrlOf(file) + '?' + Date.now());
+      audioEl = heardAt(new Audio(fileUrlOf(file) + '?' + Date.now()));
       await audioEl.play();
     } catch (e) { log('⚠ Ses çalınamadı: ' + e.message); }
   }

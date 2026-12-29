@@ -94,6 +94,49 @@
     return { sets: g.sets.map((set) => set.slice().sort((a, b) => order(a) - order(b))), rest: g.rest.sort((a, b) => order(a) - order(b)) };
   }
 
+  // Istakaya dizer: her per ayri durur (arada bos yer), acikta kalanlar renk renk ayrilir; iki sira da kullanilir. row: bir siranin yeri
+  function lay(sets, rest, ind, row) {
+    const order = (t) => { const x = info(t, ind); return (x.wild ? 9 : COLORS.indexOf(x.c)) * 20 + x.n; }, loose = [];
+    rest.slice().sort((a, b) => order(a) - order(b)).forEach((t, i, all) => { if (i && Math.floor(order(t) / 20) === Math.floor(order(all[i - 1]) / 20)) loose[loose.length - 1].push(t); else loose.push([t]); });
+    const cut = (g) => (g.length > row ? [g.slice(0, row), g.slice(row)] : [g]);
+    const blocks = [].concat(...sets.map((g) => cut(g).map((x) => ({ x, set: 1 }))), ...loose.map((g) => cut(g).map((x) => ({ x, set: 0 }))));
+    const size = (l) => l.reduce((n, b) => n + b.x.length, 0), half = (m, on) => blocks.filter((_, i) => !!(m & (1 << i)) === on);
+    const cost = (l) => { const short = Math.max(0, size(l) + l.length - 1 - row), n = l.filter((b) => b.set).length, soft = Math.max(0, l.length - n - 1); return size(l) > row ? 1e6 : Math.min(short, soft) * 10 + Math.max(0, short - soft) * 1000; };
+    let best = 0, low = Infinity;
+    for (let m = 0; m < 1 << blocks.length; m++) {
+      const top = half(m, true), down = half(m, false), c = cost(top) + cost(down) + down.filter((b) => b.set).length + top.filter((b) => !b.set).length * 1.5 + (top.length ? 0 : 5);
+      if (c < low) { low = c; best = m; }
+    }
+    const line = (l) => {
+      let spare = row - size(l);
+      const out = [], need = l.map((b, i) => i > 0 && (b.set || l[i - 1].set)), hard = need.filter(Boolean).length;
+      let soft = Math.max(0, spare - hard);
+      l.forEach((b, i) => { if (i && (need[i] ? spare > 0 : soft > 0)) { out.push(null); spare--; if (!need[i]) soft--; } out.push(...b.x); });
+      return out.concat(Array(row).fill(null)).slice(0, row);
+    };
+    return line(half(best, true)).concat(line(half(best, false)));
+  }
+  // Tasi tutup iki tasin arasina koyar: otekiler en yakin bosluga dogru kayar, kimse yer degistirmez. after: birakilan tasin sagina
+  function insert(rack, from, to, after, row) {
+    const r = rack.slice(), x = r[from];
+    if (from === to || !x) return { rack: r, at: from };
+    r[from] = null;
+    if (!r[to]) { r[to] = x; return { rack: r, at: to }; }
+    const lo = Math.floor(to / row) * row, hi = lo + row, g = to + (after ? 1 : 0);
+    let right = g, left = g - 1;
+    while (right < hi && r[right]) right++;
+    while (left >= lo && r[left]) left--;
+    if (right >= hi && left < lo) {   // sira dolu: sondaki tas oteki siranin bos yerine gecer
+      const other = lo ? 0 : row, free = r.slice(other, other + row).indexOf(null) + other, last = g === hi ? lo : hi - 1;
+      r[free] = r[last]; r[last] = null;
+      if (g === hi) left = lo; else right = last;
+    }
+    if (right < hi && right !== from ? left !== from && (left < lo || right - g <= g - 1 - left) : right === from && right < hi) { for (let i = right; i > g; i--) r[i] = r[i - 1]; r[g] = x; return { rack: r, at: g }; }
+    for (let i = left; i < g - 1; i++) r[i] = r[i + 1];
+    r[g - 1] = x;
+    return { rack: r, at: g - 1 };
+  }
+
   function newHand(seed, hand, starter, points) {
     const all = K.shuffle(tiles(), K.mix(seed, hand));
     const k = all.findIndex((t) => t[0] !== '*'), ind = all.splice(k, 1)[0];
@@ -204,7 +247,7 @@
   }
   const all = (s) => s.stock.concat(...s.hands, ...s.piles, s.ind);
   const valid = (s) => !!(s && s.hands && s.piles && s.points && s.ind && Array.isArray(s.shown) && Array.isArray(s.done) && s.hands.length === SEATS && s.piles.length === SEATS && new Set(all(s)).size === 106 && all(s).length === 106);
-  const api = { COLORS, tiles, okeyOf, info, solve, pairsOf, complete, arrange, create, turn, act, view, bot, canShow, winners, cards: all, valid, POINTS, SEATS };
+  const api = { COLORS, tiles, okeyOf, info, solve, pairsOf, complete, arrange, lay, insert, create, turn, act, view, bot, canShow, winners, cards: all, valid, POINTS, SEATS };
   root.ACOOKEY = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
