@@ -20,26 +20,27 @@ ITEM_CHARS = 350
 EVENTS_MAX = 12
 SENTENCES = 3
 DRAFTS = 3                  # en somut ve bos sozsuz olan secilir
-HOLLOW = re.compile(r'karşınıza|sizlerle|sizi bekliyor|diyalog|tartışma|macera|bu videoda|bu shorts|izle')
+HOLLOW = re.compile(r'karşınıza|sizlerle|sizi bekliyor|diyalog|tartışma|macera|bu videoda|bu shorts|izle|şahit|tanık|yaşıyoruz|yaşanan|gerçekleş')
 PROMPT = """Sen Türk oyun YouTube kanalı{CHANNEL} için Shorts açıklaması yazan editörsün. {GAME}
 Aynı videodan çıkan kısa videolar (Shorts) ve içlerinde olanlar:
 {EVENTS}
 
 Bu açıklama yukarıdaki BÜTÜN kısa videoların altına aynen yapıştırılacak: tek bir kısa videoyu değil, hepsini birlikte anlatsın. "Bu Shorts'ta", "bu videoda" deme.
 Şunları yaz:
-1) "aciklama": birbirine bağlı, kısa 2 cümle (toplam 120-220 harf), "{FIRST}" diye başla. İlk cümle oyunda genel olarak ne yaptığımızı, ikincisi yaşanan en eğlenceli 2-3 şeyi somut söylesin. "Ben/biz" diliyle, şimdiki zamanla, arkadaşına anlatır gibi. Yukarıda olmayan şeyi yazma; "aksiyon dolu", "macera", "heyecan", "karşınızda", "komik diyaloglar" gibi boş söz yok, ne olduğunu söyle; beğeni/abone isteme (onu biz ekleriz).
+1) "aciklama": TEK kısa cümle (en çok 110 harf), "{FIRST}" diye başla. Yaşanan en eğlenceli bir iki şeyi somut söylesin; fiiller çekimli olsun ("-dik, -du, -yoruz"), adları yan yana dizme ("atlayışına, düşüşe şahit oluyoruz" KÖTÜ; "balık tutarken kayığı devirdik, sandviç suya gitti" İYİ). Yazımı kusursuz olsun. "Ben/biz" diliyle, şimdiki zamanla, arkadaşına anlatır gibi. Yukarıda olmayan şeyi yazma; "aksiyon dolu", "macera", "heyecan", "karşınızda", "komik diyaloglar" gibi boş söz yok, ne olduğunu söyle; beğeni/abone isteme (onu biz ekleriz).
 2) "etiketler": 6 etiket: yukarıda geçen somut şeyler; 1-2 kelimelik, birinin arayacağı İSİM. Kişi adı ve oyun adı YAZMA (oyun adını biz ekleriz).
 3) "turler": oyunun adını bilmeyen birinin arayacağı, "oyunu" ile biten 2 kısa arama. Yalnızca yukarıdaki sözcüklerle.
-4) "soru": izleyiciye bu anlarla ilgili TEK kısa, doğal soru (en fazla 10 kelime), soru işaretiyle bitir. Bir arkadaşı küçük düşüren soru sorma.
+4) "soru": izleyiciye bu anlarla ilgili TEK kısa, doğal soru (en fazla 7 kelime), soru işaretiyle bitir. Bir arkadaşı küçük düşüren soru sorma.
 {ADDRESS}
 Emoji, küfür, argo YOK. Sadece JSON döndür."""
 SCHEMA = {'type': 'object', 'required': ['aciklama', 'etiketler', 'turler', 'soru'], 'properties': {
     'aciklama': {'type': 'string', 'maxLength': 420}, 'etiketler': {'type': 'array', 'maxItems': 8, 'items': {'type': 'string', 'maxLength': 40}},
     'turler': {'type': 'array', 'maxItems': 3, 'items': {'type': 'string', 'maxLength': 40}}, 'soru': {'type': 'string', 'maxLength': vm.QUESTION_MAX}}}
 SUPPORT = {
-    'shorts': ('Videonun tamamı kanalımda. Beğenmeyi ve abone olmayı unutma!', 'Uzun hâli kanalda; beğen, abone ol, sıradakini kaçırma!', 'Hoşuna gittiyse beğen, devamı için abone ol!'),
-    'reels': ('Uzun hâli için profilime bak. Beğenmeyi ve takip etmeyi unutma!', 'Devamı profilimde; beğen, takip et, sıradakini kaçırma!', 'Hoşuna gittiyse beğen, devamı için takip et!')}
-LINKS = 'Linkler profilde.'
+    'shorts': ('Devamı kanalda, {L}abone ol!', 'Uzun hâli kanalda, {L}abone ol!', 'Tamamı kanalda, {L}abone ol!'),
+    'reels': ('Devamı {L}profilde, takip et!', 'Uzun hâli {L}profilde, takip et!', 'Tamamı {L}profilde, takip et!')}
+LINKS = {'shorts': 'linkler profilde, ', 'reels': 've linkler '}
+SHORT_MAX = 150             # dikey videonun aciklamasi kisa ve net: "Ben X! ..." + bir iki kisa cumle
 HAS_LINK = re.compile(r'https?://|www\.|\b[\w-]+\.(?:com|gg|tv|net|me)/', re.I)
 FORMATS = {'shorts': ['#shorts'], 'reels': ['#reels', '#keşfet']}
 MARKS_MAX = 5               # Instagram siniri; YouTube'da da az ve ilgili etiket yeter
@@ -49,9 +50,20 @@ def pick_n(seed):
     return sum(ord(c) * (i + 1) for i, c in enumerate(seed))
 
 
+def brief(text):
+    """Yarim cumle birakmadan kisaltir: sigdigi kadar tam cumle, en az bir tane."""
+    out, said = '', 0
+    for s in vm.SENTENCE_END.split(text):
+        hello = s.startswith('Ben ') and s.endswith('!') and len(s.split()) <= 6
+        if said and len(out) + len(s) + 1 > SHORT_MAX:
+            break
+        out, said = (out + ' ' + s).strip(), said + (not hello)
+    return out
+
+
 def call_text(question, seed, where, links):
     q, n = vm.clean_line(question, vm.QUESTION_MAX), pick_n(seed)
-    return (q if q.endswith('?') else 'En komik an sence hangisiydi?') + ' ' + vm.ASK_COMMENT[n % len(vm.ASK_COMMENT)] + '\n' + SUPPORT[where][n // 3 % 3] + (' ' + LINKS if links else '')
+    return (q if q.endswith('?') else 'En komik an sence hangisiydi?') + '\n' + SUPPORT[where][n % 3].replace('{L}', LINKS[where] if links else '')
 
 
 def marks(own, names, where):
@@ -78,6 +90,7 @@ def build(raw, req):
     said = re.sub(r'\s*\bbu (?:videoda|shorts\w*)\b[,]?', '', str(d.get('aciklama') or ''), flags=re.I)
     text = vm.describe(said, vm.first_line_start(channel, vm.shown_name(game, aliases, speech)), game, [{'olay': ''}] + [{'olay': e} for e in events if e][:SENTENCES], guard)
     text = re.sub(r'(^|! )Bu videoda (\w)', lambda m: m.group(1) + vm.upper_tr(m.group(2)), text)
+    text = brief(text)
     ask = str(d.get('soru') or '')
     tags = vm.make_tags([t for t in map(str, d.get('etiketler') or []) if guard.clean(t)], game, aliases, evidence, channel, None, False,
                         [t for t in map(str, d.get('turler') or []) if good(t)], None, handle)

@@ -1,6 +1,6 @@
 /* Chat Coliez'in kedisi (js/kedi.js) */
 .kedi{overflow:visible;flex:none}
-.kedi.canli{cursor:pointer;touch-action:none}.kedi.canli:focus{outline:none}.kedi.canli:focus-visible{outline:2px solid #7fb0ff;outline-offset:2px;border-radius:12px}
+.kedi.canli{cursor:pointer;touch-action:pan-y}.kedi.canli:focus{outline:none}.kedi.canli:focus-visible{outline:2px solid #7fb0ff;outline-offset:2px;border-radius:12px}
 .kd-kapali,.kd-uyku,.kd-kalp{display:none}
 .kd-kuyruk{transform-origin:43px 51px;animation:kd-kuyruk 3.6s ease-in-out infinite}@keyframes kd-kuyruk{50%{transform:rotate(9deg)}}
 .kd-goz{transform-origin:32px 26.5px;animation:kd-kirp 5.2s linear infinite}@keyframes kd-kirp{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
@@ -16,6 +16,7 @@
 body.hal_kedi .kedi.canli{visibility:hidden}
 #mmaskot .kedi,#bmaskot .kedi{margin-left:2px;vertical-align:bottom}
 .allrun #bmaskot .kedi{position:absolute;right:66px;bottom:0;width:40px;height:40px}
+@media (max-width:340px){.oyun .oy-foe>.kedi{width:38px;height:38px}.oyun .oy-foe .oy-say{font-size:12.5px;line-height:1.3}#kisi>.kedi{left:44px;width:34px;height:34px}}
 .oy-foe>.kedi{width:54px;height:54px;margin-left:-6px;align-self:center}@media (max-height:620px){.oy-foe>.kedi{width:40px;height:40px}}
 .dk-kedi{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px;padding:12px;border:1px solid var(--line-2);border-radius:14px;background:radial-gradient(circle at 30% 40%,#1d4a96,#0f2447 72%)}
 .dk-kedi b{display:block;font-size:18px}.dk-kedi small{color:var(--fg-2);font-size:13px}

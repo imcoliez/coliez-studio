@@ -1,5 +1,5 @@
 (function () {
-  const VERSION = '2.0.1';
+  const VERSION = '2.0.2';
   const cep = window.__adobe_cep__;
   const fs = require('fs');
   const os = require('os');
@@ -2370,7 +2370,7 @@
     log(`Sansür uygulanıyor: ${items.length} küfür (${merged.length} aralık)...`);
     // Yarida kalan sansur yeniden baslatilinca ayni yere ikinci ordek ve isaret konmaz (kelime ya da secenek degisse de); ses yine de bastan kisilir (arada geri alindiysa kufur acikta kalmasin)
     const put = st.put || (st.put = { ducked: new Set(), marked: new Set(), room: new Set(), track: -1 }), id = (x) => x.r.join('-');
-    if (put.ducked.size + put.marked.size) log('ℹ Sansür kaldığı yerden sürüyor. Arada Ctrl+Z yaptıysan önce "Küfürleri bul"a yeniden bas.');
+    if (put.ducked.size + put.marked.size) log('ℹ ' + T('Sansür kaldığı yerden sürüyor. Arada Ctrl+Z yaptıysan önce "Küfürleri bul"a yeniden bas.'));
     const open = merged.filter((x) => !put.ducked.has(id(x)));
     if (open.some((x) => !put.room.has(id(x)))) put.track = -1;   // yeni yerler icin bos track yeniden aranir
     let nm = 0, nd = 0, nk = 0, nf = 0;

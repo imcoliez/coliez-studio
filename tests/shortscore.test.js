@@ -47,10 +47,13 @@ test('Shorts file base: valid on Windows, short enough in deep folders', () => {
     assert.ok(!/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(b));
   }
 });
+test('Shorts title: the line plus only the game tag', () => {
+  assert.strictEqual(N.fileBase('BU ÇOK BÜYÜK LAN!', 'C:\\a', 1, '#gta5'), 'BU ÇOK BÜYÜK LAN! #gta5');
+  assert.deepStrictEqual(N.tagsOf('Grand Theft Auto V', '#gta5'), ['#gta5']);
+  assert.deepStrictEqual(N.tagsOf('Minecraft', ''), ['#minecraft']);
+});
 test('names and tags of an English video are English', () => {
-  assert.deepStrictEqual(N.tagsOf('', undefined, '', false), ['#shorts', '#gaming', '#gamingmoments']);
-  assert.deepStrictEqual(N.tagsOf('', 'komik', '', false), ['#shorts', '#gaming', '#funny']);
-  assert.deepStrictEqual(N.tagsOf('', undefined, '', true), ['#shorts', '#oyun', '#oyunanları']);
+  assert.deepStrictEqual(N.tagsOf('', ''), ['#shorts']);
   assert.strictEqual(N.nameAll([{ cands: [] }], [], () => false, '', '', false)[0].title, 'BEST MOMENT!');
   assert.strictEqual(N.nameAll([{ cands: [] }], [], () => false, '')[0].title, 'EN İYİ AN!');
 });

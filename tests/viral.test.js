@@ -125,7 +125,7 @@ test('Shorts file name is a real title ending in #shorts and valid on Windows', 
   assert.deepStrictEqual(files, ['AYA GÜNEŞ VURMUYOR MU! #shorts.mp4', 'BURASI ÇOK BÜYÜK LAN! #shorts.mp4', 'BURASI ÇOK BÜYÜK LAN! 2 #shorts.mp4']);
   assert.ok(files.every((f) => !/[<>:"/\\|?*\u0000-\u001f]/.test(f) && !/viral/.test(f)));
   const txt = fs.readFileSync(path.join(p.dir, 'Shorts başlıkları.txt'), 'utf8');
-  assert.match(txt, /AYA GÜNEŞ VURMUYOR MU\? #shorts #\S+ #\S+/);
+  assert.match(txt, /AYA GÜNEŞ VURMUYOR MU\? #shorts\r?\n/);
 });
 test('re-export of the same moment replaces its own file and never another Short', async (t) => {
   const p = panel(t, titled), items = await p.find();

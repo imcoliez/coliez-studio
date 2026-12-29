@@ -24,8 +24,8 @@ def test_no_links_or_specs_from_the_long_video():
     tpl = '{ACIKLAMA}\n---\nSİSTEM\n---\nKart: X\nInstagram: https://www.instagram.com/deneme\nDonate: https://donate.example.com/x\n---\n{ETIKETLER}'
     d = m.build(RAW, req(template=tpl))
     for k in ('aciklama', 'reels'):
-        assert not m.HAS_LINK.search(d[k]) and 'Kart' not in d[k] and m.LINKS in d[k], d[k]
-        assert m.LINKS not in m.build(RAW, req())[k]
+        assert not m.HAS_LINK.search(d[k]) and 'Kart' not in d[k] and 'linkler' in d[k] and 'profilde' in d[k] and '{L}' not in d[k], d[k]
+        assert 'linkler' not in m.build(RAW, req())[k] and '{L}' not in m.build(RAW, req())[k]
 
 
 def test_shorts_and_reels_have_their_own_text():
@@ -35,6 +35,14 @@ def test_shorts_and_reels_have_their_own_text():
     assert '#reels' in d['reels'] and '#shorts' not in d['reels'] and 'abone' not in d['reels'] and 'youtube' not in d['reels'].lower()
     for k in ('aciklama', 'reels'):
         assert d[k].count('#') <= m.MARKS_MAX and '#deneme' in d[k].split() and '#denemekanal' in d[k].split(), d[k]
+
+
+def test_short_and_clear():
+    long = dict(json.loads(RAW), aciklama='Kamyonla köprüden geçiyoruz. Fren tutmayınca kamyon nehre düşüyor. ' + 'Kamyon köprüde kaydı ve nehre düştü, fren tutmadı. ' * 4)
+    d = m.build(json.dumps(long, ensure_ascii=False), req(template='Instagram: https://www.instagram.com/deneme'))
+    for k in ('aciklama', 'reels'):
+        first, call, tags = d[k].split('\n\n')
+        assert len(first) <= m.SHORT_MAX and first[-1] in '.!?' and len(d[k]) <= 330 and len(call.split('\n')) == 2, d[k]
 
 
 def test_broken_answer_uses_the_moments():

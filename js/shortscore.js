@@ -48,7 +48,7 @@
     return t;
   }
 
-  // ---------- Shorts basligi = dosya adi ("BURASI ÇOK BÜYÜK LAN! #shorts.mp4") ----------
+  // ---------- Shorts basligi = dosya adi ("BURASI ÇOK BÜYÜK LAN! #gta5.mp4"): soz + tek oyun etiketi ----------
   const TITLE_MAX = 55, TITLE_MIN = 12, PATH_MAX = 240, PATH_TAIL = 32, SAME_SPAN = 0.5;
   const upper = (t, tr) => (tr === false ? String(t).toUpperCase() : String(t).toLocaleUpperCase('tr'));
   // Mirildanma / gurultu yanlis duyulunca ayni hece tekrarlanir ("nın nın nın nın"): baslik olmaz. "KAÇ KAÇ KAÇ!" gecerli kalir
@@ -70,20 +70,16 @@
     const room = Math.max(TITLE_MIN, Math.min(TITLE_MAX, PATH_MAX - PATH_TAIL - String(dir || '').length - (tag ? tag.length + 1 : 0)));
     let s = String(title).replace(/%\s*(\d+)/g, 'YÜZDE $1').replace(/(\d+)\s*%/g, 'YÜZDE $1').replace(/\?/g, '!').replace(/[<>:"/\\|*%#\u0000-\u001f]/g, ' ').replace(/!+/g, '!').replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
     if (s.length > room) s = (s.slice(0, room + 1).replace(/\s+\S*$/, '').slice(0, room).replace(/[\s.,!-]+$/, '') || s.slice(0, room)) + '!';
-    return `${s || 'SHORTS'}${n > 1 ? ' ' + n : ''}${tag ? ' ' + tag : ''} #shorts`;
+    return `${s || 'SHORTS'}${n > 1 ? ' ' + n : ''} ${tag || '#shorts'}`;
   }
-  const KIND_TAG = { komik: 'komik', gerilim: 'gerilim', aksiyon: 'aksiyon', basari: 'zafer' }, KIND_TAG_EN = { komik: 'funny', gerilim: 'intense', aksiyon: 'action', basari: 'win' };
   // Oyunun en cok aranan kisa adi ('Grand Theft Auto V' -> '#gta5'); oyun bilinmiyorsa bos
   function gameTag(game, shortNames) {
     const plain = (s) => String(s || '').toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]/gu, ''), g = plain((shortNames || []).find((s) => plain(s).length >= 3) || game);
     return g && g.length <= TAG_MAX && !/^\d+$/.test(g) ? '#' + g : '';
   }
   const TAG_MAX = 22;
-  // tr === false: video Turkce degil, etiketler Ingilizce
-  function tagsOf(game, kind, tag, tr) {
-    const en = tr === false;
-    return ['#shorts', tag || gameTag(game) || (en ? '#gaming' : '#oyun'), '#' + ((en ? KIND_TAG_EN : KIND_TAG)[kind] || (en ? 'gamingmoments' : 'oyunanları'))];
-  }
+  // Baslikta tek etiket: oyunun adi. Oyun bilinmiyorsa #shorts
+  const tagsOf = (game, tag) => [tag || gameTag(game) || '#shorts'];
   // Anin en vurucu TAM cumlesi (yapay zeka baslik yazamadiysa). words: [{text, s, e, p, seg}], bad(w): kufur / argo
   const HYPE = /(^|\s)(oha|vay|yok artık|olamaz|inanılmaz|nasıl|neden|niye|kaç|öldü|öldüm|geliyor|kaçtı|bitti|patladı)(\s|$)/i;
   const OPEN_END = /(^|\s)(ve|ama|çünkü|diye|için|gibi|ile|de|da|ki|bir|bu|şu|o|en|çok|daha|her|ne|hangi|şimdi|yani)$/i, OPEN_START = /^(ve|ama|çünkü|yani|ondan|diye|ki)\s/i;

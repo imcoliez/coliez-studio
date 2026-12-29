@@ -784,7 +784,7 @@
       return { span: spanOf(it), cands: own.concat(said, own.length || said.length ? [] : [momentLine(vrState, it.s, it.e, 50, { ws, flags })]).map((t) => C.titleOf(t, tr)).filter(Boolean) };
     });
     const names = C.nameAll(list, readBook(dir), (f) => fs.existsSync(path.join(dir, f)), dir, tag, tr);
-    items.forEach((it, i) => { it.title = names[i].title; it.base = names[i].base; it.span = list[i].span; it.tags = C.tagsOf(game, it.kind, tag, tr); });
+    items.forEach((it, i) => { it.title = names[i].title; it.base = names[i].base; it.span = list[i].span; it.tags = C.tagsOf(game, tag); });
   }
   // Cikan Shorts deftere yazilir; basliklar etiketleriyle yapistirmaya hazir tek dosyada durur
   function noteShort(it, dir) {
@@ -792,7 +792,7 @@
       const file = it.base + '.mp4';
       const all = readBook(dir).filter((x) => x.file !== file && fs.existsSync(path.join(dir, x.file))).concat(Object.assign({ file, title: it.title, tags: it.tags, score: it.score }, it.span)).sort((a, b) => (b.score || 0) - (a.score || 0));
       fs.writeFileSync(path.join(dir, BOOK), JSON.stringify({ items: all }), 'utf8');
-      fs.writeFileSync(path.join(dir, T('Shorts başlıkları') + '.txt'), '\ufeff' + all.map((x) => `${x.title} ${(x.tags || ['#shorts']).join(' ')}`).join('\r\n\r\n') + '\r\n', 'utf8');
+      fs.writeFileSync(path.join(dir, T('Shorts başlıkları') + '.txt'), '\ufeff' + all.map((x) => `${x.title} ${(x.tags || ['#shorts']).find((t) => t !== '#shorts') || '#shorts'}`).join('\r\n\r\n') + '\r\n', 'utf8');
     } catch (e) { log('⚠ ' + T('Shorts başlıkları kaydedilemedi') + ': ' + e.message); }
   }
   // Shorts altyazisini cikarmadan once kontrol ekrani (Altyazi > "Cikarmadan once kontrol edeyim")
