@@ -47,3 +47,12 @@ test('ayarlar her modulden once yuklenir; kaldirma ayarlari ve kanali silmez', (
   for (const n of ['panel', 'ayar', 'kanal', 'logos']) assert.ok(keep.includes(`'${n}'`), n);
   assert.match(ps, /\$RemoveSettings/);
 });
+test('iki Premiere ayni anda acikken: birinin yazdigini oburu ezmez, ikisinin degisikligi birlesir', () => {
+  const a = yer(), l1 = depo({ coliez_s: 'ilk', coliez_t: 'ilk' }), l2 = depo(), m1 = make(l1, fs, path, a), m2 = make(l2, fs, path, a), oku = () => JSON.parse(fs.readFileSync(path.join(a, 'ayarlar.json'), 'utf8')).ayar;
+  m1.restore(); m1.save(); m2.restore(); m2.save(); m1.restore();
+  l1.setItem('coliez_s', 'yeni sohbet'); m1.save(); l2.setItem('coliez_sure', '60'); m2.save();
+  assert.equal(oku().coliez_s, 'yeni sohbet', 'bos duran pencere ezmez');
+  l2.setItem('coliez_t', 'ikinci'); m2.save(); assert.deepEqual([oku().coliez_s, oku().coliez_t], ['yeni sohbet', 'ikinci']);
+  l1.setItem('coliez_s', 'daha yeni'); m1.save(); assert.deepEqual([oku().coliez_s, oku().coliez_t], ['daha yeni', 'ikinci']);
+  assert.ok(make(l1, fs, path, a).restore()); assert.equal(l1.getItem('coliez_t'), 'ikinci');
+});

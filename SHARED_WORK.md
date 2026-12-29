@@ -152,3 +152,8 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - Risk: kimlik girilmeden yayınlanırsa yeni kullanıcı kanal ekleyemez.
 - 5 ajanın bulguları düzeltildi: bağlı bütün hesaplar eşit kopya sayılır (şüphede kişiye sorulur, üstüne yazılan kopya `ayar` klasöründe kalır), iki Premiere sürümü açıkken ayarlar birleşir, tek küfrün işaretini kaldırmak öbürlerini açmaz, ördek sesi yapılamazsa ses kısılır, geri alınan fragmanın yazısı altyazı dosyasına girmez, işlemci ölçümü model başına bir kez yapılır. Testler: hesap-akis.test.js.
 - Google masaüstü istemcisi `client_secret` istiyor: `google-giris.json` içine isteğe bağlı `gizli` alanı (Google bunu gizli saymaz). Kimlik henüz dosyaya yazılmadı.
+
+## 2026-12-29 Google girişi geri alındı (Claude)
+- Kullanıcı kararı: Google ile giriş ve Drive'da saklama tamamen çıkarıldı (Google, inceleme bitene kadar 100 kişiyle sınırlıyor). Kanal yine adı ya da bağlantısıyla eklenir, giriş yok. Tekrar önerilmez.
+- Kalanlar: aylık özet, 5 ajanın bulgularının düzeltmeleri, iki Premiere sürümünün ayarlarını birleştirme (`js/ayar.js`).
+- İlk açılışta `js/karsila.js` YouTube kanalını sorar (ad ya da link), "Sonra bağlarım" ile geçilir. Test: karsila, ayar. 669 Node testi ve Python testleri geçti; gerçek Premiere'de denenmedi.

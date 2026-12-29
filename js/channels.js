@@ -78,9 +78,7 @@
       if (p.drop) wipe(from);
       return { ok: true, moved: true };
     }
-    // Acik olmayan kanallarin kayitlari (js/hesap.js)
-    const saved = () => parked().reduce((o, id) => { const a = read(id); return a ? Object.assign(o, { [id]: a }) : o; }, {});
-    return { active, saved, same, dir: () => dirOf(active()), list, find, add, plan, remove: (id) => { if (id !== active()) wipe(id); }, boot };
+    return { active, dir: () => dirOf(active()), list, find, add, plan, remove: (id) => { if (id !== active()) wipe(id); }, boot };
   }
 
   const api = { make, KEYS, OWN, COPIED, same };

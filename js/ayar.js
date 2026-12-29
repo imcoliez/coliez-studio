@@ -5,12 +5,12 @@
 // boot.js'ten hemen sonra, hicbir modul ayar okumadan yuklenir. Dosya yalnizca bu bilgisayarda durur.
 (function (root) {
   'use strict';
-  const FILE = 'ayarlar.json', PREV = 'ayarlar.onceki.json', IN = 'google.gelen.json', DONE = 'google.alinan.json', OWN = 'ayarlar.eski.json', MARK = 'coliez_ayar_damga', WAIT_MS = 1500;
+  const FILE = 'ayarlar.json', PREV = 'ayarlar.onceki.json', OWN = 'ayarlar.eski.json', MARK = 'coliez_ayar_damga', WAIT_MS = 1500;
   // Ayar olmayanlar: acilis sayaci, surum denetimi, bu kurulumun bulduklari (python yolu, ekran karti kodlayicisi)
   const SKIP = ['coliezautocut_boot', 'coliezautocut_rolledback', 'coliezautocut_updcheck', 'coliezautocut_py', 'coliezautocut_h264enc2', 'coliez_profile_next', MARK];
 
   // Kisi bir sey yapmadan kendiliginden degisenler: baska pencerenin yazdigi dosyaya dokunmak icin neden sayilmaz
-  const QUIET = /^(?:coliez_sure$|coliez_figur_|coliez_channel_info$|ac_links$|ac_giris$)/;
+  const QUIET = /^(?:coliez_sure$|coliez_figur_|coliez_channel_info$|ac_links$)/;
 
   function make(ls, fs, path, dir) {
     const file = path.join(dir, FILE), prev = path.join(dir, PREV);
@@ -71,29 +71,7 @@
       ls.setItem(MARK, damga);
       return true;
     }
-    // Google'dan inen ayarlar (js/hesap.js): panel yenilenirken, hicbir modul ayar okumadan yerine konur. Once kenara alinir: yarida kalirsa acilis dongusu olmaz.
-    // Bilgisayara ozel kayitlar (gelen.kalan) yerinde kalir; onceki ayarlar OWN dosyasinda durur
-    function arrive() {
-      const from = path.join(dir, IN), to = path.join(dir, DONE);
-      if (!fs.existsSync(from)) return 0;
-      try { fs.unlinkSync(to); } catch (e) { /* yok */ }
-      fs.renameSync(from, to);
-      const d = JSON.parse(fs.readFileSync(to, 'utf8')), stay = (d.kalan || []).concat(SKIP), mine = snapshot();
-      if (!d.ayar || !Object.keys(d.ayar).length) return 0;
-      if (Object.keys(mine).length) put(OWN, mine, '');
-      const drop = () => { const l = []; for (let i = 0; i < ls.length; i++) l.push(ls.key(i)); l.filter((k) => stay.indexOf(k) < 0).forEach((k) => ls.removeItem(k)); };
-      const fill = (a) => Object.keys(a).filter((k) => typeof a[k] === 'string' && stay.indexOf(k) < 0).forEach((k) => ls.setItem(k, a[k]));
-      drop();
-      try { fill(d.ayar); } catch (e) { drop(); fill(mine); throw e; }
-      const store = path.join(path.dirname(dir), 'kanal', 'profiller'), all = d.profil || {};
-      fs.mkdirSync(store, { recursive: true });
-      fs.readdirSync(store).filter((n) => /\.json$/.test(n) && !all[n.slice(0, -5)]).forEach((n) => fs.renameSync(path.join(store, n), path.join(store, n + '.eski')));
-      Object.keys(all).filter((id) => /^[a-z0-9]{1,24}$/.test(id)).forEach((id) => fs.writeFileSync(path.join(store, id + '.json'), JSON.stringify({ ayar: all[id] }), 'utf8'));
-      last = ''; base = null;   // gelen ayarlar butunuyle yazilir
-      save();
-      return Object.keys(d.ayar).length;
-    }
-    return { restore, save, arrive, snapshot, file, dir };
+    return { restore, save, file };
   }
 
   if (typeof module !== 'undefined' && module.exports && typeof window === 'undefined') { module.exports = { make, SKIP }; return; }
@@ -104,11 +82,9 @@
     const save = () => { job = 0; try { me.save(); } catch (e) { root.console.error('ayar kopyasi: ' + e.message); } };
     const soon = () => { if (!job) job = setTimeout(save, WAIT_MS); };
     const back = me.restore();
-    let came = 0;
-    try { came = me.arrive(); } catch (e) { root.console.error('google ayarlari: ' + e.message); }
     ['setItem', 'removeItem'].forEach((n) => { const real = root.Storage.prototype[n]; root.Storage.prototype[n] = function () { const r = real.apply(this, arguments); soon(); return r; }; });
     root.addEventListener('pagehide', save);
-    root.ACAYAR = { back, came, save, snapshot: me.snapshot, file: me.file, dir: me.dir };
+    root.ACAYAR = { back, save, file: me.file };
     soon();
   } catch (e) { /* kopya alinamasa da panel acilir */ }
 })(typeof window === 'undefined' ? {} : window);

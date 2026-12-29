@@ -489,6 +489,12 @@
   .chrow .chgo small{color:var(--muted);font-weight:400}
   .chrow .sec{flex:none;width:auto;margin:0}
   .grid.kayit{display:grid;gap:10px;grid-template-columns:1fr 1fr!important}
+  /* ilk acilis: YouTube kanalini baglama */
+  .kkapi{position:fixed;inset:0;z-index:9000;display:flex;overflow:auto;padding:20px;background:linear-gradient(180deg,#143265,#0a1730)}
+  .kkapi>div{width:100%;max-width:420px;margin:auto;text-align:center}.kkapi>div>img{width:104px;height:104px}
+  .kkapi h2{margin:10px 0 6px;font-size:26px}.kkapi p{margin:0 0 16px;font-size:16px;line-height:1.5}
+  #k_yer{text-align:left}#k_yer .row label{display:none}#k_yer .row input{flex:1;width:100%;height:46px;font-size:16px}#k_yer #ch2_find{width:100%;height:46px;margin-top:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:700}
+  .kkapi small.k-not{display:block;margin:14px 0 10px;color:var(--fg-2);font-size:13.5px;line-height:1.5}
   /* kanal vitrini: resim + oyunda takili cerceve, ad, unvan, iki level */
   .chvit{position:relative;flex-direction:column;gap:0!important;margin-top:10px;padding:0 14px 14px!important;overflow:hidden;border-radius:18px!important;border-color:var(--cer2)!important;background:linear-gradient(180deg,#143265 0,#0f2447 48%,#0c1c3a 100%)!important;text-align:center}
   .chvit>*:not(.ok-isik){position:relative}
@@ -496,12 +502,6 @@
   .chvit .oy-cerli>img,.ch-harf{position:absolute;inset:0;display:block;width:92px!important;height:92px!important;border-radius:50%}
   .ch-harf{background:var(--accent);color:#fff;font:700 40px/92px inherit;font-style:normal;font-size:40px;line-height:92px}
   .chvit .chvit-ad{flex:none;width:100%}
-  .gkapi{position:fixed;inset:0;z-index:9000;display:flex;overflow:auto;padding:20px;background:linear-gradient(180deg,#143265,#0a1730)}
-  .gkapi>div{width:100%;max-width:420px;margin:auto;text-align:center}.gkapi img{width:104px;height:104px}
-  .gkapi h2{margin:10px 0 6px;font-size:26px}.gkapi p{margin:0 0 16px;font-size:16px}
-  .gkapi ul{display:grid;gap:9px;margin:0 0 18px;padding:0;list-style:none}.gkapi li{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(9,22,48,.55);font-size:15px;line-height:1.45}
-  .gkapi button{width:100%;height:48px;font-size:16.5px;font-weight:700}.gkapi small{display:block;margin-top:14px;color:var(--fg-2);font-size:13.5px;line-height:1.5}
-  #g_ic .two{margin-top:8px}#g_son{display:block;margin-top:8px;text-align:center}
   .chvit #ch2_name{font-size:22px!important;line-height:1.3;color:#fff}
   .chvit #ch2_meta{font-size:14.5px;color:var(--fg-2)}
   .chvit #ch2_un{display:block;font-size:16px;line-height:1.5}
@@ -902,6 +902,7 @@
 <script defer src="js/home.js"></script>
 <script defer src="js/studio-core.js"></script>
 <script defer src="js/studio.js"></script>
+<script defer src="js/karsila.js"></script>
 <script defer src="js/tts.js"></script>
 <script defer src="js/icons.js"></script>
 <script defer src="js/links.js"></script>
@@ -957,9 +958,6 @@
 <script defer src="js/oyun-masa.js"></script>
 <script defer src="js/ctxmenu.js"></script>
 <script defer src="js/chanbar.js"></script>
-<script defer src="js/google.js"></script>
-<script defer src="js/paket.js"></script>
-<script defer src="js/hesap.js"></script>
 <script defer src="js/cleanup.js"></script>
 <script defer src="js/diag.js"></script>
 <script defer src="js/exam.js"></script>
@@ -1472,27 +1470,18 @@
   <!-- ===== KANAL VE YAYIN ===== -->
   <div class="tabpane" data-pane="chan">
     <div class="hero"><div class="herot"><b>Kanalım</b></div>
-      <div class="hint">Google ile giriş yapınca kanalın kendiliğinden eklenir. Başka hesaplarını da ekleyebilirsin.</div>
+      <div class="hint">Kanal adını ya da linkini yaz, listeden seç. Giriş gerekmez. İnternete bağlıyken çalışır.</div>
       <div id="ch2_card" class="chcard chvit" style="display:none"><i class="ok-isik"></i><span id="ch2_cer" class="oy-cerli"><i class="ch-harf"></i><img id="ch2_img" alt=""></span><div class="chvit-ad"><b id="ch2_name"></b><small id="ch2_meta"></small><span id="ch2_un"></span></div><div id="ch2_lv" class="chvit-lv"></div><small id="ch2_last" class="chlast"></small><button id="ch2_change" class="sec tiny">Kanal ekle</button></div>
       <div id="ch2_form">
-        <button id="ch2_first" class="sec">Kanal ekle</button>
+        <div class="row"><label>Kanal</label><input id="v_channel" type="text" placeholder="Kanal adı, @ad ya da link"></div>
+        <button id="ch2_find" class="sec">Bul</button>
+        <div id="ch2_list" class="chlist"></div>
       </div>
       <div id="ch2_stat" class="jobstat"></div>
       <details id="ch2_box" class="sub"><summary>Kanallarım</summary>
         <div class="hint">Her kanalın sohbetleri, açıklama şablonu, etiketleri, kapak tarzı ve ayarları ayrı durur.</div>
         <div id="ch2_all"></div>
       </details>
-      <div id="g_box" class="group" style="display:none">
-        <h3>Ayarların güvende</h3>
-        <div class="hint">Ayarların, sohbetlerin, kanalların ve oyun kaydın bağladığın Google hesaplarının Drive'ında saklanır. Başka bilgisayarda herhangi biriyle giriş yapınca hepsi geri gelir. Onları senden başka kimse göremez.</div>
-        <button id="g_in">Google ile giriş yap</button>
-        <div id="g_ic" style="display:none">
-          <div class="two"><button id="g_kaydet" class="sec">Şimdi kaydet</button><button id="g_al" class="sec">Google'dakini al</button></div>
-          <div class="two"><button id="g_sil" class="sec">Google'daki kopyayı sil</button><button id="g_cik" class="sec">Çıkış yap</button></div>
-        </div>
-        <small id="g_son" class="hint"></small>
-        <div id="g_stat" class="jobstat"></div>
-      </div>
       <div id="cs_box"></div>
       <div id="cs_stat" class="jobstat"></div>
     </div>
@@ -1689,14 +1678,13 @@
     </div>
   </div>
 
-  <div id="g_kapi" class="gkapi" style="display:none"><div>
+  <div id="k_kapi" class="kkapi" style="display:none"><div>
     <img src="img/logo.svg" alt="">
     <h2>Hoş geldin!</h2>
-    <p>Başlamak için Google hesabınla bir kez giriş yap.</p>
-    <ul><li>Ayarların, sohbetlerin ve oyun kaydın kendi Google Drive'ında saklanır.</li><li>Bilgisayar değiştirince ya da format atınca hepsi geri gelir.</li><li>YouTube kanalın kendiliğinden eklenir.</li></ul>
-    <button id="g_gir">Google ile giriş yap</button>
-    <div id="g_kstat" class="jobstat"></div>
-    <small>Şifreni görmeyiz: giriş kendi tarayıcında yapılır. Videoların bilgisayarından çıkmaz. Kayıtların yalnızca senin hesabında durur, yapımcı dahil başka kimse göremez.</small>
+    <p>YouTube kanalını bağla, başlayalım. Kanal adını ya da linkini yazman yeter.</p>
+    <div id="k_yer"></div>
+    <small class="k-not">Şifre ya da giriş istenmez, yalnızca kanalının herkese açık bilgileri okunur.</small>
+    <button id="k_sonra" class="sec tiny">Sonra bağlarım</button>
   </div></div>
   <div id="modal" class="modal">
     <div class="card">

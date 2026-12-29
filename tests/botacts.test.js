@@ -33,7 +33,7 @@ test('numeric settings reject ambiguous values instead of joining digits', () =>
 test('kapak istegi ve kanal baglama aninda anlasilir', () => {
   assert.equal(P('kapağa patlama ekle gece olsun'), 'kapak_degistir kapağa patlama ekle gece olsun');
   assert.equal(P('kapakta arkada kale olsun'), 'kapak_degistir kapakta arkada kale olsun');
-  assert.equal(P('kanalımı bağla adı Ben Coliez'), 'kanal_bagla'); assert.equal(P('Ben Coliez kanalını bağla'), 'kanal_bagla');
+  assert.equal(P('kanalımı bağla adı Ben Coliez'), 'kanal_bagla Ben Coliez'); assert.equal(P('Ben Coliez kanalını bağla'), 'kanal_bagla Ben Coliez');
   for (const s of ['kapaktaki yazıyı büyük yap', 'kapak yap', 'kapak nasıl olsun', 'kapağa logo ekle']) assert.ok(!/degistir/.test(P(s) || ''), s);
 });
 test('ayar degisirken istenmeyen buyuk is baslamaz', () => {

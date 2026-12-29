@@ -1273,7 +1273,7 @@
       const removed = tS + tF + tB, before = job.total || 0, after = Math.max(0, before - removed);
       const txt = `${fmt(before)} → ${fmt(after)} (-%${(100 * removed / Math.max(1, before)).toFixed(0)}) · ${nS} sessizlik (${fmt(tS)})` + (nF ? ` · ${nF} dolgu (${fmt(tF)})` : '') + (nB ? ` · ${nB} nefes (${fmt(tB)})` : '');
       lastMinutes = before / 60;
-      if (window.ACOYUN) window.ACOYUN.did('video', [before.toFixed(1)], { dk: lastMinutes, kes: removed });   // kaydin suresi kimligidir: ayni video yeniden kesilince bir daha sayilmaz
+      if (window.ACOYUN) window.ACOYUN.did('video', [[...new Set((job.clips || []).map((c) => c.media))].sort().join('|') || before.toFixed(1)], { dk: lastMinutes, kes: removed });   // kaydin dosyasi kimligidir: ayni video yeniden kesilince bir daha sayilmaz
       $('summary').textContent = '✔ ' + txt;
       log('Özet: ' + txt);
       log('Rapor (CSV): ' + file);

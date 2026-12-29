@@ -93,7 +93,6 @@
       return require('fs').readFileSync(require('path').join(dir, 'baglantilar.json'), 'utf8');
     } catch (e) { return ''; }
   }
-  api.download = download;
   let store = null;
   try { store = root.localStorage; } catch (e) { /* depo yok */ }
   let links = current(store, packaged());

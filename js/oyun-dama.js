@@ -51,6 +51,7 @@
     if (a.t === 'new') return { state: create(K.mix(s.seed, 5), a.level || s.level, 1 - s.first), ev: ['start'] };
     if (a.t === 'level') return LEVELS.indexOf(a.v) >= 0 && !s.past.length ? { state: Object.assign({}, s, { level: a.v }), ev: [] } : null;
     if (a.t === 'undo') {
+      if (s.phase !== 'play') return null;   // biten oyunun sonucu geri alinmaz
       let k = s.past.length - 1; while (k >= 0 && s.past[k].side !== 0) k--;
       if (k < 0) return null;
       return { state: Object.assign({}, s, s.past[k], { past: s.past.slice(0, k), keys: s.keys.slice(0, k + 1), phase: 'play', status: '' }), ev: ['undo'] };

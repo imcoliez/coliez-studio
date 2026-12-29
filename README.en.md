@@ -11,7 +11,7 @@
 <p align="center">
   Coliez Studio is a free extension that works inside Premiere Pro. It turns a raw recording into an edited YouTube video with subtitles and thumbnails.<br>
   You don't need to know how to edit.<br>
-  Free. No subscription, no API key. Your video never leaves your computer.
+  Free. No account, no subscription, no API key. Your video never leaves your computer.
 </p>
 
 <p align="center">
@@ -200,9 +200,7 @@ Copy each one with a button. They are also saved as text files in the video's fo
 
 ### Channel
 
-Sign in with Google and your channel is added by itself; you can link several accounts and channels. Subscribers, views, latest videos and which game does best are on one screen. Each channel keeps its own chats, template, tags and settings.
-
-**Your settings are never lost.** Settings, chats, channels and your game save are kept in your own Google Drive. After changing or resetting your computer, just sign in with any account you linked.
+Type your channel's name or paste its link. There is no sign-in, only public information is read. Subscribers, views, latest videos and which game does best are on one screen. You can link several channels; each keeps its own chats, template, tags and settings.
 
 ### Tools
 
@@ -247,7 +245,6 @@ macOS, Premiere Elements and Premiere Rush are not supported.
 ## Privacy and security
 
 - **Your video, voice, text and thumbnails are never sent anywhere.** Speech recognition and the AI run on your computer. There is no tracking.
-- **Google sign-in:** the extension never sees your password, you sign in in your own browser. Your settings, chats and game save are written only to the app folder in your own Google Drive; nobody else can see them, not even the maker. You can delete them any time on the **Channel** page.
 - **The internet is only used** for installing, checking for updates, public channel information, game logos and tags. For tags only the name of the game is sent to YouTube and Steam (or Dailymotion, Wikidata and Wikipedia if those are down); your video and speech are not. If you ask Chat Coliez about something current, only a short search phrase goes to Wikipedia, Steam, YouTube or the GDELT news archive; the chat itself stays on your computer. After installation it also works offline.
 - **Updates are signed.** An update with a bad signature, or an older version, is not installed.
 - **Downloads are pinned and verified with SHA256**, and come from their official source first; if it is unreachable, the same file comes from this repository's own backup.
