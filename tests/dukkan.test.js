@@ -85,3 +85,12 @@ test('levelle acilan urun parayla alinmaz; level gelince kendiliginden acilir, k
   assert.equal(S.rewards('oyun').length, 24); assert.equal(S.rewards('is').length, 24);   // iki yol esit
   assert.equal(S.rewards('is')[23].lock.level, 10000);
 });
+
+test('menu, dukkan ve basarimlar her panel genisliginde ayni hizada: tek genislik, ortada, siralar tam', () => {
+  const css = read('css/oyun-canli.css'), masa = read('js/oyun-masa.js');
+  assert.match(css, /\.oy-ust,\.oy-menu,\.oy-basarim\{width:100%;max-width:var\(--oy-en,860px\);margin-left:auto;margin-right:auto\}\.oy-ust \.oy-ikili\{max-width:none\}/);
+  assert.match(css, /min-width:700px\)\{\.oy-ust \.oy-ikili,\.oy-menu\{grid-template-columns:repeat\(3,/);
+  assert.equal(S.list('masa').length % 5, 0); assert.equal(S.list('masa').length % 3, 0);
+  const games = Object.keys(L.TEXT).filter((k) => masa.includes(`${k}Sub`) || L.TEXT[k + 'Sub']);
+  assert.equal(games.length % 3, 0); assert.equal(games.length % 2, 0);
+});

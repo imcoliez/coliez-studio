@@ -221,7 +221,7 @@
 .dk-ornek:not(.canli) *,.dk-ornek:not(.canli),.dk-ornek:not(.canli) *::before,.dk-ornek:not(.canli) *::after,.oyun.durgun *,.oyun.durgun *::before,.oyun.durgun *::after,.oy-durgun .oy-cer *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.oy-cer *,.oyun *,.oyun *::before,.oyun *::after{animation:none!important}.cr-isil,.cr-simsek{opacity:.9}}
 @media (max-width:400px){.ok-sayi b{font-size:16px}.ok-sayi small{font-size:11.5px}.ok-kart{padding:0 8px 10px}.dk-kademe{font-size:10px;padding:1px 5px}.oyun .ok-lv button{padding:9px 6px}}
-.oy-ust{width:100%;max-width:none}
+.oy-ust,.oy-menu,.oy-basarim{width:100%;max-width:var(--oy-en,860px);margin-left:auto;margin-right:auto}.oy-ust .oy-ikili{max-width:none}   /* menu, dukkan ve basarimlar tek genislikte ve ortada: panel buyuyunce hicbiri yana kaymaz */
 /* dar panel: ust cubuk tek satirda kalir, Kapat carpiya doner; uzun unvan iki satira iner */
 @media (max-width:460px){
   .oy-top{gap:5px;padding-left:6px;padding-right:6px}
@@ -239,3 +239,5 @@
 .oz-resim{width:100%;aspect-ratio:4/5}.oz-resim canvas{display:block;width:100%;height:100%;border-radius:18px}
 .oyun button.oz-kaydet{width:100%;height:46px;border-radius:12px;font-size:16px;font-weight:700}
 .oz-sayfa small{color:var(--fg-2);font-size:13px}
+/* Genis panel: bosluk kalmadan tam siralar (3 dugme, 3 oyun, rafta 15 urun = 5 x 3) */
+@media (min-width:700px){.oy-ust .oy-ikili,.oy-menu{grid-template-columns:repeat(3,minmax(0,1fr))}.oyun .oy-ust .oy-ikili button.oz-dugme{grid-column:auto;justify-content:flex-start}.dk-raf{grid-template-columns:repeat(5,minmax(0,1fr))}.dk-ikram{grid-template-columns:repeat(4,minmax(0,1fr))}.ok-kart .ok-isik{width:1300px;height:1300px;left:50%;right:auto;bottom:auto;margin:0 0 0 -650px;top:-570px}}
