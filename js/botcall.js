@@ -17,6 +17,7 @@
   const ABOUT_ASKS = ['kimsin', 'seni kim yaptı', 'seni neden yaptı'];
   const START = /^(?:(?:hadi|aga|kanka|reis|chat coliez|coliez)\s+)*(?:seni (?:arayayım|arıyorum|arayabilir miyim)|seni arasam(?: mı)?|(?:bi )?telefonla (?:konuşalım|görüşelim)|(?:beni )?(?:bi )?ara(?: beni)?|sesli (?:konuşalım|arama yap|ara)|call me|let'?s talk|can i call you)(?:\s+(?:aga|kanka|reis|ya|mı))*$/;
   const END = /^(?:(?:hadi|tamam|neyse|aga|kanka)\s+)*(?:(?:telefonu|aramayı) kapat(?:abilirsin|ıyorum)?|kapatıyorum|görüşürüz|bay bay|hoşça ?kal|bye|hang up)(?:\s+(?:aga|kanka|reis))?$/;
+  const YES = /^(?:(?:aga|kanka|reis|ya) )*(?:evet|olur|tamam|onaylıyorum|yap)(?: (?:evet|yap|aga|kanka|reis))*$/, NO = /^(?:(?:aga|kanka|reis|ya|yok) )*(?:hayır|yok|yapma|vazgeç|vazgeçtim|iptal(?: et)?|istemiyorum|dokunma|no|cancel)(?: (?:hayır|yok|yapma|vazgeç|iptal|et|istemiyorum|dokunma|aga|kanka|reis))*$/;
   const MAX_CHARS = 400, TINY = 12, PIECE = 60, ECHO_WORDS = 40, ECHO_SAME = 0.75;
   const tidy = (q) => String(q || '').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const wants = (q) => { const s = tidy(q); return s !== 'ara' && START.test(s); };
@@ -96,7 +97,7 @@
   const { $, T, log } = A, E = root.ACECHO, st = root.ACSTUDIO, fs = require('fs'), path = require('path');
   const STEP = 40, FILL_AFTER = 4500, FILL_AGAIN = 15000, FILL_REST = 90000, EAR_TAKES = 850, LOST = 3000, VOICE_MAX = 90000, THERE_AFTER = 45000, FALLS_MAX = 2, GONE_AFTER = 15000, GONE_KEEP = 120000, RENDER_EVERY = 240000, DEAF_REST = 20000, FALL_REST = 60000, BACK_SEC = 0.3, MIC_GAP = 600, SETTLE_MAX = 25000, PLACE_MAX = 5000, QUIET_SEC = '0.8', LEAD = 0.03, REFILL = 0.5;
   const RATE = 48000, FILES = ['voxcpm2-q8.gguf', 'voxcpm2-ses.gguf'];
-  let call = null, ids = 0;
+  let call = null, ids = 0, farewell = null;   // farewell: kapanirken soylenen veda sozu; hemen yeniden aranirsa susar
   const lang = () => (root.ACI18N ? root.ACI18N.lang : 'tr');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const telDir = () => path.join(A.extDir(), 'sounds', 'tel');
@@ -282,23 +283,26 @@
         if (stale()) return;
         const rest = item.texts.slice(i).join(' ');
         c.asked = 0; caption(rest);
-        return void await sleep(Math.min(4000, 600 + rest.length * 40));
+        for (let left = Math.min(4000, 600 + rest.length * 40); left > 0 && !stale(); left -= STEP) await sleep(STEP);
+        return;
       }
       if (c.audio) await c.filler;   // bekleme sozu bitsin
       if (stale()) return;
       talkOn(item.texts[i]); guard(c);
       await playLive(c, s);
       $('call').classList.remove('talk');
+      if (stale()) return;   // yarida susturuldu: sira bu cumlede kalir
     }
   }
   function add(c, item, text) { item.texts.push(text); item.sounds.push(read(c, text)); }
   // Cevap gercekten gecikirse bir bekleme sozu; sik tekrar bunaltiyor: 1,5 dakikada en cok bir (cok uzarsa bir daha)
   async function idle(c) {
+    if (c.asked) guard(c);   // dusunurken de duyar: eklenen soz kaybolmaz
     const late = c.asked ? Date.now() - c.asked : 0;
     if (late > c.fill && !c.audio && lang() === 'tr' && (Date.now() - (c.filled || 0) > FILL_REST || late > FILL_AGAIN)) {
       const hit = find(list(), pick(c, 'wait'));
       c.fill = late + FILL_AGAIN; c.filled = Date.now();
-      if (hit) { $('call').classList.add('talk'); status('Chat Coliez konuşuyor'); c.filler = play(c, path.join(telDir(), hit)).then(() => { $('call').classList.remove('talk'); if (call === c && c.asked) status('Bir saniye'); }); }
+      if (hit) { $('call').classList.add('talk'); status('Chat Coliez konuşuyor'); c.filler = play(c, path.join(telDir(), hit)).then(() => { $('call').classList.remove('talk'); if (call === c && c.asked) status('Bir saniye'); }); if (c.audio) { c.audio.filler = true; c.audio.text = hit && Object.keys(list()).find((t) => list()[t] === hit) || ''; } }
     }
     await sleep(STEP);
   }
@@ -310,7 +314,7 @@
   // Kulagin kucuk kopyasi kartta 0,85 GB tutar ve yazi modeline ayrilan yerden dusulur (EAR_TAKES): kart tasarsa bilgisayar donuyor (2026-12-28)
   function hearing(c) {
     if (c.ear || !st.P.mainPy()) return;
-    const e = c.ear = { job: null }, gone = () => { if (c.ear === e) c.ear = null; const j = e.job; e.job = null; if (j) j.rej(new Error('')); };
+    const e = c.ear = { job: null }, gone = () => { if (c.ear === e) { c.ear = null; c.earGone = Date.now(); } const j = e.job; e.job = null; if (j) j.rej(new Error('')); };
     e.p = helper('dictate.py', ['--loop', '--quiet', QUIET_SEC, '--model', $('submodel').value, '--lang', $('sublang').value === 'auto' ? lang() : $('sublang').value].concat(c.small && c.ears ? [] : ['--cpu']), (ev) => {
       const j = e.job;
       if (!j) return;
@@ -329,7 +333,7 @@
   function barge(c, ev) {
     const w = c.wait;
     if (!w || w.hit || w.off || !w.watch(ev.db, c.spk.level(Date.now()), ev.konusma)) return;
-    if (!c.audio && !c.out.length && !c.now) return;
+    if (!c.audio && !c.out.length && !c.now && !c.asked) return;
     w.hit = true; c.barged = true;
     hold(c);
   }
@@ -337,7 +341,7 @@
   function hold(c) {
     const item = c.now;
     if (item && item.line && c.audio && c.audio.at) item.from = Math.max(0, c.audio.at() - BACK_SEC);
-    c.held = { item }; c.now = null;
+    c.held = { item, think: !!c.asked && (!c.audio || !!c.audio.filler), echo: (c.audio && c.audio.text) || '' }; c.now = null;
     if (c.askCut === c.cut) c.askCut++;
     c.cut++;
     if (c.audio) c.audio.stop();
@@ -355,7 +359,8 @@
     c.cut++;
     if (root.ACBOT.running() && root.ACBOT.halt && (c.live || c.asked || c.askCut === c.cut - 1)) { c.skip = true; root.ACBOT.halt(); c.skip = false; }      // yazilmakta olan cevap da birakilir, yeni soz beklemesin
     if (c.live) c.live.closed = true;
-    c.out = []; c.asked = 0; c.pending = ''; c.live = null; c.now = null; c.askCut = null;
+    c.out = c.out.filter((x) => x.keep); c.asked = 0;                // biten isin sonucu yine soylenir
+    c.pending = ''; c.live = null; c.now = null; c.askCut = null;
     if (c.audio) c.audio.stop();
     if (c.voice && c.voice.waits.size) { closeVoice(c); warm(c); }   // atilan cumle okunmaya devam edip sonrakini bekletmesin
     $('call').classList.remove('talk');
@@ -383,7 +388,8 @@
   async function turn(c) {
     unguard(c);
     while (call === c && c.wait && !c.wait.hit) await sleep(10);
-    if (call !== c) return;
+    if (call === c && !c.ear && Date.now() - c.earGone < MIC_GAP) await sleep(MIC_GAP);     // dinleyici acilir acilmaz oluyorsa art arda baslatilmaz
+    if (call !== c || (c.muted && !c.barged)) return;
     c.hearing = true;
     let got = null;
     try { got = await root.ACBOT.listen(true, () => { if (call === c && c.hearing && !c.drop) status('Konuş'); }, st.P.mainPy() ? (flag, on) => ear(c, flag, on) : null); } catch (e) { log('⚠ Chat Coliez: ' + e.message); }
@@ -391,25 +397,36 @@
     if (call !== c) return;
     const drop = c.drop, cutIn = c.barged;
     c.drop = false; c.barged = false;
+    let more = '';
+    const before = c.pending;   // henuz sorulamamis soz: yenisi onu ezmez
     if (cutIn) {
-      if (got && got.said) got.said = fresh(got.said, c.spoken);
+      const h = c.held || {};
+      if (got && got.said) got.said = fresh(got.said, h.think ? h.echo : c.spoken);   // dusunurken yalnizca bekleme sozunun yankisi olabilir
       const real = !!(got && got.said) && !drop;
       if (real) c.falls = 0; else if (!drop && ++c.falls >= FALLS_MAX) { c.falls = 0; c.rest = Date.now() + FALL_REST; }      // ust uste bosuna sustuysa (gurultulu yer) bir sure kendisi kesmez
-      release(c, real);
+      // Dusunurken eklenen soz: is komutuysa, cevap hazirsa ya da ilk soz daha sorulmadiysa eskisi durur; yoksa ikisi birlikte yeniden sorulur
+      const X = root.ACBOTACTS, stays = real && h.think && !X.hush(got.said) && (before || !root.ACBOT.running() || X.parse(got.said));
+      if (real && h.think && !stays && c.query && tidy(c.query) !== tidy(got.said)) more = c.query;
+      release(c, real && !stays);
+      if (!real && c.asked) status('Bir saniye');
       if (!real && !(got && got.error && !got.silent)) return;
       if (real && root.ACBOTACTS && root.ACBOTACTS.hush(got.said)) { c.heard = Date.now(); c.there = 0; return; }      // "dur", "sus": yalnizca konusma durur, is degil
     }
+    if (!cutIn) c.spoken = '';   // sessizce dinlendi: eski sozunun yankisi artik gelemez, kisi ayni sozu kullanabilir
     if (drop) return;
     if (!got) return void await sleep(MIC_GAP);
     if (got.said) {
       c.heard = Date.now(); c.there = 0;
       if (wantsEnd(got.said)) return hang(true);
+      // geri donusu olmayan is sorulduysa: "hayir" sesle vazgecirir; "evet" yanlis duyulabilir, yalnizca dugme onaylar
+      if (c.ask && NO.test(tidy(got.said))) { const no = c.ask; c.ask = null; $('call_ask').textContent = ''; return no(); }
+      if (c.ask && YES.test(tidy(got.said))) return say(T('Bunu sesle onaylamıyorum, ekrandaki "Evet, yap" düğmesine bas.'));
       const g = c.gone;
       c.gone = null;
-      if (g && g.texts.length && Date.now() - g.t < GONE_KEEP && /^(?:(?:tamam|hadi|aga|sen) )*(?:devam(?: et| edebilirsin)?|anlat|kaldığın yerden(?: devam et)?|go on|continue)$/.test(tidy(got.said))) { const item = { texts: [], sounds: [], closed: true }; g.texts.forEach((t) => add(c, item, t)); c.out.push(item); return; }
+      if (g && g.texts.length && Date.now() - g.t < GONE_KEEP && /^(?:(?:tamam|hadi|aga|sen) )*(?:devam(?: et| edebilirsin)?|anlat|kaldığın yerden(?: devam et)?|go on|continue)$/.test(tidy(got.said))) { const item = { texts: [], sounds: [], closed: true }; g.texts.forEach((t) => add(c, item, t)); c.out.push(item); if (before) { c.pending = before; c.asked = Date.now(); } return; }
       c.asked = Date.now(); c.fill = FILL_AFTER;
       status('Bir saniye');
-      c.pending = got.said;
+      c.pending = (before || more) && !root.ACBOTACTS.hush(got.said) ? `${before || more}\n${got.said}` : got.said;
     } else if (got.spoke && !got.silent) { if (Date.now() - c.deaf > DEAF_REST) { c.deaf = Date.now(); say(line('deaf'), true); } }
     else if (got.error && !got.silent) { c.muted = true; paintMute(c); caption(got.error); }
   }
@@ -421,12 +438,13 @@
       if (c.out.length) { const item = c.out.shift(), own = item.own; await speak(c, item); if (!own) c.heard = Date.now(); continue; }
       if (c.pending && root.ACBOT.running() && root.ACBOTACTS.hush(c.pending)) { c.pending = ''; c.asked = 0; c.out = []; c.skip = true; root.ACBOT.halt(); c.skip = false; c.heard = Date.now(); continue; }   // yazili sorunun cevabi surerken "dur" denirse o cevap da susar
       if (c.pending && (c.settled || Date.now() - c.start > SETTLE_MAX) && (!root.ACBOT.running() || root.ACBOTACTS.instant(root.ACBOTACTS.parse(c.pending)))) {   // yazili bir soru cevaplaniyorsa soylenen bekler, kaybolmaz
-        const q = c.pending; c.pending = ''; c.askCut = c.cut; root.ACBOT.ask(q); }
+        const q = c.pending; c.pending = ''; if (!root.ACBOT.running()) c.query = q; c.askCut = c.cut; root.ACBOT.ask(q); }
       if (c.asked) {
         if (!c.pending && !root.ACBOT.running() && Date.now() - c.asked > LOST) c.asked = 0;   // cevap gelmeyecek (hata ya da oyun acildi)
         else { await idle(c); continue; }
       }
       if (c.askCut === c.cut && root.ACBOT.running()) { await idle(c); continue; }   // araya baska soz girdi, asil cevap hala yaziliyor
+      if (root.ACOYUN && root.ACOYUN.isOpen()) { c.heard = Date.now(); c.there = 0; }   // oyun oynarken susmak gitmek degildir
       const quiet = Date.now() - c.heard, busy = A.isBusy();
       if (c.muted) { status('Sessizde'); c.heard = Date.now(); await sleep(STEP); continue; }
       if (busy && quiet > RENDER_EVERY && Date.now() - c.render > RENDER_EVERY) { c.render = Date.now(); say(line('render'), true); continue; }
@@ -452,7 +470,8 @@
   // Dokununca ya da bosluk tusuyla susar ve dinler
   function interrupt() {
     const c = call;
-    if (c && c.held) return release(c, true);   // laf kesme suphesiyle zaten susmustu: dokununca kaldigi yerden surmez
+    if (c && c.held) return c.held.think ? undefined : release(c, true);   // laf kesme suphesiyle zaten susmustu: dokununca kaldigi yerden surmez
+    if (c && c.audio && c.audio.filler) return c.audio.stop();   // bekleme sozune dokunmak soruyu iptal etmez
     if (!c || (!c.audio && !c.out.length && !c.now)) return;
     const wait = c.pending;   // sirasini bekleyen soz dokununca kaybolmaz, okunan susar
     if (wait) c.asked = 0;
@@ -466,9 +485,10 @@
     for (const [text, fn, cls] of [['Evet, yap', yes, ''], ['Vazgeç', no, 'sec']]) {
       const b = doc.createElement('button');
       b.className = cls; b.textContent = T(text);
-      b.onclick = (e) => { if (e) e.stopPropagation(); box.textContent = ''; fn(); };
+      b.onclick = (e) => { if (e) e.stopPropagation(); box.textContent = ''; c.ask = null; fn(); };
       box.appendChild(b);
     }
+    c.ask = no;
     say(T('Bunun geri dönüşü yok, yapayım mı?'));
     c.asked = 0;
   }
@@ -477,7 +497,7 @@
     if (!call || call.skip || !m || m.role !== 'assistant' || !m.content) return;
     const c = call, text = root.ACBOTCORE.plain(m.content), item = own ? c.live : null;
     if (own) { c.live = null; c.askCut = null; }
-    if (!item) return say(text);
+    if (!item) { say(text); if (!own && m.acts && c.out.length) c.out[c.out.length - 1].keep = true; return; }
     // cevap bastan yazildiysa okunmamis eski parcalar atilir
     const all = pieces(text), begun = (item.at || 0) + (item.sounds[item.at || 0] && item.sounds[item.at || 0].played ? 1 : 0);
     let same = 0;
@@ -517,6 +537,7 @@
   }
   function open() {
     if (call) return;
+    if (farewell) { farewell.stop(); farewell = null; }
     root.ACBOT.hush();
     const c = call = { out: [], last: {}, asked: 0, fill: FILL_AFTER, spk: E.speaker(), falls: 0, rest: 0, deaf: 0, render: Date.now(), spoken: '', muted: false, cut: 0, there: 0, start: Date.now(), heard: Date.now() };
     figure(); paintMute(c); caption(''); $('call_ask').textContent = ''; $('call_time').textContent = '00:00';
@@ -547,7 +568,7 @@
     if (c.small) st.phoneOff(); else if (c.tight) st.cool();     // yazi modeli sonraki soruda yine butun kartla acilir
     $('call').style.display = 'none'; $('call').classList.remove('talk');
     const hit = bye && lang() === 'tr' && find(list(), pick(c, 'bye'));
-    if (hit) play(c, path.join(telDir(), hit));
+    if (hit) { play(c, path.join(telDir(), hit)); farewell = c.audio; }
   }
 
   $('bot_call').onclick = open;

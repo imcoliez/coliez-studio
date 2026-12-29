@@ -207,6 +207,42 @@ GREET = re.compile(r"^\W*(selam\w*|merhaba\w*|sa|as|naber|nasılsın|n'aber|gün
 # Is baslatmak icin cumlede acik bir istek sozu sart: model yanilsa da sohbet ederken panelde bir sey calismaz
 WANT = re.compile(r"\b(yap(?!ı|amı|ay|ılı|tı|mış)|yapsana|yapar mısın|yapabilir misin|başla|çıkar|aç(ar|sana|ın|ık olsun)?\b|kapat|kapa\b|seç(?!enek|im)|değiş|ekle|sil(?!ah|gi)|kaydet|bağla(?!ntı|ma)|kes(ip|er|sene|in)?\b|sansürle|olsun|koy|kaldır|ayarla|büyüt|küçült|artır|arttır|azalt|düşür|yükselt|oku(r|sana|yup)?\b|bul(ur|sana|up)?\b|çiz|üret|hazırla|oluştur|dur(dur)?\b|göster|temizle|uygula|geri al|gir\b|git\b|işaretle|yerleştir|"
                   r"make|create|start|open|close|select|pick|change|set|add|remove|delete|save|cut|turn|enable|disable|increase|decrease|stop|show|run|apply|read|find)", re.I)
+# "Kapak yazısı ne olsun?" fikir sorusudur: aramada 10 kapak cizdirmeye basliyordu
+ADVICE = re.compile(r'\b(ne|nasıl|hangisi|hangi\s+\w+|kaç)\s+olsun\b|\bfik(?:ir|ri|irleri)\s+(?:ver|bul|söyle|üret|öner)\w*(?:\s+\w+){0,2}\s+\w+\s+olsun\b|\bfik(?:ir|ri|irleri)\s+(?:ver|bul|söyle|üret|öner)\w*', re.I)
+
+
+def orders(text):
+    """Cumlede is baslatacak bir istek sozu var mi"""
+    return bool(WANT.search(ADVICE.sub(' ', text)))
+
+
+# Model saati bilmez, uyduruyordu ("ogleden sonra")
+CLOCK = re.compile(r'\bsaat\s+(?:şu\s*an\s+|şimdi\s+)?kaç(?:\s+oldu)?\b(?!\s+\w*(?:sür|video|dakika))|\bkaç\s+oldu\s+saat\b|\bbugün(?:ün tarihi| günlerden ne| ayın kaçı| hangi gün)|\bwhat (?:time is it|day is it)', re.I)
+
+
+# Telefonda "nasil keserim": model olmayan bir elle yol uyduruyordu
+HOW = re.compile(r'\bnasıl\s+(?:kes|yap|ekle|çıkar|sansürle|koy)\w*(?:yor|r|ca[ğz]|ce[ğz])\w*\W*$', re.I)
+HOW_SAY = ((r'sessizlik|boşluk', 'sessizlikleri kes'), (r'altyaz', 'altyazı ekle'), (r'shorts?|şorts?', '5 shorts çıkar'), (r'kapa[kğ]', '10 kapak yap'), (r'küfür|küfr|sansür', 'küfürleri sansürle'))
+
+
+def sure_answer(question, phone, now=None):
+    """Modele sorulmadan kesin bilinen cevap (saat, tarih, telefonda "nasil yaparim") ya da bos"""
+    if CLOCK.search(question) and len(question.split()) <= 8:
+        t = time.localtime(now)
+        if re.search(r'what (time|day)', question, re.I):
+            return time.strftime("It's %H:%M." if 'time' in question.lower() else "It's %A, %d.%m.%Y.", t)
+        if 'saat' in question.lower():
+            return time.strftime('Saat %H:%M.', t)
+        months = 'Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık'.split()
+        days = ('Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar')
+        return 'Bugün %d %s, %s.' % (t.tm_mday, months[t.tm_mon - 1], days[t.tm_wday])
+    if phone and HOW.search(question) and len(question.split()) <= 6:
+        for what, order in HOW_SAY:
+            if re.search(what, question, re.I):
+                return 'Onu ben yaparım. Bana "%s" de, hemen başlayayım.' % order
+    return ''
+
+
 PANEL = re.compile(r'panel|sekme|düğme|buton|ayar|kes|altyaz|shorts|kapak|sansür|yayın|kanal|premiere|sequence|zoom|fragman|coliez|nasıl yap|hata|çalışm|cover|subtitle|cut|export', re.I)
 CPU_FACTS = 2600             # ekran karti yoksa okuma yavas: bilgi metni kisa tutulur
 
@@ -361,13 +397,21 @@ def acts(llm, job, chat):
         return []
 
 
+# Model "bos birak"i bazen sozle yaziyor: bu, kisi hakkinda bilgi diye saklanmamali
+NOTHING = re.compile(r'^\W*(?:(?:boş|bos|yok|hiçbir şey|bilgi yok|kalıcı bilgi yok|none|nothing|empty|null|n/?a)\W*)?$', re.I)
+
+# doldurulmamis kalip: "Adi neydi?" sorusundan "Adı [Kullanıcının adı]." notu cikti
+HOLLOW = re.compile(r'[\[\]{}<>]|kullanıcının adı', re.I)
+
+
 def note(llm, last, known):
     """Kisi hakkinda hatirlanacak kisa cumle ya da bos."""
     if not SELF.search(last):
         return ''
     try:
         d = json.loads(llm.chat(fill(NOTE, {'LAST': last[:1200], 'KNOWN': '; '.join(str(x) for x in known[-20:]) or '-'}), 0.0, 80, schema=NOTE_SCHEMA))
-        return re.sub(r'\s+', ' ', str(d.get('hatirla') or '')).strip()
+        fact = re.sub(r'\s+', ' ', str(d.get('hatirla') or '')).strip()
+        return '' if NOTHING.match(fact) or HOLLOW.search(fact) else fact
     except (OSError, ValueError, KeyError, AttributeError, TypeError, http.client.HTTPException):
         return ''
 
@@ -448,6 +492,8 @@ SWEAR = re.compile(r"\b(siktir\w*|sikt\w*|sike(yim|rim|r|cem)\w*|sikik\w*|amk|aq
 
 # Kulak her sozu dogru yazamaz: tuhaf duran sozcuk sesce benzeriyle, konusmanin gidisine gore anlasilir
 HEARD_NOTE = '\n\n(Kişinin sözü mikrofondan yazıya döküldü, bir iki sözcük yanlış duyulmuş olabilir. Tuhaf duran sözcüğü konuşmanın gidişine göre, sesçe benzeyen doğrusuyla anla ve düzeltmeden cevap ver. Cümleden hiçbir anlam çıkmıyorsa uydurma, ne dediğini kısaca sor.)'
+# Telefonda panel rehberi okunmaz (uzun surer): "sessizlikleri nasil kesiyorum" sorusunda olmayan bir elle yol anlatiliyordu
+PHONE_PANEL = '\n\n(Coliez Studio bu işleri kendisi yapar: kişi "sessizlikleri kes", "altyazı yap", "5 shorts çıkar" ya da "10 kapak yap" derse sen yaparsın. Nasıl yapılacağını sorarsa elle yol uydurma, bunu söylemesini öner.)'
 PHONE_MOST = 4               # telefonda iki kisa cumle istenir; emniyet siniri, panel gelenin hepsini okur
 
 
@@ -531,14 +577,17 @@ def main():
             chat = [{'role': x['role'], 'content': x['content']} for x in chat]
         bare = job = dict(job, messages=chat)
         job = dict(job, system=system_text(job, m.cpu or m.tight or m.call, question))
+        sure = '' if pic else sure_answer(question, job.get('phone'))
+        if sure:
+            return L.progress(asama='tamam', metin=sure)
         L.progress(asama='bot_dusunuyor')
         guide, fix = idea(job, '\n'.join([x['content'] for x in chat if x['role'] == 'user'][:-4:-1]))      # en yeni soz once: seri adi / numara az once soylenmis olabilir
-        todo = acts(m, job, chat) if job.get('want') and not guide else []
-        kind, q, q_en = ('yok', '', '') if todo or guide or pic or GREET.match(question) or not worth_planning(question) or (job.get('phone') and not must_look(question) and not WANT.search(question)) or (WORK.search(question) and not must_look(question) and not WANT.search(question)) or (job.get('premiere') and PREMIERE.search(question) and not must_look(question)) else plan(m, messages(job, ctx), L.LOCAL, bool(job.get('net')) and must_look(question))
+        todo = acts(m, job, chat) if job.get('want') and not guide and (orders(question) or not ADVICE.search(question)) else []
+        kind, q, q_en = ('yok', '', '') if todo or guide or pic or GREET.match(question) or not worth_planning(question) or (job.get('phone') and not must_look(question) and not orders(question)) or (WORK.search(question) and not must_look(question) and not orders(question)) or (job.get('premiere') and PREMIERE.search(question) and not must_look(question)) else plan(m, messages(job, ctx), L.LOCAL, bool(job.get('net')) and must_look(question))
         if job.get('phone') and kind != 'komut' and not must_look(question):
             kind, q, q_en = 'yok', '', ''      # telefonda yalnizca acikca guncel bilgi sorulunca arastirilir: 5-10 sn surer
         kind, q, q_en = as_game(kind, q, q_en, question)
-        if not todo and kind == 'komut' and not job.get('want') and WANT.search(question) and not stopped():
+        if not todo and kind == 'komut' and not job.get('want') and orders(question) and not stopped():
             todo = acts(m, job, chat)
         if todo:
             return L.progress(asama='bot_komut', isler=todo)
@@ -560,7 +609,7 @@ def main():
         elif not on_work and not PREMIERE.search(question):
             text += '\n\n(Bu bir sohbet. Panelden, sekmelerden, video kurgusundan söz etme; işe bağlama, yalnızca söylenene içten bir karşılık ver.)'
         if job.get('phone'):
-            text += '\n\n(Telefondasınız, cevabın sesli söylenecek: en çok iki kısa cümle, liste ve yıldız yok. İlk cümle en çok beş kelimelik doğal bir karşılık olsun.)' + HEARD_NOTE
+            text += '\n\n(Telefondasınız, cevabın sesli söylenecek: en çok iki kısa cümle, liste ve yıldız yok. İlk cümle en çok beş kelimelik doğal bir karşılık olsun.)' + (PHONE_PANEL if PANEL.search(question) else '') + HEARD_NOTE
         temp = IDEA_TEMP if guide else 0.35
         most = 0 if guide else most_sentences(question, on_work, pic)
         if job.get('phone'):

@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 import urllib.error
 from unittest import mock
@@ -148,6 +149,9 @@ class MessagesTest(unittest.TestCase):
         self.assertEqual(bot.note(llm, 'Benim adım Ali', []), 'Adı Ali.')
         self.assertEqual(bot.note(llm, 'warband kaç para', []), '')
         self.assertEqual(llm.chat.call_count, 1)
+        for empty in ('Boş', 'boş.', '""', 'Yok.', '-', 'None', 'Adı [Kullanıcının adı].'):      # aramada model 'Boş' yazdi, panel bunu kisi bilgisi diye saklardi
+            llm.chat.return_value = json.dumps({'hatirla': empty})
+            self.assertEqual(bot.note(llm, 'ben bir video çekeceğim', []), '')
         llm.chat.return_value = 'bozuk'
         self.assertEqual(bot.note(llm, 'i love chess', []), '')
 
@@ -307,6 +311,27 @@ class Live(unittest.TestCase):
             self.assertEqual(sent[1]['content'][1], {'type': 'text', 'text': 'bak'})
             self.assertEqual(sent[3], {'role': 'user', 'content': 'peki yazısı'})
         self.assertEqual(bot.with_pics(bot.messages(job, 8192))[1], {'role': 'user', 'content': 'bak'})   # dosya silinmis
+
+    def test_asking_for_an_idea_starts_no_job(self):
+        for ask in ('Warband videosu için kapak yazısı ne olsun?', 'Başlık nasıl olsun sence', 'shorts süresi kaç olsun', 'bana kapak fikri ver', 'bana kapak fikri ver\nama kırmızı olsun bu sefer'):
+            self.assertFalse(bot.orders(ask), ask)
+        for order in ('süre 30 olsun', 'kapak yazısı ne olsun sen seç ve çiz', 'sessizlikleri kes', 'altyazı sarı olsun', 'kapak fikri ver ve altyazı ekle'):
+            self.assertTrue(bot.orders(order), order)
+
+    def test_the_clock_is_told_exactly_and_only_when_asked(self):
+        now = time.mktime((2026, 12, 29, 19, 21, 0, 0, 0, -1))
+        for ask in ('Saat kaç şu an?', 'saat kaç oldu'):
+            self.assertEqual(bot.sure_answer(ask, False, now), 'Saat 19:21.', ask)
+        self.assertEqual(bot.sure_answer('bugün günlerden ne', True, now), 'Bugün 29 Aralık, Salı.')
+        for other in ('bu video kaç saat sürer', 'saat kaç dakikalık video çeksem', 'iki artı iki kaç'):
+            self.assertEqual(bot.sure_answer(other, True, now), '', other)
+
+    def test_on_the_phone_how_to_is_answered_with_what_to_say(self):
+        for ask, order in (('Sessizlikleri nasıl kesiyorum?', 'sessizlikleri kes'), ('altyazı nasıl eklerim', 'altyazı ekle'), ('kapağı nasıl yapacağım', '10 kapak yap')):
+            self.assertIn('"%s"' % order, bot.sure_answer(ask, True), ask)
+            self.assertEqual(bot.sure_answer(ask, False), '', ask)
+        for other in ('kapak nasıl olsun', 'altyazı nasıl daha güzel olur', 'nasıl yapıyorsun bunu'):
+            self.assertEqual(bot.sure_answer(other, True), '', other)
 
     def test_picture_answers_are_not_cut_too_short(self):
         self.assertEqual(bot.most_sentences('canım sıkıldı biraz', False, True), bot.SHORT_WORK)

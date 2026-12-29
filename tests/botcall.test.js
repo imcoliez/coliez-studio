@@ -70,11 +70,12 @@ function panel(o = {}) {
     ACSTUDIO: { P: o.child ? { mainPy: () => 'py', llama: () => 'l', tts: () => dir, script: (n) => n } : { mainPy: () => '', llama: () => '', tts: () => '' }, isRunning: () => false, room: () => rooms.push(1), cool() {} },
     Buffer, AudioContext: class { constructor() { this.t0 = Date.now(); this.state = 'running'; } get currentTime() { return (Date.now() - this.t0) / 1000; } close() {} createBuffer(a, n) { return { getChannelData: () => new Float32Array(n) }; }
       createBufferSource() { return { connect() {}, stop() {}, start() { played.push('akis'); } }; } },
-    Audio: class { constructor(f) { this.f = f; } play() { played.push(path.basename(this.f)); if (!o.hold) setTimeout(() => this.onended(), 5); } pause() {} },
+    Audio: class { constructor(f) { this.f = f; } play() { played.push(path.basename(this.f)); if (!o.hold) setTimeout(() => this.onended(), 5); } pause() { (w.paused || (w.paused = [])).push(path.basename(this.f)); } },
     ACBOTCORE: require('../js/bot-core.js'), ACBOT: { show() {}, warm() { w.warmed++; }, hush() { const l = listens[listens.length - 1]; if (l) l({ said: '' }); }, running: () => !!(o.busy || (o.running && w.going)), halt: () => { w.halted = (w.halted || 0) + 1; }, ask: (t) => { w.going = true; asked.push(t); },
       listen: (phone, opened, ear) => { ears.push(ear); assert.equal(phone, true); opened(); return new Promise((r) => listens.push(r)); } } };
   window.document = { getElementById: $, createElement: () => new El(), createElementNS: () => new El() };
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'botcall.js'), 'utf8'), { window, require: need, process, Buffer, setTimeout, clearTimeout, setInterval, clearInterval, module: undefined });
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'botcall.js'), 'utf8'), { window, require: need, process, Buffer, setTimeout, clearTimeout, setInterval, clearInterval, module: undefined, Date: o.Date || Date });
+  if (o.game) window.ACOYUN = { isOpen: () => true };
   return Object.assign(w, { call: window.ACCALL, $, played, listens, asked, logs, rooms, ears });
 }
 const LIST = () => JSON.parse(fs.readFileSync(path.join(TEL, 'liste.json'), 'utf8'));
@@ -279,14 +280,14 @@ test('arama: kişi araya girince susar, aynı kayıt dinlemeye döner; kesilmezs
 });
 
 // Dinleme sureci elde: laf kesme olaylari sinamadan verilir
-async function talking(text) {
+async function talking(text, o) {
   const lines = [], ears = [], sent = [];
   const child = (py, args) => {
     if (!args.some((a) => /dictate/.test(a))) return reader(sent)(py, args);
     const p = { on() {}, kill() {}, stderr: { on() {} }, stdout: { setEncoding() {}, on: (e, f) => { p.out = f; } }, stdin: { on() {}, end() {}, write: (s) => { lines.push(s.trim()); } } };
     p.tell = (ev) => p.out(`PROGRESS ${JSON.stringify(ev)}\n`); ears.push(p); return p;
   };
-  const w = panel({ child, hold: true });
+  const w = panel(Object.assign({ child, hold: true }, o));
   w.call.open();
   await until(() => w.played.length === 1);
   w.call.interrupt();
@@ -296,16 +297,16 @@ async function talking(text) {
   ears[0].tell({ asama: 'tamam', metin: 'selam' }); await first;
   w.listens[0]({ said: 'selam', spoke: true });
   await until(() => w.asked.length === 1);
-  w.call.heard({ role: 'assistant', content: text }, true);
-  await until(() => lines.length === 2);
-  const barge = async () => {
+  if (text) w.call.heard({ role: 'assistant', content: text }, true);
+  await until(() => lines.length === 2 && (!text || w.$('call').classList.contains('talk')));   // metin yoksa daha dusunuyor
+  const barge = async (k = 1) => {
     for (let i = 0; i < 12; i++) ears[0].tell({ asama: 'bekliyor', db: -60, konusma: false });
     for (let i = 0; i < 5; i++) ears[0].tell({ asama: 'bekliyor', db: -5, konusma: true });
-    await until(() => w.listens.length === 2);
-    const second = w.ears[1]('C:/dur2', () => {});
-    return (metin) => { ears[0].tell({ asama: 'tamam', metin }); return second.then(() => w.listens[1]({ said: metin, spoke: !!metin })); };
+    await until(() => w.listens.length === k + 1);
+    const second = w.ears[k]('C:/dur2', () => {});
+    return (metin) => { ears[0].tell({ asama: 'tamam', metin }); return second.then(() => w.listens[k]({ said: metin, spoke: !!metin })); };
   };
-  return { w, sent, barge };
+  return { w, sent, barge, ear: ears[0], lines };
 }
 test('yanlış alarmda susar ama cevabı atmaz: kimse konuşmadıysa ya da kendi yankısıysa kaldığı yerden sürer', async () => {
   for (const heard of ['', 'hemen yapıyorum']) {
@@ -365,6 +366,58 @@ test('yazılı bir soru cevaplanırken söylenen söz kaybolmaz, cevap bitince s
   assert.equal(w.asked[0], 'bana yeni bir başlık yaz');
   w.call.hang();
 });
+test('düşünürken söylenen söz duyulur: ilk soruyla birlikte yeniden sorulur', async () => {
+  const { w, barge } = await talking('', { running: true });
+  await (await barge())('ama kırmızı olsun bu sefer');
+  await until(() => w.asked.length === 2 || (w.halted && (w.going = false)));
+  await until(() => w.asked.length === 2);
+  assert.equal(w.asked[1], 'selam\nama kırmızı olsun bu sefer');
+  w.call.hang();
+});
+test('düşünürken verilen iş ilk soruyla karıştırılmaz: cevap bitince tek başına yapılır', async () => {
+  const { w, barge } = await talking('', { running: true });
+  await (await barge())('bir de sessizlikleri kes');
+  await tick(80);
+  assert.equal(w.halted || 0, 0); assert.equal(w.asked.length, 1);
+  w.going = false;
+  w.call.heard({ role: 'assistant', content: C.SAY.job[0] }, true);
+  await until(() => w.$('call').classList.contains('talk')); w.call.interrupt();
+  await until(() => w.asked.length === 2);
+  assert.equal(w.asked[1], 'bir de sessizlikleri kes');
+  w.call.hang();
+});
+test('düşünürken gürültü duyulursa ya da dokunulursa soru iptal olmaz; cevap gelince söylenir', async () => {
+  const { w, barge } = await talking(''), n = w.played.length, end = await barge();
+  w.call.interrupt(); await end('');
+  await tick(60);
+  assert.equal(w.halted || 0, 0); assert.equal(w.asked.length, 1);
+  w.call.heard({ role: 'assistant', content: C.SAY.job[0] }, true);
+  await until(() => w.played.length === n + 1);
+  assert.equal(kindOf(w.played[n]), 'job');
+  w.call.hang();
+});
+test('düşünürken "dur" denirse cevap bırakılır, yeni soru sorulmaz', async () => {
+  const { w, barge } = await talking('', { running: true });
+  await (await barge())('dur');
+  await until(() => w.halted === 1);
+  await tick(60);
+  assert.equal(w.asked.length, 1);
+  w.call.hang();
+});
+test('kişi daha önce duyduğu bir sözü sonradan kullanırsa yankı sanılmaz', async () => {
+  const { w, barge, ear, lines } = await talking(C.SAY.job[0]);
+  w.call.interrupt();
+  await tick(30); ear.tell({ asama: 'tamam', metin: '' });
+  await until(() => w.listens.length === 2);
+  w.listens[1]({ said: 'peki', spoke: true });
+  await until(() => w.asked.length === 2);
+  w.call.heard({ role: 'assistant', content: C.SAY.job[1] }, true);
+  await until(() => lines.length === 3 && w.$('call').classList.contains('talk'));
+  await (await barge(2))('hemen yapıyorum');
+  await until(() => w.asked.length === 3);
+  assert.equal(w.asked[2], 'hemen yapıyorum');
+  w.call.hang();
+});
 test('laf kesme şüphesiyle sustuğunda dokunulursa eski cevaba geri dönmez', async () => {
   const { w, barge } = await talking(C.SAY.job[0]), n = w.played.length, end = await barge();
   w.call.interrupt(); await end('');
@@ -385,4 +438,140 @@ test('yazılı soru cevaplanırken "dur" denirse o cevap durur; dokunmak sırada
   assert.equal(v.halted || 0, 0); o2.busy = false;
   await until(() => v.asked.length === 1); assert.equal(v.asked[0], 'bana yeni bir başlık yaz');
   v.call.hang();
+});
+
+test('hemen yeniden aranınca veda sözü susar: iki ses üst üste binmez', async () => {
+  const w = panel({ hold: true });
+  w.call.open(); await until(() => w.played.length === 1);
+  w.call.hang(true); await until(() => w.played.length === 2);
+  w.call.open();
+  assert.ok((w.paused || []).includes(w.played[1]), 'veda sözü susturulmadı');
+  w.call.hang();
+});
+
+test('yanlış alarmda yarıda kesilen cümle atlanmaz: kalanı yeniden çalınır', async () => {
+  const { w, barge } = await talking('Bugün render iyi gidiyor bakalım.');
+  await until(() => w.played.includes('akis'));
+  const n = w.played.length;
+  await (await barge())('');
+  await until(() => w.played.length > n);
+  w.call.hang();
+});
+
+test('henüz sorulamamış söz, araya giren yeni sözle ya da işin onay cümlesiyle kaybolmaz', async () => {
+  const o = {}, w = panel(o);
+  w.call.open(); await until(() => w.listens.length === 1);
+  o.busy = true; w.listens[0]({ said: 'bana yeni bir başlık yaz', spoke: true }); await tick(80);
+  w.call.working(C.SAY.job[0]);                       // bir iş başladı: arama yeniden dinler
+  await until(() => w.listens.length === 2);
+  w.listens[1]({ said: 'bir de kapak öner', spoke: true }); await tick(80);
+  o.busy = false; await until(() => w.asked.length === 1);
+  assert.equal(w.asked[0], 'bana yeni bir başlık yaz\nbir de kapak öner');
+  w.call.hang();
+});
+
+test('bekleme sözüne dokunmak yalnızca onu susturur, yazılmakta olan cevap iptal edilmez', async () => {
+  const o = { running: true }, w = panel(o);
+  w.call.open(); await until(() => w.listens.length === 1);
+  o.hold = true;
+  w.listens[0]({ said: 'bana bir şey anlat', spoke: true });
+  for (let i = 0; i < 700 && w.played.length < 2; i++) await tick(10);
+  assert.equal(kindOf(w.played[1]), 'wait');
+  w.call.interrupt();
+  assert.ok(w.paused.includes(w.played[1])); assert.equal(w.halted || 0, 0);
+  w.call.hang();
+});
+
+test('oyun oynanırken susmak gitmek sayılmaz: arama kapanmaz', async () => {
+  let skip = 0;
+  class Later extends Date { static now() { return Date.now() + skip; } }
+  const w = panel({ game: true, Date: Later });
+  w.call.open(); await until(() => w.listens.length === 1);
+  for (let i = 1; i <= 3; i++) { skip += 60000; w.listens[w.listens.length - 1]({ said: '', spoke: false }); await until(() => w.listens.length === i + 1); }
+  assert.equal(w.call.on(), true); assert.equal(w.played.length, 1);
+  w.call.hang();
+});
+
+test('geri dönüşü olmayan iş: "evet" sesle onaylamaz, "hayır" vazgeçirir', async () => {
+  const w = panel(), got = [];
+  w.call.open(); await until(() => w.listens.length === 1);
+  w.call.confirm(() => got.push('yes'), () => got.push('no'));
+  w.listens[0]({ said: '', spoke: false });
+  await until(() => w.listens.length === 2);
+  w.listens[1]({ said: 'evet', spoke: true });
+  await until(() => w.listens.length === 3);
+  assert.deepEqual(got, []); assert.deepEqual(w.asked, []);
+  w.listens[2]({ said: 'Hayır, vazgeç.', spoke: true });
+  await until(() => got.length === 1);
+  assert.deepEqual(got, ['no']); assert.deepEqual(w.asked, []);
+  w.call.hang();
+});
+
+test('biten işin söylenmeyi bekleyen sonucu, cevap dokunularak kesilince atılmaz', async () => {
+  const o = { hold: true }, w = panel(o);
+  w.call.open(); await until(() => w.played.length === 1);
+  w.call.heard({ role: 'assistant', content: C.SAY.job[1], acts: [] });
+  o.hold = false;
+  w.call.interrupt();
+  await until(() => w.played.length === 2);
+  assert.equal(kindOf(w.played[1]), 'job');
+  w.call.hang();
+});
+
+test('dinleyici açılır açılmaz ölüyorsa art arda yeniden başlatılmaz', async () => {
+  let spawned = 0;
+  const child = (py, args) => {
+    if (!args.some((a) => /dictate/.test(a))) return reader([])(py, args);
+    spawned++;
+    const h = {}, p = { on: (e, f) => { h[e] = f; }, kill() {}, stderr: { on() {} }, stdout: { setEncoding() {}, on() {} }, stdin: { on() {}, end() {}, write: () => { setTimeout(() => h.close(), 5); } } };
+    return p;
+  };
+  const w = panel({ child });
+  w.call.open(); await until(() => w.listens.length === 1);
+  const die = () => w.ears[w.ears.length - 1]('C:/dur', () => {}).catch(() => w.listens[w.listens.length - 1]({ said: '', spoke: false, silent: false, error: '' }));
+  const from = Date.now();
+  while (Date.now() - from < 1000) { const n = w.listens.length; die(); for (let i = 0; i < 100 && w.listens.length === n; i++) await tick(10); }
+  assert.ok(spawned <= 3, `${spawned} kez`);
+  w.call.hang();
+});
+
+test('yazıyla gösterilen cevapta dokununca beklemeden dinlemeye döner', async () => {
+  const w = panel();
+  w.call.open(); await until(() => w.listens.length === 1);
+  w.listens[0]({ said: 'uzun bir şey', spoke: true });
+  await until(() => w.asked.length === 1);
+  const long = 'Bu hazır seslerde olmayan, ekranda uzun süre kalacak kadar uzun bir cevap, sesli okunmuyor.';
+  w.call.heard({ role: 'assistant', content: long }, true);
+  await until(() => w.$('call_text').textContent === long);
+  const at = Date.now();
+  w.call.interrupt(); await until(() => w.listens.length === 2);
+  assert.ok(Date.now() - at < 1500, `${Date.now() - at} ms`);
+  w.call.hang();
+});
+
+test('cevap biter bitmez sessize alınırsa mikrofon dinlemeye geçmez', async () => {
+  const lines = [], ears = [];
+  const child = (py, args) => {
+    if (!args.some((a) => /dictate/.test(a))) return reader([])(py, args);
+    const p = { on() {}, kill() {}, stderr: { on() {} }, stdout: { setEncoding() {}, on: (e, f) => { p.out = f; } }, stdin: { on() {}, end() {}, write: (s) => { lines.push(s.trim()); } } };
+    p.tell = (ev) => p.out(`PROGRESS ${JSON.stringify(ev)}\n`); ears.push(p); return p;
+  };
+  const w = panel({ child, hold: true });
+  w.call.open(); await until(() => w.played.length === 1);
+  w.call.interrupt(); await until(() => w.listens.length === 1);
+  const first = w.ears[0]('C:/dur1', () => {});
+  await until(() => lines.length === 1);
+  ears[0].tell({ asama: 'tamam', metin: 'selam' }); await first;
+  w.listens[0]({ said: 'selam', spoke: true });
+  await until(() => w.asked.length === 1);
+  w.call.heard({ role: 'assistant', content: C.SAY.job[1] }, true);
+  await until(() => lines.length === 2);             // BEKLE: söz söyleniyor
+  await tick(10);
+  w.$('call').onclick({ target: {} });               // susturur, mikrofon beklemesinin bitmesi beklenir
+  await tick(60);
+  w.call.mute();
+  ears[0].tell({ asama: 'tamam', metin: '' });
+  await tick(100);
+  assert.equal(w.listens.length, 1);
+  w.call.hang();
 });

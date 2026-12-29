@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import urllib.request
@@ -50,7 +51,8 @@ LOUD_WINDOW = 20             # 10 ms'lik dilim
 ID = re.compile(r'\w{1,40}', re.ASCII)
 # Model Ingilizce adlari harf harf okuyor: soylendigi gibi yazilir (yalnizca modele giden yazida)
 SOUNDS = [(re.compile(a, re.I), b) for a, b in (
-    (r'\bx+d+\b', ''), (r'\b(\d+)\s*GB\s*/\s*(?:sn|s)\b', r'saniyede \1 gigabayt'), (r'\b(\d+)\s*MB\s*/\s*(?:sn|s)\b', r'saniyede \1 megabayt'), (r'\bfps\b', 'ef pi es'),
+    (r'\bx+d+\b', ''), (r'(?<!\w)[:;]-?[()DPp](?!\w)', ''), (r'(?<=\d)\s*\+\s*(?=\d)', ' artı '), (r'\b(16|9|4|3|1|21):(9|16|3|4|1|5)\b(?!\d)', r'\1 \2'), (r'\b([01]?\d|2[0-3]):([0-5]\d)\b', r'\1 \2'), (r'\bGTA\s+V\b', 'GTA 5'), (r'\bGTA\b', 'GeTeA'),
+    (r'\b(\d+)\s*GB\s*/\s*(?:sn|s)\b', r'saniyede \1 gigabayt'), (r'\b(\d+)\s*MB\s*/\s*(?:sn|s)\b', r'saniyede \1 megabayt'), (r'\bfps\b', 'ef pi es'),
     (r'\btimeline', 'taymlayn'), (r'\brender', 'rendır'), (r'\bthumbnail', 'tamneyl'), (r'\bsequence', 'sikuens'), (r'\bcoliez', 'Koliyez'), (r'\bstudio', 'Stüdyo'), (r'\bpremiere', 'Premiyır'), (r'\byoutube', 'Yutub'), (r'\bchat\b', 'Çet'),
     (r'\bbynogame', 'Bay no geym'), (r'\bdiscord', 'Diskord'), (r'\bshorts', 'Şorts'), (r'\bctrl\s*\+\s*z\b', 'kontrol zet'), (r'\bctrl\s*\+\s*s\b', 'kontrol es'), (r'\bctrl\s*\+\s*k\b', 'kontrol ke'), (r'\bctrl\s*\+\s*', 'kontrol '), (r'\bshift\s*\+\s*', 'şift '), (r'\balt\s*\+\s*', 'alt '))]
 
@@ -187,6 +189,7 @@ class Reader(tts.Reader):
     def flow(self, text, voice, seed=SEED):
         """Ses parcalari (float32) uretildikce. Bozulursa model kartta bir kez, yine olmazsa islemcide yeniden acilir; hic ses gelmediyse cumle de bastan okunur"""
         body = json.dumps({'input': text, 'speaker_ref_b64': voice, 'seed': seed, 'response_format': 'pcm', 'stream': True}).encode('utf-8')
+        revived = False
         while True:
             some, left = False, b''
             try:
@@ -209,7 +212,19 @@ class Reader(tts.Reader):
                     self._open(again)
                     if not some:
                         continue
+                elif not revived and self._dead():      # islemcide de cokebiliyor: yeniden acilmazsa aramanin kalani sessiz kalirdi
+                    revived = True
+                    self._open(True)
+                    if not some:
+                        continue
                 raise RuntimeError('Ses modeli cevap vermedi: %s' % e) from e
+
+    def _dead(self):
+        try:
+            self.proc.wait(2)      # baglanti koptugu anda surec henuz kapanmamis olabilir
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return True
 
 
 def hold_for(text, speed):

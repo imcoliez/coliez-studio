@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -44,6 +45,32 @@ def sound(events, key):
 
 
 class Call(unittest.TestCase):
+    def test_a_crashed_model_on_the_processor_is_opened_again(self):
+        opened = []
+
+        class Answer(io.BytesIO):
+            headers = {'Content-Type': 'audio/pcm;rate=%d' % RATE}
+
+        def ask(*a, **k):
+            if not opened:
+                raise ConnectionResetError(10054, 'koptu')
+            return Answer(np.zeros(4, np.float32).tobytes())
+        r = C.Reader.__new__(C.Reader)
+        r.cpu, r.port, r.proc = True, 1, mock.Mock()
+        r._open = lambda cpu: opened.append(cpu)
+        with mock.patch.object(C.llm, 'LOCAL', mock.Mock(open=ask)):
+            self.assertEqual(sum(map(len, r.flow('Selam.', 'ses'))), 4)
+        self.assertEqual(opened, [True])
+
+    def test_signs_are_never_read_as_they_are_written(self):
+        read = lambda t: C.tts.spoken(C.say_as(t))
+        self.assertEqual(read('2+2=4 eder.'), 'iki artı iki eşittir dört eder.')      # 'iki+iki' diye modele gidiyordu
+        self.assertEqual(read('Tabii :) hallederiz'), 'Tabii hallederiz.')
+        self.assertEqual(read('Oran 16:9 olsun.'), 'Oran on altı dokuz olsun.')
+        self.assertEqual(read('GTA V güzel.'), read('GTA 5 güzel.'))
+        self.assertEqual(read("GTA 5'te yarış."), 'GeTeA beşte yarış.')      # 'ge te a' diye giden adi model yutuyordu
+        self.assertEqual(read('Saat 19:05.'), 'Saat on dokuz sıfır beş.')
+
     def serve(self, lines, mouth=None):
         mouth, made, out = mouth or Mouth(), [], io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
