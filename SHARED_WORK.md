@@ -157,3 +157,4 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - Kullanıcı kararı: Google ile giriş ve Drive'da saklama tamamen çıkarıldı (Google, inceleme bitene kadar 100 kişiyle sınırlıyor). Kanal yine adı ya da bağlantısıyla eklenir, giriş yok. Tekrar önerilmez.
 - Kalanlar: aylık özet, 5 ajanın bulgularının düzeltmeleri, iki Premiere sürümünün ayarlarını birleştirme (`js/ayar.js`).
 - İlk açılışta `js/karsila.js` YouTube kanalını sorar (ad ya da link), "Sonra bağlarım" ile geçilir. Test: karsila, ayar. 669 Node testi ve Python testleri geçti; gerçek Premiere'de denenmedi.
+- Kanal bağlamak zorunlu: "Sonra bağlarım" yalnızca arama başarısız olunca çıkar, o açılış için geçerlidir.
