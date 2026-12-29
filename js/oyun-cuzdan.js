@@ -127,7 +127,7 @@
     const chips = game === 'b21' ? now.chips - before.chips : 0;
     // 21'de bahis zaten kazandirir: orada net kazanca level payinin dortte biri eklenir
     const won21 = game === 'b21' && res > 0 && now.phase === 'done' ? now.hands.reduce((t, h) => t + (h.res === 'bj' ? h.bet * 1.5 : h.res === 'win' ? h.bet : 0), 0) / 4 : 0;
-    const extra = Math.round((base + won21) * V.raise(w) / 100);
+    const extra = Math.round((base + won21) * V.raise(w) * (res > 0 ? V.WIN_TIMES : 1) / 100);
     let n = Object.assign({}, w, { tea: Math.max(0, w.tea + base + bonus + extra + chips), stat: Object.assign({}, w.stat, { [game]: stat }), streak: Object.assign({}, w.streak, { [game]: run }), best: Object.assign({}, w.best, { [game]: Math.max(run, w.best[game] || 0) }) });
     const got = LIST.filter((a) => n.got.indexOf(a.id) < 0 && progress(n, a) >= a.n);
     if (got.length) n = Object.assign({}, n, { got: n.got.concat(got.map((a) => a.id)), tea: n.tea + got.reduce((t, a) => t + a.prize, 0) });

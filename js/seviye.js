@@ -27,7 +27,7 @@
     return { w: Object.assign({}, w, { xp: Object.assign({ oyun: 0, is: 0 }, w.xp, { [kind]: now }), tea: w.tea + prize }), up: to > from ? { kind, from, to, tea: prize } : null };
   }
   // Levelin oyun kazancina katkisi (yuzde): basta cabuk, sonra yavas artar; her level turu en cok 25, ikisi birlikte 50
-  const SHARE_MAX = 25;
+  const SHARE_MAX = 25, WIN_TIMES = 2;   // kazanilan elde level payi iki kat
   const share = (w, kind) => Math.min(SHARE_MAX, Math.floor(2.5 * Math.log2(level(w, kind))));
   const raise = (w) => KINDS.reduce((n, k) => n + share(w, k), 0);
   // Is puani: biten her is 60, uzun is videonun dakikasi kadar daha (3 saatten fazlasi sayilmaz)
@@ -35,7 +35,7 @@
   const job = (minutes) => JOB + Math.round(Math.min(MIN_MAX, Math.max(0, +minutes || 0)) * PER_MIN);
   // Biten kurgu isinin cayi: her is 10, uzun is videonun dakikasi basina 1 daha (en cok 60)
   const pay = (minutes) => 10 + Math.round(Math.min(60, Math.max(0, +minutes || 0)));
-  const api = { MAX, KINDS, FULL, cost, total, info, tea, level, gain, job, pay, num, share, raise, SHARE_MAX };
+  const api = { MAX, KINDS, FULL, cost, total, info, tea, level, gain, job, pay, num, share, raise, SHARE_MAX, WIN_TIMES };
   root.ACSEVIYE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

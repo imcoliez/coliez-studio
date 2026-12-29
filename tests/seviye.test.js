@@ -32,9 +32,11 @@ test('iki level de oyun kazancını ölçülü artırır: ilk levelde yok, birli
   assert.deepEqual([LV.raise(at(1, 1)), LV.raise(at(10, 1)), LV.raise(at(1, 10)), LV.raise(at(100, 100)), LV.raise(at(LV.MAX, LV.MAX))], [0, 8, 8, 32, 50]);
   let was = 0;
   for (let l = 1; l <= 2000; l++) { const n = LV.share(at(l, 1), 'oyun'); assert.ok(n >= was && n <= LV.SHARE_MAX); was = n; }
-  assert.deepEqual([got(at(1, 1)).extra, got(at(100, 100)).extra, got(at(LV.MAX, LV.MAX)).extra], [0, 16, 26]);
+  assert.deepEqual([got(at(1, 1)).extra, got(at(100, 100)).extra, got(at(LV.MAX, LV.MAX)).extra], [0, 33, 51]);   // kazanilan elde iki kat
+  const lost = (w) => W.after(w, 'pisti', ['matchWon'], { score: [10, 51], goal: 51 }, { score: [10, 51], goal: 51 }, 0), l = lost(at(100, 100));
+  assert.equal(l.extra, Math.round((l.gain - l.extra) * 0.32));   // kaybedilen elde tek kat
   const b = { phase: 'play', chips: 0, bet: 50, hands: [] }, win = (w, r) => W.after(w, 'b21', [], b, { phase: 'done', chips: r === 'win' ? 100 : 0, bet: 50, hands: [{ c: [], bet: 50, res: r }] }, 0);
-  assert.equal(win(at(100, 100), 'win').extra, 4); assert.equal(win(at(100, 100), 'lose').extra, 0);
+  assert.equal(win(at(100, 100), 'win').extra, 8); assert.equal(win(at(100, 100), 'lose').extra, 0);
 });
 
 test('biten kurgu isi cay getirir: kisa is az, uzun is olculu', () => {

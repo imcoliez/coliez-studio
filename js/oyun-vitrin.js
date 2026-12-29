@@ -207,7 +207,7 @@
   function levels(c) {
     forget();
     const w = c.purse, out = c.row('oy-basarim dk');
-    out.append(el('p', 'oy-caynot', c.t('lvNote')), c.row('lv-ikili', ...KINDS.map((k) => c.row('lv-bas', meter(w, k, c), el('small', 'lv-not', `${c.t(k === 'is' ? 'lvIsNote' : 'lvOyunNote')} ${c.t('lvShare')}: +%${LV.share(w, k)}`)))));
+    out.append(el('p', 'oy-caynot', c.t('lvNote')), c.row('lv-ikili', ...KINDS.map((k) => c.row('lv-bas', meter(w, k, c), el('small', 'lv-not', `${c.t(k === 'is' ? 'lvIsNote' : 'lvOyunNote')} ${c.t('lvShare')}: +%${LV.share(w, k)}, ${c.t('lvWin')} +%${LV.share(w, k) * LV.WIN_TIMES}`)))));
     const cols = KINDS.map((k) => c.row('lv-yol', ...S.rewards(k).map((x) => {
       const have = S.owns(w, x.slot, x.id), r = c.btn(`dk-urun lv-odul k${S.tier(x)}` + (have ? ' var' : ' kilitli'), undefined, () => c.go(Object.keys(S.BOLUM).find((b) => S.BOLUM[b].indexOf(x.slot) >= 0)), 'lv' + x.slot + x.id);
       r.append(...tag(x, c), sample(x.slot, x.id, c), el('b', '', x.name[c.en ? 1 : 0]), have ? el('span', 'dk-durum', c.t('unlocked')) : need(x, c));
