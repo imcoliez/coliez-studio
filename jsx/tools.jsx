@@ -84,6 +84,34 @@ function focusPos(pos, fx, fy, z) {
   } catch (e) { return null; }
 }
 
+// Kisinin klibi kaydirmis olabilir: yeni konum eski konumdan hesaplanir. Odak noktasindaki goruntu ekranda yerinde kalir: p' = f + (p - f) * z
+function zoomPos(p, fx, fy, z) {
+  var norm = p[0] <= 2 && p[1] <= 2, w = 1, h = 1;
+  if (!norm) { var seq = app.project.activeSequence; w = Number(seq.frameSizeHorizontal); h = Number(seq.frameSizeVertical); }
+  return [(fx + (p[0] / w - fx) * z) * w, (fy + (p[1] / h - fy) * z) * h];
+}
+function farPos(a, b) { return Math.abs(a[0] - b[0]) > 0.0005 || Math.abs(a[1] - b[1]) > 0.0005; }
+// Konum anahtarlarinin hepsi olcek anahtarlariyla ayni andaysa onlari zoom koymustur; kisinin kendi hareketi degildir
+function zoomOwnsPos(p) {
+  if (!p.pos.isTimeVarying() || !p.scale.isTimeVarying()) return false;
+  var a = p.pos.getKeys(), b = p.scale.getKeys(), i, k, hit;
+  if (!a || !a.length || !b) return false;
+  for (i = 0; i < a.length; i++) {
+    hit = false;
+    for (k = 0; k < b.length; k++) if (Math.abs(a[i].seconds - b[k].seconds) < 0.002) { hit = true; break; }
+    if (!hit) return false;
+  }
+  return true;
+}
+// Atlamali zoom'un anahtari yoktur: eski hali panelde bu adla saklanir (kesimler klibi kaydirsa da ad + kaynak baslangici degismez)
+function zoomKey(clip) { return String(clip.name).replace(/[|\r\n]/g, "/") + "@" + Number(clip.inPoint.seconds).toFixed(3); }
+// known: {anahtar: [zoomlu olcek, asil olcek, asil x, asil y]}. Klip o zamandan beri elle degistirildiyse kayit gecersizdir
+function zoomBase(known, clip, p) {
+  var r = known && known[zoomKey(clip)];
+  if (!r || p.scale.isTimeVarying() || Math.abs(Number(p.scale.getValue()) - r[0]) > 0.05) return null;
+  return r;
+}
+
 function clipsInRange(track, a, b) {
   var out = [], cl = track.clips, i;
   for (i = 0; i < cl.numItems; i++) {
@@ -101,19 +129,21 @@ function toolZoomJump(plan) {
     var seq = toolSeq(plan.seqId), tr = seq.videoTracks[plan.track];
     if (!tr) return "ERR|Video track yok.";
     if (isLocked(tr)) return "ERR|Video track kilitli.";
-    var cl = clipsInRange(tr, plan.a, plan.b), i, n = 0, z = plan.zoom / 100;
+    var cl = clipsInRange(tr, plan.a, plan.b), i, n = 0, z = plan.zoom / 100, made = [];
     for (i = 1; i < cl.length; i += 2) {
       var p = motionProps(cl[i]);
       if (!p) continue;
       if (p.scale.isTimeVarying()) continue; // kullanicinin kendi animasyonuna dokunma
-      var base = 100;
-      try { base = Number(p.scale.getValue()) || 100; } catch (e0) {}
+      var was = zoomBase(plan.known, cl[i], p), base = 100, at = null;   // ikinci basista zoom ustune zoom binmez
+      try { base = was ? was[1] : Number(p.scale.getValue()) || 100; } catch (e0) {}
+      try { at = was ? [was[2], was[3]] : p.pos.getValue(); } catch (e2) {}
+      if (!at || at.length !== 2) at = focusPos(p.pos, 0.5, 0.5, 1) || [0.5, 0.5];
       p.scale.setValue(base * z, 1);
-      var fp = focusPos(p.pos, plan.fx, plan.fy, z);
-      if (fp && !p.pos.isTimeVarying()) { try { p.pos.setValue(fp, 1); } catch (e1) {} }
+      if (!p.pos.isTimeVarying()) { try { p.pos.setValue(zoomPos(at, plan.fx, plan.fy, z), 1); } catch (e1) {} }
+      made.push('"' + esc(zoomKey(cl[i])) + '":[' + (base * z) + ',' + base + ',' + at[0] + ',' + at[1] + ']');
       n++;
     }
-    return "OK|" + n + "|" + cl.length;
+    return "OK|" + n + "|" + cl.length + "|{" + made.join(",") + "}";
   } catch (e) { return "ERR|" + e.toString(); }
 }
 
@@ -133,7 +163,8 @@ function toolZoomKeys(plan) {
       var st = c.start.seconds, en = c.end.seconds, ip = c.inPoint.seconds;
       var A = Math.max(st, m.s - plan.inDur), B = Math.min(en, m.e + plan.outDur);
       if (B - A < plan.inDur + 0.1) { skipped++; continue; }
-      var base = 100;
+      var base = 100, at = null, ownPos = !p.pos.isTimeVarying() || zoomOwnsPos(p);
+      try { at = p.pos.isTimeVarying() ? p.pos.getValueAtKey(p.pos.getKeys()[0]) : p.pos.getValue(); } catch (e3) {}
       if (!p.scale.isTimeVarying()) {
         try { base = Number(p.scale.getValue()) || 100; } catch (e0) {}
         p.scale.setTimeVarying(true);
@@ -147,24 +178,51 @@ function toolZoomKeys(plan) {
         p.scale.setValueAtKey(mt, keys[k][1], k === keys.length - 1 ? 1 : 0);
         try { p.scale.setInterpolationTypeAtKey(mt, 5, 0); } catch (e2) {} // 5: Bezier (yumusak)
       }
+      // odak noktasi: olcekle ayni anlarda konum da kayar (kisinin kendi konum hareketi varsa dokunulmaz)
+      var to = at && at.length === 2 ? zoomPos(at, plan.fx, plan.fy, z) : null;
+      if (to && ownPos && (p.pos.isTimeVarying() || farPos(to, at))) {
+        try {
+          if (!p.pos.isTimeVarying()) p.pos.setTimeVarying(true);
+          for (k = 0; k < keys.length; k++) {
+            var pt = mkTime(ip + (keys[k][0] - st));
+            p.pos.addKey(pt);
+            p.pos.setValueAtKey(pt, k === 1 || k === 2 ? to : at, k === keys.length - 1 ? 1 : 0);
+            try { p.pos.setInterpolationTypeAtKey(pt, 5, 0); } catch (e4) {}
+          }
+        } catch (e5) {}
+      }
       n++;
     }
     return "OK|" + n + "|" + skipped;
   } catch (e) { return "ERR|" + e.toString(); }
 }
 
-// Zoomlari temizle: araliktaki kliplerde olcek anahtar karelerini siler, olcegi 100, konumu merkeze alir
-// plan: {seqId, track, a, b}
+// Zoomlari temizle: araliktaki zoomlu klipler zoomdan onceki olcek ve konumuna doner; zoomsuz kliplere dokunulmaz
+// plan: {seqId, track, a, b, known}
 function toolZoomClear(plan) {
   try {
     var seq = toolSeq(plan.seqId), tr = seq.videoTracks[plan.track];
     if (!tr) return "ERR|Video track yok.";
+    if (isLocked(tr)) return "ERR|Video track kilitli.";
     var cl = clipsInRange(tr, plan.a, plan.b), i, n = 0;
     for (i = 0; i < cl.length; i++) {
-      var p = motionProps(cl[i]);
+      var p = motionProps(cl[i]), hit = false;
       if (!p) continue;
-      try { if (p.scale.isTimeVarying()) p.scale.setTimeVarying(false); p.scale.setValue(100, 1); n++; } catch (e0) {}
-      try { var fp = focusPos(p.pos, 0.5, 0.5, 1); if (fp && !p.pos.isTimeVarying()) p.pos.setValue(fp, 1); } catch (e1) {}
+      if (p.scale.isTimeVarying()) {
+        var first = 0, at = null;
+        try { first = Number(p.scale.getValueAtKey(p.scale.getKeys()[0])); } catch (e0) {}
+        try { if (zoomOwnsPos(p)) at = p.pos.getValueAtKey(p.pos.getKeys()[0]); } catch (e1) {}
+        p.scale.setTimeVarying(false); p.scale.setValue(first || 100, 1);
+        if (at) { p.pos.setTimeVarying(false); p.pos.setValue(at, 1); }
+        hit = true;
+      }
+      var was = zoomBase(plan.known, cl[i], p);
+      if (was) {
+        p.scale.setValue(was[1], 1);
+        if (!p.pos.isTimeVarying()) p.pos.setValue([was[2], was[3]], 1);
+        hit = true;
+      }
+      if (hit) n++;
     }
     return "OK|" + n;
   } catch (e) { return "ERR|" + e.toString(); }
@@ -184,6 +242,22 @@ function toolSubseq(plan) {
     try { ns.name = plan.name; } catch (e2) {}
     return "OK|" + String(ns.name).replace(/\|/g, "/") + "|" + ns.sequenceID;
   } catch (e) { return "ERR|" + e.toString(); }
+}
+
+// Dikey karede anahtarli olcek ve konum: her anahtar ayni oranda tasinir (once hepsi okunur, sonra yazilir)
+function fitKeys(p, k, dx, imgW, ow, oh, plan) {
+  var ks = p.scale.getKeys(), v = [], j;
+  for (j = 0; j < ks.length; j++) v.push(Number(p.scale.getValueAtKey(ks[j])));
+  for (j = 0; j < ks.length; j++) p.scale.setValueAtKey(ks[j], v[j] * k, 1);
+  if (!p.pos.isTimeVarying()) { setPosX(p.pos, 0.5 + dx, plan.w); return; }
+  if (!zoomOwnsPos(p)) return;
+  ks = p.pos.getKeys(); v = [];
+  for (j = 0; j < ks.length; j++) v.push(p.pos.getValueAtKey(ks[j]));
+  for (j = 0; j < ks.length; j++) {
+    var norm = v[j][0] <= 2 && v[j][1] <= 2, x = norm ? v[j][0] : v[j][0] / ow, y = norm ? v[j][1] : v[j][1] / oh;
+    x = 0.5 + dx + (x - 0.5) * imgW; y = 0.5 + (y - 0.5) * oh * k / plan.h;
+    p.pos.setValueAtKey(ks[j], norm ? [x, y] : [x * plan.w, y * plan.h], 1);
+  }
 }
 
 // ---------- Shorts / dikey (9:16) ----------
@@ -211,7 +285,8 @@ function toolShorts(plan) {
       var cl = vt[t].clips;
       for (i = 0; i < cl.numItems; i++) {
         var p = motionProps(cl[i]);
-        if (!p || p.scale.isTimeVarying()) continue;
+        if (!p) continue;
+        if (p.scale.isTimeVarying()) { fitKeys(p, k, dx, imgW, ow, oh, plan); n++; continue; }   // zoomlu klip de kareyi doldurur
         var base = 100;
         try { base = Number(p.scale.getValue()) || 100; } catch (e3) {}
         p.scale.setValue(base * k, 1);

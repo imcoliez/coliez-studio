@@ -217,6 +217,7 @@
       if (want.tlsubs && (done.subs || done.captions > 0 || hasCaptionRecord(done.seqId))) {
         want.tlsubs = false;
         $('subs').checked = false;
+        held[0].map.subs = false;   // duraklatip surdurunce yeniden isaretlenmesin
         const msg = T('Timeline\'da altyazı zaten var, tekrar eklenmedi.');
         log('ℹ ' + msg);
         rep.push({ name: T('Altyazı (timeline)'), ok: true, msg, ms: 0 });

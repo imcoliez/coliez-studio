@@ -87,6 +87,7 @@
     if (running || A.isBusy() || !todo.length) return;
     if (root.ACALL.isRunning()) { log('⚠ ' + T('Hepsini yap sürüyor ya da duraklatıldı: önce onu bitir ya da durdur.')); $('ba_stat').className = 'jobstat bad'; $('ba_stat').textContent = '⚠ ' + T('Hepsini yap sürüyor ya da duraklatıldı: önce onu bitir ya da durdur.'); return; }
     running = true; stop = false;
+    A.resetCancel();   // onceki isin Durdur'u, ilk video acilamazsa butun sirayi bitirmesin
     const rows = [], t0 = Date.now();
     list.forEach((x) => { x.state = ''; x.note = ''; });
     $('ba_stop').style.display = 'block';

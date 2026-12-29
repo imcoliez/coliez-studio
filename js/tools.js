@@ -194,10 +194,12 @@
     const cuts = sel.map((x) => [x.s, x.e]).sort((a, b) => a[0] - b[0]);
     const q = await jsx('applyChunk', { seqId: repState.seqId, fps: repState.fps, cuts, ripple: true });
     if (!+q[0]) throw new Error(T('Premiere hiçbir klibi silmedi. Track kilitlerini kontrol et.'));
-    const saved = cuts.reduce((a, c) => a + c[1] - c[0], 0);
+    const missed = new Set(String(q[5] || '').split(',').filter(Boolean).map(Number)), done = cuts.filter((c, i) => !missed.has(i));   // Premiere'in bolemedigi yerler kesilmis sayilmaz
+    const saved = done.reduce((a, c) => a + c[1] - c[0], 0);
     repState = null; renderRep();
-    log(`✔ ${cuts.length} ${T('tekrar kesildi')}, ~${fmt(saved)} ${T('kısaldı')}.` + (+q[1] ? ` (${q[1]} ${T('kilitli track atlandı')})` : ''));
-    return `${cuts.length} ${T('tekrar kesildi')} · -${fmt(saved)}`;
+    if (missed.size) log(`⚠ ${missed.size} ${T('tekrar kesilemedi, yerinde kaldı')}.`);
+    log(`✔ ${done.length} ${T('tekrar kesildi')}, ~${fmt(saved)} ${T('kısaldı')}.` + (+q[1] ? ` (${q[1]} ${T('kilitli track atlandı')})` : ''));
+    return `${done.length} ${T('tekrar kesildi')}${missed.size ? ` · ${missed.size} ${T('tekrar kesilemedi, yerinde kaldı')}` : ''} · -${fmt(saved)}`;
   }, 'rep_stat', null, T('Tekrarlar kesiliyor'), true);
 
   // ---------- otomatik zoom ----------
@@ -220,6 +222,10 @@
   }
   $('zm_amt').oninput = () => { $('zm_val').textContent = $('zm_amt').value + '%'; };
   const focusOf = () => $('zm_focus').value.split(',').map(Number);
+  // Atlamali zoom'un eski olcek ve konumu (ad + kaynak baslangici -> [zoomlu, asil, x, y]); en yeni ZOOM_KEEP klip saklanir
+  const ZOOM_STORE = 'coliezautocut_zoombase', ZOOM_KEEP = 2000;
+  const zoomKnown = () => { try { const o = JSON.parse(localStorage.getItem(ZOOM_STORE)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  const zoomSave = (fresh) => { try { localStorage.setItem(ZOOM_STORE, JSON.stringify(Object.fromEntries(Object.entries({ ...zoomKnown(), ...fresh }).slice(-ZOOM_KEEP)))); } catch (e) { log('⚠ ' + e.message); } };
   $('zm_go').onclick = () => {
     const mode = $('zm_mode').value, track = +$('zm_track').value, zoom = +$('zm_amt').value;
     const [fx, fy] = focusOf();
@@ -227,7 +233,8 @@
       return sourceJob(async () => {
         const info = await seqInfo(), [a, b] = rangeOf(info);
         await backupIfWanted(info.seqId);
-        const q = await jsx('toolZoomJump', { seqId: info.seqId, track, a, b, zoom, fx, fy });
+        const q = await jsx('toolZoomJump', { seqId: info.seqId, track, a, b, zoom, fx, fy, known: zoomKnown() });
+        try { zoomSave(JSON.parse(q.slice(2).join('|'))); } catch (e) { log('⚠ ' + e.message); }
         if (+q[1] < 2) throw new Error(T('V track\'inde kesim yok: önce sessizlikleri kes, atlamalı zoom kesimler arasında çalışır.'));
         return `${q[0]}/${q[1]} ${T('klibe zoom eklendi')}`;
       }, 'zm_stat', null, T('Zoom ekleniyor'), true);
@@ -252,7 +259,8 @@
   };
   $('zm_clear').onclick = () => sourceJob(async () => {
     const info = await seqInfo(), [a, b] = rangeOf(info);
-    const q = await jsx('toolZoomClear', { seqId: info.seqId, track: +$('zm_track').value, a, b });
+    await backupIfWanted(info.seqId);
+    const q = await jsx('toolZoomClear', { seqId: info.seqId, track: +$('zm_track').value, a, b, known: zoomKnown() });
     return `${q[0]} ${T('klipte zoom temizlendi')}`;
   }, 'zm_stat', null, T('Zoom temizleniyor'), true);
 

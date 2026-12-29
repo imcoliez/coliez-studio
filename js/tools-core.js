@@ -383,14 +383,18 @@
       else segs.push({ s: i * step, e: (i + 1) * step, cam: raw[i] });
     }
     // kisa parcalar oncekine katilir (cok hizli kesme olmasin)
-    const merged = [];
-    for (const g of segs) {
-      const p = merged[merged.length - 1];
-      if (p && (g.e - g.s < o.minShot || p.cam === g.cam)) p.e = g.e;
-      else merged.push({ ...g });
+    // En kisadan baslanir: araya giren 'hi hi'lar once kaybolur, uzun konusan kisi ekranda kalir
+    while (segs.length > 1) {
+      let at = 0;
+      for (let i = 1; i < segs.length; i++) if (segs[i].e - segs[i].s < segs[at].e - segs[at].s - 1e-9) at = i;
+      if (segs[at].e - segs[at].s >= o.minShot - 1e-9) break;
+      // yerinde birlestirilir: iki saatlik videoda binlerce parca olur
+      if (!at) { segs[1].s = segs[0].s; segs.shift(); continue; }
+      segs[at - 1].e = segs[at].e;
+      const same = segs[at + 1] && segs[at + 1].cam === segs[at - 1].cam;
+      if (same) segs[at - 1].e = segs[at + 1].e;
+      segs.splice(at, same ? 2 : 1);
     }
-    if (merged.length > 1 && merged[0].e - merged[0].s < o.minShot) { merged[1].s = merged[0].s; merged.shift(); }
-    segs = merged;
     // cok uzun tek plan: araya genis aci
     if (o.wide && o.maxShot > 0) {
       const out = [];
