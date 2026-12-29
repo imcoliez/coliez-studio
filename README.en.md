@@ -11,7 +11,7 @@
 <p align="center">
   Coliez Studio is a free extension that works inside Premiere Pro. It turns a raw recording into an edited YouTube video with subtitles and thumbnails.<br>
   You don't need to know how to edit.<br>
-  Free. No account, no subscription, no API key. Your video never leaves your computer.
+  Free. No subscription, no API key. Your video never leaves your computer.
 </p>
 
 <p align="center">

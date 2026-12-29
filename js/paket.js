@@ -32,15 +32,19 @@
   // Gercek degisikligi anlamak icin: gurultusuz icerik
   const core = (ayar, profil) => JSON.stringify([ayar].concat(Object.keys(profil).sort().map((id) => profil[id])).map((o) => { const c = without(o, (k) => here(k) || NOISE.test(k)); return Object.keys(c).sort().map((k) => [k, c[k]]); }));
   // Yeni kurulmus panel: soru sormadan Google'daki ayarlar gelir
-  const fresh = (ayar) => !ayar.coliez_channel && !ayar.coliezautocut_history && !ayar.coliez_bot_sohbetler;
-  // Ne yapilacak: 'yukle' (buradan Google'a), 'al' (Google'dan buraya), 'sor' (iki yerde de degisiklik var), 'ayni'
-  function decide({ cloud, seen, now, sent, isFresh, first }) {
-    if (!cloud) return 'yukle';
-    if (first) return isFresh ? 'al' : 'sor';
-    if (cloud === seen) return now === sent ? 'ayni' : 'yukle';
-    return now === sent ? 'al' : 'sor';
+  const fresh = (ayar) => !ayar.coliez_channel && !ayar.coliezautocut_history && !ayar.coliez_bot_sohbetler && !ayar.ac_oyun && !ayar.coliez_meta_tpl;
+  // Ayni kopya bagli her hesapta durur. copies: [{file: oradaki dosyanin ozeti ya da '', seen: bizim son gordugumuz, late: son yazma yarim kaldi}], ilki giris yapilan hesap.
+  // Baska bilgisayarin degistirdigi kopyalar
+  const changed = (copies) => copies.filter((c, i) => c.file && c.file !== c.seen && !(i && c.file === copies[0].file));
+  // Ne yapilacak: 'yukle' (buradan Google'a), 'al' (Google'dan buraya), 'sor' (iki yerde de degisiklik var), 'silindi' (baska yerden silinmis), 'ayni'
+  function decide({ copies, now, sent, isFresh, first }) {
+    if (first) return copies[0].file ? (isFresh ? 'al' : 'sor') : 'yukle';
+    if (copies.some((c) => c.seen && !c.file)) return 'silindi';
+    const moved = changed(copies);
+    if (moved.length) return now === sent && moved.every((c) => c.seen && c.file === moved[0].file) ? 'al' : 'sor';
+    return now === sent && copies.every((c) => c.file && !c.late) ? 'ayni' : 'yukle';
   }
-  const api = { build, open, core, fresh, decide, HERE };
+  const api = { build, open, core, fresh, decide, changed, HERE };
   root.ACPAKET = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

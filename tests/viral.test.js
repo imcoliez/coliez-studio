@@ -194,7 +194,12 @@ test('censoring on: the curse is muted in the sound of the Short and the duck is
 });
 test('censoring off, or a word the user left open on purpose: nothing is muted', async (t) => {
   assert.doesNotMatch(await sound(t, { set: () => {} }), /volume=0/);
-  assert.doesNotMatch(await sound(t, { kept: ['siktir'] }), /volume=0/);
+  assert.doesNotMatch(await sound(t, { cleared: [{ key: word(5, 'siktir').key, ms: 5 }] }), /volume=0/);
+  assert.match(await sound(t, { kept: ['siktir'] }), /volume=0/, 'ayni kufurun baska yeri kapali kalir');
+});
+test('the duck sound could not be made: the curse is muted instead of staying audible', async (t) => {
+  const p = panel(t, Object.assign({}, curse, { set: ($) => { for (const id of ['cens', 'censduck']) $(id).checked = true; } })); p.A.duckVariants = async () => null;
+  await p.U.exportList(await p.find()); assert.match(p.runs[0].graph, /volume=0/);
 });
 test('mute ranges: neighbours join, nothing runs past the end', (t) => {
   const p = panel(t, curse), r = p.U._muteRanges([{ s: 1, e: 1.3 }, { s: 1.4, e: 1.8 }, { s: 9.9, e: 10.4 }], 0.06, 10).map((x) => Array.from(x, (v) => +v.toFixed(2)));

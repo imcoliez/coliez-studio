@@ -150,3 +150,5 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - Kanal yalnızca Google girişiyle eklenir (ad/bağlantı kutusu kalktı). Ayarlar kişinin kendi Drive'ında, bağlı bütün hesaplarda durur.
 - Test: tests/hesap.test.js (sahte Google), tests/ayozet.test.js. Gerçek Google ile denenmedi: istemci kimliği yok, `google-giris.json` boş, kapı kapalı değil.
 - Risk: kimlik girilmeden yayınlanırsa yeni kullanıcı kanal ekleyemez.
+- 5 ajanın bulguları düzeltildi: bağlı bütün hesaplar eşit kopya sayılır (şüphede kişiye sorulur, üstüne yazılan kopya `ayar` klasöründe kalır), iki Premiere sürümü açıkken ayarlar birleşir, tek küfrün işaretini kaldırmak öbürlerini açmaz, ördek sesi yapılamazsa ses kısılır, geri alınan fragmanın yazısı altyazı dosyasına girmez, işlemci ölçümü model başına bir kez yapılır. Testler: hesap-akis.test.js.
+- Google masaüstü istemcisi `client_secret` istiyor: `google-giris.json` içine isteğe bağlı `gizli` alanı (Google bunu gizli saymaz). Kimlik henüz dosyaya yazılmadı.

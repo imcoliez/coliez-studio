@@ -9,9 +9,12 @@
   // Ayar olmayanlar: acilis sayaci, surum denetimi, bu kurulumun bulduklari (python yolu, ekran karti kodlayicisi)
   const SKIP = ['coliezautocut_boot', 'coliezautocut_rolledback', 'coliezautocut_updcheck', 'coliezautocut_py', 'coliezautocut_h264enc2', 'coliez_profile_next', MARK];
 
+  // Kisi bir sey yapmadan kendiliginden degisenler: baska pencerenin yazdigi dosyaya dokunmak icin neden sayilmaz
+  const QUIET = /^(?:coliez_sure$|coliez_figur_|coliez_channel_info$|ac_links$|ac_giris$)/;
+
   function make(ls, fs, path, dir) {
     const file = path.join(dir, FILE), prev = path.join(dir, PREV);
-    let last = '', kept = false;
+    let last = '', kept = false, base = null;   // base: dosyayla en son ayni oldugumuz andaki ayarlar
     const read = (p) => {
       try { const d = JSON.parse(fs.readFileSync(p, 'utf8')); return d && d.ayar && typeof d.ayar === 'object' && Object.keys(d.ayar).length ? d : null; } catch (e) { return null; }
     };
@@ -29,25 +32,42 @@
     // Donus: gelen kayit sayisi (0: bu surumun ayarlari zaten en yenisi)
     function restore() {
       const mine = snapshot(), full = Object.keys(mine).length > 0, d = read(file) || (full ? null : read(prev));
-      if (!d || (full && d.damga === ls.getItem(MARK))) return 0;
+      base = mine;
+      if (!d) return 0;
+      if (full && d.damga === ls.getItem(MARK)) { base = d.ayar; return 0; }
       const a = d.ayar;
       if (full) { put(OWN, mine, ''); Object.keys(mine).forEach((k) => ls.removeItem(k)); }   // degisen ayarlar da bir kenarda durur
       const keys = Object.keys(a).filter((k) => typeof a[k] === 'string' && SKIP.indexOf(k) < 0);
       keys.forEach((k) => ls.setItem(k, a[k]));
       ls.setItem(MARK, d.damga || '');
+      base = snapshot();
       return keys.length;
     }
+    // Dosyayi bu arada baska bir Premiere surumu yazmis: yalnizca burada degisenler onunkinin ustune islenir, oburu ezilmez.
+    // Damga alinmaz: bu surum yeniden acilinca birlesmis dosyayi okur
+    function merge(d, a) {
+      const moved = Object.keys(Object.assign({}, base, a)).filter((k) => a[k] !== base[k] && !QUIET.test(k));
+      if (!moved.length) return false;
+      const out = Object.assign({}, d.ayar);
+      moved.forEach((k) => { if (k in a) out[k] = a[k]; else delete out[k]; });
+      put(FILE, out, stamp());
+      base = a;
+      return true;
+    }
+    const stamp = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     function save() {
       const a = snapshot();
       if (!Object.keys(a).length) return false;   // bos depo iyi kopyanin ustune yazilmaz
       const text = JSON.stringify(a);
       if (text === last) return false;
+      const now = base && read(file);
+      if (now && now.damga !== ls.getItem(MARK)) { last = text; return merge(now, a); }
       fs.mkdirSync(dir, { recursive: true });
       if (!kept && read(file)) fs.copyFileSync(file, prev);   // her acilista bir onceki saglam kopya saklanir
       kept = true;
-      const damga = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const damga = stamp();
       put(FILE, a, damga);
-      last = text;
+      last = text; base = a;
       ls.setItem(MARK, damga);
       return true;
     }
@@ -69,6 +89,7 @@
       fs.mkdirSync(store, { recursive: true });
       fs.readdirSync(store).filter((n) => /\.json$/.test(n) && !all[n.slice(0, -5)]).forEach((n) => fs.renameSync(path.join(store, n), path.join(store, n + '.eski')));
       Object.keys(all).filter((id) => /^[a-z0-9]{1,24}$/.test(id)).forEach((id) => fs.writeFileSync(path.join(store, id + '.json'), JSON.stringify({ ayar: all[id] }), 'utf8'));
+      last = ''; base = null;   // gelen ayarlar butunuyle yazilir
       save();
       return Object.keys(d.ayar).length;
     }

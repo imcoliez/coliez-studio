@@ -257,7 +257,7 @@
     sequence_ac: (v) => window.ACPRE.open(v),
     proje_kaydet: () => window.ACPRE.save(),
     videomu_oku: () => window.ACBOT.read(),
-    kanal_bagla: async () => { openTab($('ch2_change')); return window.ACHESAP.addChannel(); },
+    kanal_bagla: async () => { openTab($('ch2_change')); const why = await window.ACHESAP.addChannel(); if (why) throw new Error(why); },
     kanal_gec: (v) => window.ACCHANBAR.byName(v),
     metni_sese: (v, j) => { openTab($('tts_go')); return window.ACTTS.say(v, j.ses, j.tarz); },
     sekme_ac: (v) => { const w = fold(v), t = [...document.querySelectorAll('.tab')].find((x) => { const n = fold(x.textContent); return n.includes(w) || w.includes(n.split(' ')[0]); }); if (!w || !t) throw new Error(T('Böyle bir sekme yok.')); t.click(); window.ACBOT.show(false); },

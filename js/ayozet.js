@@ -26,7 +26,7 @@
     if (KINDS.indexOf(kind) < 0) return w;
     const key = monthOf(now), m = of(w, key), ids = Array.from(new Set(names.map(hash))).filter((h) => m[kind].indexOf(h) < 0);
     const o = obj(more);
-    return ids.length ? put(w, key, Object.assign({}, m, { [kind]: m[kind].concat(ids).slice(0, KEEP), dk: m.dk + whole(o.dk), kes: m.kes + whole(o.kes), rsn: m.rsn + whole(o.rsn) })) : w;
+    return ids.length ? put(w, key, Object.assign({}, m, { [kind]: m[kind].concat(ids).slice(0, KEEP), dk: m.dk + whole(Math.round(o.dk)), kes: m.kes + whole(o.kes), rsn: m.rsn + whole(o.rsn) })) : w;
   }
   function won(w, now) { const key = monthOf(now), m = of(w, key); return put(w, key, Object.assign({}, m, { win: m.win + 1 })); }
   function summary(w, key) { const m = of(w, key), n = KINDS.map((k) => m[k].length); return { key, video: n[0], shorts: n[1], kapak: n[2], render: n[3], dk: m.dk, kes: m.kes, rsn: m.rsn, win: m.win, any: n[0] + n[1] + n[2] + n[3] > 0 }; }

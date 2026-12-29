@@ -12,7 +12,7 @@
 <p align="center">
   Coliez Studio, Premiere Pro'nun içinde çalışan ücretsiz bir eklenti. Ham kaydını kurgulanmış, altyazılı, kapaklı bir YouTube videosuna çevirir.<br>
   Hiç kurgu bilmesen de olur.<br>
-  Ücretsiz. Hesap yok, abonelik yok, API anahtarı yok. Videon bilgisayarından çıkmaz.
+  Ücretsiz. Abonelik yok, API anahtarı yok. Videon bilgisayarından çıkmaz.
 </p>
 
 <p align="center">

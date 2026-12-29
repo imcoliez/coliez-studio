@@ -146,8 +146,8 @@
   }
   // Alttaki iki satir: gecen ayla karsilastirma ve atilan bosluk orani / galibiyet
   function footOf(s, was) {
-    if (!s.any) return [t('monthNone')];
-    const diff = (k, name) => { const d = s[k] - was[k]; return `${d > 0 ? '+' : ''}${num(d).replace('-', '\u2212')} ${t(name)}`; }, part = s.dk ? Math.round(s.kes / 60 / s.dk * 100) : 0;
+    if (!s.any) return [t(s.key === window.ACAYOZET.monthOf(new Date()) ? 'monthNone' : 'monthFoot')];
+    const diff = (k, name) => { const d = s[k] - was[k]; return `${d > 0 ? '+' : ''}${num(d).replace('-', '\u2212')} ${t(name)}`; }, part = s.dk ? Math.min(100, Math.round(s.kes / 60 / s.dk * 100)) : 0;
     return [was.any ? `${t('mVs')}: ${diff('video', 'mVideo')}, ${diff('shorts', 'mShorts')}` : t('monthFoot'), [part ? `${t('mPart')}: ${lang() === 'en' ? part + '%' : '%' + part}` : '', s.win ? `${t('mWins')}: ${num(s.win)}` : ''].filter(Boolean).join('  ·  ')].filter(Boolean);
   }
   async function keepMonth(key, b) {
@@ -712,9 +712,10 @@
   // ---------- oyuna giris ----------
   function enter() {
     const s = state();
-    if (s.phase === 'match' || ((game === 'satranc' || game === 'dama') && s.phase === 'done')) { data.games[game] = GAMES[game].act(s, 0, { t: 'new' }).state; if (game === 'okey') { data.rack = []; sortRack(); } save(); }   // bitmis macin sonucu yerine yenisi
+    if (s.phase === 'match' || ((game === 'satranc' || game === 'dama') && s.phase === 'done')) { delete undone[game]; data.games[game] = GAMES[game].act(s, 0, { t: 'new' }).state; if (game === 'okey') { data.rack = []; sortRack(); } save(); }   // bitmis macin sonucu yerine yenisi
     gate = false; dealing = true; arm = false; seen = new Set(); render(); dealing = false; speak('start'); SES.enter(game); schedule(); }
   function fresh1() {   // bastan: seviye, renk ve bitis puani korunur
+    delete undone[game];
     const G = GAMES[game], s = state();
     if (begun(game) && data.purse.streak[game]) data.purse = Object.assign({}, data.purse, { streak: Object.assign({}, data.purse.streak, { [game]: 0 }) });   // yarim birakilan mac seriyi korumaz
     data.games[game] = game === 'dama' ? G.create(newSeed(), s.level) : game === 'satranc' ? G.create(newSeed(), s.level, G.mine(s)) : G.TARGETS ? G.create(newSeed(), G.goal(s)) : G.create(newSeed());

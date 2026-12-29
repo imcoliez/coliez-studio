@@ -358,7 +358,7 @@
           }
           const flags = $('submask').checked ? S.findProfane(words, A.curseRules()) : null;
           const idx = new Map(words.map((w, i) => [w, i]));
-          const head = U.teaserLines(f.info.seqId);
+          const head = U.teaserLines(f.info.seqId, f.clips)   /* fragman geri alindiysa bastaki yerde videonun kendisi vardir */;
           const lines = head.concat(S.buildLines(words, Object.assign({ mask: flags ? (w) => flags[idx.get(w)] : null, lang: $('sublang').value, detected: tw.lang }, FULL_SUB)));
           const dir = A.videoDir(raw, 'Altyazı', srcOf(f)), base = `${name || 'video'} altyazi`;
           fs.writeFileSync(path.join(dir, base + '.srt'), D.buildSrt(D.tidySubtitles(lines)), 'utf8');

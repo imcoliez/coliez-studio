@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const DRIVE = 'https://www.googleapis.com/auth/drive.appdata', YOUTUBE = 'https://www.googleapis.com/auth/youtube.readonly';
-  const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth', TOKEN = 'https://oauth2.googleapis.com/token', REVOKE = 'https://oauth2.googleapis.com/revoke';
+  const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth', TOKEN = 'https://oauth2.googleapis.com/token';
   const FILES = 'https://www.googleapis.com/drive/v3/files', UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files', CHANNELS = 'https://www.googleapis.com/youtube/v3/channels';
   const NAME = 'coliez-studio.json', WAIT_MS = 300000, TIMEOUT = 30000, MAX_BYTES = 16 * 1048576, EARLY_S = 60;
   const ID = /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
@@ -13,7 +13,7 @@
   const b64 = (b) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
   // send(method, url, headers, body) -> {status, text}; open(url): varsayilan tarayici
-  function make({ id, send, open, http, crypto, page, wait }) {
+  function make({ id, gizli, send, open, http, crypto, page, wait }) {
     const auth = (t) => ({ Authorization: 'Bearer ' + t });
     async function ask(method, url, headers, body) {
       const r = await send(method, url, headers || {}, body);
@@ -22,7 +22,7 @@
       throw fault(why === 'invalid_grant' ? 'bitti' : r.status === 401 ? 'yetki' : /quotaExceeded/i.test(why) && /storage/i.test(why) ? 'dolu' : 'google', `Google ${r.status} ${why}`.trim());
     }
     const token = async (o) => {
-      const d = json(await ask('POST', TOKEN, { 'Content-Type': 'application/x-www-form-urlencoded' }, form(Object.assign({ client_id: id }, o))));
+      const d = json(await ask('POST', TOKEN, { 'Content-Type': 'application/x-www-form-urlencoded' }, form(Object.assign({ client_id: id }, gizli ? { client_secret: gizli } : {}, o))));
       if (!d || typeof d.access_token !== 'string') throw fault('google', 'Google: token');
       return { access: d.access_token, refresh: d.refresh_token || '', until: Date.now() + (Math.max(0, +d.expires_in || 0) - EARLY_S) * 1000, scope: String(d.scope || '') };
     };
@@ -32,7 +32,8 @@
       return new Promise((ok, no) => {
         const verifier = b64(crypto.randomBytes(48)), state = b64(crypto.randomBytes(24)); let done = false, back = '', limit = 0;
         const srv = http.createServer((q, r) => {
-          const u = new URL(q.url, 'http://127.0.0.1'), code = u.searchParams.get('code'), err = u.searchParams.get('error');
+          let u; try { u = new URL(q.url, 'http://127.0.0.1'); } catch (e) { r.writeHead(404, { Connection: 'close' }); r.end(); return; }
+          const code = u.searchParams.get('code'), err = u.searchParams.get('error');
           if (u.pathname !== '/' || (!code && !err) || u.searchParams.get('state') !== state) { r.writeHead(404, { Connection: 'close' }); r.end(); return; }   // baska bir programin ya da sayfanin istegi
           r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'close' });
           r.end(page(!err));
@@ -51,7 +52,6 @@
     }
     const cancel = () => { if (live) live.stop(); };
     const refresh = (r) => token({ grant_type: 'refresh_token', refresh_token: r });
-    const revoke = (r) => ask('POST', REVOKE, { 'Content-Type': 'application/x-www-form-urlencoded' }, form({ token: r }));
     // Hesabin YouTube kanali; yoksa null
     async function channel(t) {
       const d = json(await ask('GET', `${CHANNELS}?part=snippet,statistics&mine=true&maxResults=1`, auth(t))), c = d && d.items && d.items[0];
@@ -74,13 +74,8 @@
       if (!d || !d.id) throw fault('google', 'Google: write');
       return { id: d.id, md5: String(d.md5Checksum || '') };
     }
-    // Ikinci hesaptaki kopya: oradaki dosyayi en son biz yazmadiysak dokunulmaz (o hesapla baska bilgisayar calisiyor olabilir) -> null
-    async function mirror(t, md5, text) {
-      const f = await find(t);
-      return f && f.md5 !== md5 ? null : write(t, f ? f.id : '', text);
-    }
     const erase = (t, fid) => ask('DELETE', `${FILES}/${fid}`, auth(t));
-    return { login, cancel, refresh, revoke, channel, find, read, write, mirror, erase };
+    return { login, cancel, refresh, channel, find, read, write, erase };
   }
 
   // Yalnizca Google adreslerine gider

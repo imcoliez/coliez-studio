@@ -46,6 +46,17 @@ with tempfile.TemporaryDirectory() as d:
             assert c.threads(exe, model, 6) == []                                              # olculemedi: llama.cpp secer
             c.measure = real
             assert c.threads(exe, model, 6) == []                                              # olcum araci yok
+            say = []
+            c.measure = lambda *a: say.append(1) or (_ for _ in ()).throw(c.subprocess.TimeoutExpired('x', 90))
+            os.remove(path)
+            assert c.threads(exe, model, 6) == [] and c.threads(exe, model, 6) == [] and len(say) == 1   # yavas islemcide bir kez beklenir
+            iki = os.path.join(d, 'iki.gguf')
+            with open(iki, 'w') as f:
+                f.write('y')
+            c.measure = lambda *a: say.append(1) or (12, 6)
+            for m in (iki, model, iki):
+                c.threads(exe, m, 6)
+            assert len(say) == 2                                                               # iki model birbirinin kaydini silmez
             assert c.threads(exe, model, 12) == []
         finally:
             c.measure, c.os.cpu_count = real, real_count

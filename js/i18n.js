@@ -337,7 +337,6 @@
     "Yorum": "Comment",
     "Son video": "Latest video",
     "Fragman zoom": "Teaser zoom",
-    "Kanal adını yaz ve Bul'a bas, listeden kendi kanalını seç. Bulunamazsa kanal ya da video linkini yapıştır. Başlık kalıbı, bölüm numarası ve abone paneli bu kanaldan gelir. Giriş gerekmez, yalnızca herkese açık bilgiler kullanılır. İnternete bağlıyken çalışır.": "Type your channel name, press Find and pick your channel from the list. If it isn't found, paste a channel or video link. The title style, episode number and subscribe panel come from this channel. No sign-in needed; only public information is used. Needs an internet connection.",
     "Videoda abone, beğeni ya da yorum istediğin her yeri bulur; panel tam o anda alttan çıkar ve ne istediysen ona tıklar. Ad ve resim bağlı kanalından gelir, istersen değiştir.": "Finds every place where you ask for a subscribe, like or comment; the panel slides up at that exact moment and clicks what you asked for. The name and picture come from your linked channel; change them if you like.",
     // ust kisim / sekmeler
     '1 · Analiz': '1 · Analyze', '2 · İncele': '2 · Review', '3 · Kes': '3 · Cut',
@@ -535,6 +534,10 @@
     "Google'daki ayarlar daha yeni bir sürümden. Önce eklentiyi güncelle.": "The settings on Google come from a newer version. Update the extension first.",
     "Google'da kayıtlı ayar yok.": "There are no settings saved on Google.",
     "Giriş bu bilgisayara kaydedilemedi.": "The sign-in could not be stored on this computer.",
+    "Kayıtlı giriş şu an açılamadı, birazdan yeniden denenecek. Sürerse çıkış yapıp yeniden gir.": "The saved sign-in could not be opened right now; it will be tried again shortly. If it keeps happening, sign out and sign in again.",
+    "Kanalın, süren iş bitince eklenecek.": "Your channel will be added when the running job is done.",
+    "Google'daki kopya silinmiş. Yeniden saklamak için \"Şimdi kaydet\"e bas.": "The copy on Google was deleted. Press \"Save now\" to keep one again.",
+    "Bağlı hesaplardan birine ulaşılamadı, oradaki kopya duruyor. Biraz sonra yeniden sil.": "One linked account could not be reached, so its copy is still there. Delete again in a little while.",
     "Google girişi şu an kapalı.": "Google sign-in is off right now.",
     "Aylık özetimi aç": "Open my monthly summary",
     "{V} özetin hazır: {N} video, {A} Shorts, {D} kapak. Resim yaptım, istersen paylaş!": "Your {V} summary is ready: {N} videos, {A} Shorts, {D} covers. I made it a picture, share it if you like!",

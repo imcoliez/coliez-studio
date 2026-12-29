@@ -484,8 +484,8 @@
   }
   function cursesOf(it) {
     if (!$('cens').checked || !($('censmute').checked || $('censduck').checked)) return [];
-    const plain = (t) => String(t).toLocaleLowerCase('tr').replace(/[^\p{L}]/gu, ''), kept = new Set(A.keptCurses().map(plain)), cleared = A.clearedCurses();
-    const open = (w) => kept.has(plain(w.text)) || cleared.some((c) => c.key === w.key && Math.abs(c.ms - w.ms) < SAME_CURSE);   // kisinin bilerek acik biraktigi
+    const cleared = A.clearedCurses();   // yalnizca isareti kaldirilan yer acik kalir, ayni kufurun oburleri kapanir
+    const open = (w) => cleared.some((c) => c.key === w.key && Math.abs(c.ms - w.ms) < SAME_CURSE);   // kisinin bilerek acik biraktigi
     const first = firstWords(it).filter((o) => vrState.flags.has(o.w)), left = first.filter((o) => open(o.w)).map((o) => o.x);
     const { ws, flags } = clipWords(it);
     const second = ws.filter((w) => flags(w) && !left.some((x) => Math.abs(x.s - w.s) < SAME_CURSE));
@@ -677,8 +677,8 @@
     pieces.forEach((p) => inputs.push('-ss', p.m0.toFixed(3), '-t', p.d.toFixed(3), '-i', p.media));
     const pic = await picturePlan(it, pieces);
     const graphFile = path.join(dir, `${tag}_filtre.txt`);
-    const curses = muteOf(it), mutes = $('censmute').checked ? curses : [];
-    const ducks = curses.length && $('censduck').checked ? await A.duckVariants(Math.max(...curses.map((r) => r[1] - r[0]))) : null, duck = ducks && ducks[ducks.length - 1].path;
+    const curses = muteOf(it), ducks = curses.length && $('censduck').checked ? await A.duckVariants(Math.max(...curses.map((r) => r[1] - r[0]))) : null, duck = ducks && ducks[ducks.length - 1].path;
+    const mutes = $('censmute').checked || !duck ? curses : [];   // ordek sesi yapilamazsa kufur acik kalmaz, ses kisilir
     let ln = null;
     if ($('vr_norm').checked) {
       $('info').textContent = `Shorts ${k + 1} (${T('sıra')} ${pos}): ${T('ses ölçülüyor')}`;
@@ -923,6 +923,7 @@
         } catch (e) { log('⚠ ' + T('Shorts kapağı yapılamadı: ') + e.message); }
         noteShort(items[i], dir);
         done++; made.push(out);
+        if (window.ACOYUN) window.ACOYUN.did('shorts', [out]);   // is sonra durdurulsa da cikan Shorts sayilir
         log(`✔ Shorts ${k + 1} (${items[i].score}/100, ${ytTime(items[i].s)}): ${out}`);
         renderVr();
       }
@@ -931,7 +932,6 @@
     await Promise.all(Array.from({ length: conc }, () => worker().catch((e) => { if (!firstErr) firstErr = e; })));
     if (firstErr) throw firstErr;
     if ($('vr_cover').checked && window.ACSHCOVER) await window.ACSHCOVER.paintAll(game);
-    if (done && window.ACOYUN) window.ACOYUN.did('shorts', made);
     if (done) await describeShorts(dir, game);
     A.setProgress(1);
     vrState.dir = dir;
@@ -1022,7 +1022,11 @@
         let got = await hearTwice(picks.map((p) => ({ words: vr.words.filter((w) => w.s >= p.s - 0.05 && w.e <= p.e + 0.05), pieces: piecesOf(vr.f.clips, p.s, p.e) })), vr, T('Fragman altyazısı'));
         if (!got && isTr(vr.lang)) got = picks.map((p) => window.ACTRUST.trusted(vr.words.filter((w) => w.s >= p.s - 0.05 && w.e <= p.e + 0.05), null));   // ikinci dinleyis yoksa yalnizca guvenilen sozler
         if (got) { const words = got.reduce((a, b) => a.concat(b), []), f = S.findProfane(words, A.curseRules()); vr = Object.assign({}, vr, { words, flags: new Set(words.filter((w, i) => f[i])) }); }
-      } catch (e) { if (A.isCancelled()) throw e; log('⚠ ' + T('Fragman altyazısı') + ': ' + e.message); }
+      } catch (e) {
+        if (A.isCancelled()) throw e;
+        log('⚠ ' + T('Fragman altyazısı') + ': ' + e.message);
+        if (isTr(vr.lang)) vr = Object.assign({}, vr, { words: window.ACTRUST.trusted(vr.words, null) });   // ikinci dinleyis yarida kaldi: emin olunmayan soz yazilmaz
+      }
       const lines = said = teaserSubLines(picks, vr);
       if (lines.length) {
         try { await A.styledSubtitles(lines, info.seqId, A.stamp() + '_fragman', info.fps, dur); subs = ` · ${T('altyazılı')}`; }
@@ -1030,10 +1034,10 @@
       }
     }
     if (!said) said = teaserSubLines(picks, isTr(vr.lang) ? Object.assign({}, vr, { words: window.ACTRUST.trusted(vr.words, null) }) : vr);
-    teaserSaid = { seqId: info.seqId, lines: said };
+    teaserSaid = { seqId: info.seqId, dur, lines: said };
     log(`✔ ${T('Başa fragman eklendi')}: ${picks.map((p) => ytTime(p.s)).join(', ')} (${dur.toFixed(1)} ${T('sn')})`);
     return `${picks.length} ${T('an')} · ${dur.toFixed(1)} ${T('sn')}${subs}` + (+q[3] ? ` · ${T('beyaz flaş')}` : '');
   }
 
-  Object.assign(U, { idle: () => { if (vrState && $('vr_list').childElementCount) loadPreviews(); }, addTeaser, teaserLines: (seqId) => (teaserSaid && teaserSaid.seqId === seqId ? teaserSaid.lines : []), findVr, exportList, clipSig, getVr: () => vrState, piecesOf, momentLine, _filterGraph: filterGraph, _muteRanges: muteRanges, _duckChain: duckChain });
+  Object.assign(U, { idle: () => { if (vrState && $('vr_list').childElementCount) loadPreviews(); }, addTeaser, teaserLines: (seqId, clips) => (teaserSaid && teaserSaid.seqId === seqId && clips.every((c) => c.start > teaserSaid.dur - 0.1) ? teaserSaid.lines : []), findVr, exportList, clipSig, getVr: () => vrState, piecesOf, momentLine, _filterGraph: filterGraph, _muteRanges: muteRanges, _duckChain: duckChain });
 })();

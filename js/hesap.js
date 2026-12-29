@@ -9,7 +9,7 @@
   function config(text, okId) {
     try {
       const d = JSON.parse(String(text).replace(/^\ufeff/, ''));
-      return d && d.surum === 1 && (d.kimlik === '' || okId.test(d.kimlik)) ? { kimlik: d.kimlik, zorunlu: d.zorunlu === true } : null;
+      return d && d.surum === 1 && (d.kimlik === '' || okId.test(d.kimlik)) ? { kimlik: d.kimlik, gizli: /^[\w-]{10,80}$/.test(d.gizli) ? d.gizli : '', zorunlu: d.zorunlu === true } : null;
     } catch (e) { return null; }
   }
   const locked = (cfg, state) => !!(cfg.kimlik && cfg.zorunlu && !state.giris);
@@ -17,7 +17,7 @@
     vazgecti: 'Giriş yarıda kaldı. Hazır olunca yeniden dene.', gecikti: 'Giriş çok bekledi. Yeniden dene.', izin: 'Google ekranındaki izin kutularını işaretleyip yeniden dene.',
     internet: 'İnternete ulaşılamadı. Bağlantını kontrol edip yeniden dene.', dolu: 'Google Drive\'ında yer kalmamış.', bitti: 'Google girişi sona erdi. Ayarların bu bilgisayarda duruyor; saklamak için yeniden giriş yap.',
     kapi: 'Giriş başlatılamadı. Premiere\'i yeniden açıp dene.', google: 'Google şu an cevap vermedi. Biraz sonra yeniden dene.', bozuk: 'Google\'daki kopya okunamadı.', eski: 'Google\'daki ayarlar daha yeni bir sürümden. Önce eklentiyi güncelle.',
-    bos: 'Google\'da kayıtlı ayar yok.', saklama: 'Giriş bu bilgisayara kaydedilemedi.', yok: 'Google girişi şu an kapalı.',
+    bos: 'Google\'da kayıtlı ayar yok.', saklama: 'Giriş bu bilgisayara kaydedilemedi.', kilit: 'Kayıtlı giriş şu an açılamadı, birazdan yeniden denenecek. Sürerse çıkış yapıp yeniden gir.', yok: 'Google girişi şu an kapalı.',
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = { config, locked, SAY };
   const A = root.ACF, G = root.ACGOOGLE, P = root.ACPAKET, Y = root.ACAYAR, C = root.ACCHANNELS, st = root.ACSTUDIO, $ = (id) => document.getElementById(id);
@@ -35,7 +35,7 @@
   function dpapi(text, lock) {
     const inner = lock ? '[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($t),$null,"CurrentUser"))' : '[Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($t),$null,"CurrentUser"))';
     return new Promise((ok, no) => {
-      const p = require('child_process').execFile((process.env.SystemRoot || 'C:\\Windows') + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference="Stop";Add-Type -AssemblyName System.Security;$t=[Console]::In.ReadToEnd().Trim();[Console]::Out.Write(${inner})`], { windowsHide: true, timeout: 30000 }, (e, out) => (e || !out ? no(fault('saklama')) : ok(out.trim())));
+      const p = require('child_process').execFile((process.env.SystemRoot || 'C:\\Windows') + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference="Stop";Add-Type -AssemblyName System.Security;$t=[Console]::In.ReadToEnd().Trim();[Console]::Out.Write(${inner})`], { windowsHide: true, timeout: 30000 }, (e, out) => (e || !out ? no(fault(lock ? 'saklama' : 'kilit')) : ok(out.trim())));
       p.stdin.on('error', () => {}); p.stdin.end(text);
     });
   }
@@ -44,10 +44,10 @@
   const stored = () => { try { return JSON.parse(localStorage.getItem(CFG)) || {}; } catch (e) { return {}; } };
   let packed = null;
   try { packed = config(fs.readFileSync(path.join(A.extDir(), 'google-giris.json'), 'utf8'), G.ID); } catch (e) { /* dosya yok: giris kapali */ }
-  let cfg = config(JSON.stringify(stored()), G.ID) || packed || { kimlik: '', zorunlu: false }, g = null;
+  let cfg = config(JSON.stringify(stored()), G.ID) || packed || { kimlik: '', gizli: '', zorunlu: false }, g = null;
   const page = (ok) => { const en = root.ACI18N && root.ACI18N.lang === 'en', h = ok ? (en ? 'You are signed in' : 'Giriş tamam') : (en ? 'Sign-in was cancelled' : 'Giriş yapılmadı'), s = en ? 'You can close this page and go back to Premiere Pro.' : 'Bu sayfayı kapatıp Premiere Pro\'ya dönebilirsin.'; return `<!doctype html><meta charset="utf-8"><title>Coliez Studio</title><body style="margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#0d1424;color:#eaf1ff;font:18px Segoe UI,sans-serif"><h1 style="margin:0 0 8px">${h}</h1><p style="margin:0;color:#c8d6ef">${s}</p>`; };
   const launch = (url) => { if (root.cep && root.cep.util && root.cep.util.openURLInDefaultBrowser) root.cep.util.openURLInDefaultBrowser(url); else require('child_process').spawn((process.env.SystemRoot || 'C:\\Windows') + '\\System32\\rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref(); };
-  const connect = () => { g = cfg.kimlik ? G.make({ id: cfg.kimlik, send: G.sender(require('https')), open: launch, http: require('http'), crypto, page }) : null; };
+  const connect = () => { g = cfg.kimlik ? G.make({ id: cfg.kimlik, gizli: cfg.gizli, send: G.sender(require('https')), open: launch, http: require('http'), crypto, page }) : null; };
   connect();
   async function renewConfig() {
     const was = stored();
@@ -58,7 +58,7 @@
         if (!c) continue;
         localStorage.setItem(CFG, JSON.stringify(Object.assign({ surum: 1, denendi: Date.now() }, c)));
         const open = locked(cfg, state) && !locked(c, state);
-        if (open || (c.kimlik && c.kimlik !== cfg.kimlik && !waiting)) { cfg = Object.assign({}, c, { zorunlu: open ? false : cfg.zorunlu }); connect(); draw(); }   // kapi calisirken kapanmaz, yalnizca acilir
+        if (open || (c.kimlik && (c.kimlik !== cfg.kimlik || c.gizli !== cfg.gizli) && !waiting)) { cfg = Object.assign({}, c, { zorunlu: open ? false : cfg.zorunlu }); connect(); draw(); }   // kapi calisirken kapanmaz, yalnizca acilir
         return;
       } catch (e) { /* siradaki kaynak */ }
     }
@@ -72,26 +72,28 @@
     if (access && access.until > Date.now()) return access.access;
     if (!g) throw fault('yok');
     if (!state.jeton) throw fault('bitti');
-    try { access = await g.refresh(await dpapi(state.jeton, false)); } catch (e) { if (e.code === 'bitti' || e.code === 'saklama') { access = null; keep({ jeton: '' }); throw fault('bitti'); } throw e; }
+    try { access = await g.refresh(await dpapi(state.jeton, false)); } catch (e) { if (e.code === 'bitti') { access = null; keep({ jeton: '' }); } throw e; }
     return access.access;
   }
   const busy = () => A.isBusy() || st.isRunning() || document.body.classList.contains('allrun') || !!(root.ACBOT && root.ACBOT.running());
-  // Tarayicida giris acikken ikinci basis vazgecirir
+  // Tarayicida giris acikken ikinci basis vazgecirir. Donus: olmadiysa nedeni (Chat Coliez soyler), olduysa ''
   async function during(kind, job) {
-    if (waiting) { g.cancel(); return; }
-    if (!g) { tell(T(SAY.yok), 'err'); return; }
+    if (waiting) { g.cancel(); return T(SAY.vazgecti); }
+    if (!g) { $('ch2_stat').className = 'jobstat err'; $('ch2_stat').textContent = T(SAY.yok); tell(T(SAY.yok), 'err'); return T(SAY.yok); }
     waiting = kind; tell(T('Tarayıcında Google ekranı açıldı, girişi orada tamamla.'));
-    try { await job(); } catch (e) { log('⚠ Google: ' + e.message); tell(say(e), 'err'); } finally { waiting = ''; draw(); }
+    try { return (await job()) || ''; } catch (e) { log('⚠ Google: ' + e.message); tell(say(e), 'err'); return say(e); } finally { waiting = ''; draw(); }
   }
   const enter = () => during('giris', async () => {
     const t = await g.login([G.DRIVE, G.YOUTUBE]);
     if (t.scope.indexOf(G.DRIVE) < 0 || !t.refresh) throw fault('izin');
-    const jeton = await dpapi(t.refresh, true); let kanal = null;
+    let jeton = '', kanal = null;
+    try { jeton = await dpapi(t.refresh, true); } catch (e) { log('⚠ Google: ' + say(e)); }   // kilit calismasa da kisi disarida kalmaz, bir sonraki acilista yeniden sorulur
     if (t.scope.indexOf(G.YOUTUBE) >= 0) try { kanal = await g.channel(t.access); } catch (e) { log('⚠ Google: ' + e.message); }
     access = t;
-    keep({ giris: true, jeton, fid: '', md5: '', sent: '', taze: false, kapali: false, kanal, asil: kanal ? kanal.id : '', ekler: extras().filter((x) => !kanal || x.id !== kanal.id) });
+    const same = !!(kanal && state.asil === kanal.id && state.md5);   // ayni hesap yeniden girdi: bilinenler gecerli
+    keep({ giris: true, jeton, md5: same ? state.md5 : '', sent: same ? state.sent : '', taze: false, kapali: false, kanal, asil: kanal ? kanal.id : '', ekler: extras().filter((x) => !kanal || x.id !== kanal.id) });
     tell(T(kanal ? 'Giriş tamam.' : 'Giriş tamam. Bu hesapta YouTube kanalı bulunamadı; kanalın başka hesaptaysa Kanal ekle\'ye bas.'), 'ok');
-    await sync('giris');
+    await sync(same ? 'acilis' : 'giris');
     if (!leaving) bindWaiting();
   });
   // Ikinci, ucuncu Google hesabi: kanali eklenir, ayarlarin ayni kopyasi orada da durur (hangi hesapla girilirse girilsin ayarlar gelsin)
@@ -99,24 +101,33 @@
     const t = await g.login(state.giris ? [G.DRIVE, G.YOUTUBE] : [G.YOUTUBE]);
     if (t.scope.indexOf(G.YOUTUBE) < 0) throw fault('izin');
     const c = await g.channel(t.access);
-    if (!c) { tell(T('Bu Google hesabında YouTube kanalı bulunamadı.'), 'err'); return; }
+    if (!c) { tell(T('Bu Google hesabında YouTube kanalı bulunamadı.'), 'err'); return T('Bu Google hesabında YouTube kanalı bulunamadı.'); }
     if (state.giris && t.refresh && t.scope.indexOf(G.DRIVE) >= 0 && c.id !== state.asil) {
-      const jeton = await dpapi(t.refresh, true);
-      keep({ ekler: extras().filter((x) => x.id !== c.id).concat({ id: c.id, jeton, md5: '' }), sent: '' });   // bir sonraki kayitta oraya da yazilir
+      const old = extras().find((x) => x.id === c.id), jeton = await dpapi(t.refresh, true);
+      delete opened[c.id];
+      keep({ ekler: extras().filter((x) => x.id !== c.id).concat({ id: c.id, jeton, md5: old ? old.md5 : '' }) });   // bir sonraki eslesmede oraya da yazilir
     }
-    st.bind(c); tell('');
+    if (busy()) { keep({ kanal: c }); tell(T('Kanalın, süren iş bitince eklenecek.')); return ''; }
+    st.bind(c); tell(''); setTimeout(() => sync('ara'), START_MS);
   });
   const extras = () => (Array.isArray(state.ekler) ? state.ekler : []);
-  async function spread(text) {
+  const patch = (id, x) => keep(id ? { ekler: extras().map((y) => (y.id === id ? Object.assign({}, y, x) : y)) } : x);
+  const opened = {};   // ek hesaplarin gecici anahtarlari
+  async function extraToken(x) {
+    if (!opened[x.id] || opened[x.id].until <= Date.now()) opened[x.id] = await g.refresh(await dpapi(x.jeton, false));
+    return opened[x.id].access;
+  }
+  // Bagli hesaplarin hepsi: ilki giris yapilan. Ulasilamayan ek hesap bu tur atlanir, izni kalkmis olan birakilir
+  async function accounts() {
+    const t = await token(), all = [{ id: '', t, f: await g.find(t), seen: state.md5, late: false }];
     for (const x of extras()) {
-      try {
-        const t = await g.refresh(await dpapi(x.jeton, false)), w = await g.mirror(t.access, x.md5, text);
-        if (w) keep({ ekler: extras().map((y) => (y.id === x.id ? Object.assign({}, y, { md5: w.md5 }) : y)) });
-      } catch (e) {
-        if (e.code === 'bitti' || e.code === 'saklama') keep({ ekler: extras().filter((y) => y.id !== x.id) });   // izni kalkmis hesap
+      try { const k = await extraToken(x); all.push({ id: x.id, t: k, f: await g.find(k), seen: x.md5, late: !!x.gec }); } catch (e) {
+        delete opened[x.id];
+        if (e.code === 'bitti') keep({ ekler: extras().filter((y) => y.id !== x.id) });
         log('⚠ Google: ' + e.message);
       }
     }
+    return all.map((a) => Object.assign(a, { file: a.f ? a.f.md5 : '' }));
   }
   function bindWaiting() {
     const c = state.kanal;
@@ -127,55 +138,82 @@
   }
 
   // ---------- esleme ----------
-  function arrive(d, cloud) {   // js/ayar.js panel yenilenirken yerine koyar
+  const newest = (l) => l.filter((a) => a.f).sort((a, b) => String(b.f.t || '').localeCompare(String(a.f.t || '')))[0];
+  const seenAll = (all) => all.forEach((a) => patch(a.id, { md5: a.file }));
+  const level = (all, from) => all.every((a) => a.file === from.file);
+  function arrive(d, all, from) {   // js/ayar.js panel yenilenirken yerine koyar
     fs.writeFileSync(path.join(Y.dir, 'google.gelen.json'), JSON.stringify({ ayar: d.ayar, profil: d.profil, kalan: P.HERE }), 'utf8');
-    keep({ fid: cloud.id, md5: cloud.md5, taze: true, kapali: false, t: Date.now() });
+    seenAll(all); keep({ taze: true, esit: level(all, from), kapali: false, t: Date.now() });
     leaving = true; tell(T('Ayarların geldi, panel yenileniyor.'), 'ok');
     setTimeout(() => root.location.reload(), 900);
   }
-  // how: 'acilis' | 'ara' | 'giris' | 'yukle' | 'al' (son ikisi kisinin sectigi)
+  async function read(a) {
+    const d = P.open(await g.read(a.t, a.f.id), DIRS);
+    if (!d) throw fault('bozuk'); if (d.yeni) throw fault('eski');
+    return d;
+  }
+  async function store(all, text, now, hand) {
+    if (hand) for (const a of all) if (a.f && a.file !== a.seen) fs.writeFileSync(path.join(Y.dir, `google.onceki${a.id && '.' + a.id}.json`), await g.read(a.t, a.f.id), 'utf8');   // ustune yazilan kopya bu bilgisayarda durur
+    for (const a of all) {
+      try { const w = await g.write(a.t, a.f ? a.f.id : '', text); patch(a.id, a.id ? { md5: w.md5, gec: false } : { md5: w.md5, sent: now, kapali: false, t: Date.now() }); } catch (e) {
+        if (!a.id) throw e;
+        patch(a.id, { gec: true }); log('⚠ Google: ' + e.message);   // sonraki turda yeniden denenir
+      }
+    }
+  }
+  // how: 'acilis' | 'ara' | 'giris' | 'yukle' | 'al' (son ikisi kisinin sectigi). Donus: true oldu, false su an yapilamadi
   async function sync(how) {
-    if (working || leaving || !state.giris || !state.jeton || (state.kapali && how !== 'yukle' && how !== 'al')) return;
+    if (working || leaving || !state.giris || !(state.jeton || access) || (state.kapali && how !== 'yukle' && how !== 'al')) return false;
     working = true;
     try {
       const ayar = Y.snapshot(), profil = C.saved(), now = hash(P.core(ayar, profil)), hand = how === 'yukle' || how === 'al';
-      if (state.taze) keep({ sent: now, taze: false });
-      if (how === 'ara' && now === state.sent && Date.now() - looked < LOOK_MS) return;
-      const t = await token(), cloud = await g.find(t);
+      if (state.taze) { if (Y.came) keep({ sent: state.esit ? now : '', taze: false }); else keep({ md5: '', sent: '', taze: false }); }   // yerine konamadiysa Google'daki yeni kopya ezilmesin diye sorulur
+      if (how === 'ara' && now === state.sent && extras().every((x) => x.md5 && !x.gec) && Date.now() - looked < LOOK_MS) return true;
+      const all = await accounts();
       looked = Date.now();
-      let act = hand ? how : P.decide({ cloud: cloud && cloud.md5, seen: state.md5, now, sent: state.sent, isFresh: P.fresh(ayar), first: how === 'giris' });
+      let act = hand ? how : P.decide({ copies: all, now, sent: state.sent, isFresh: P.fresh(ayar), first: how === 'giris' }), d = null;
+      const from = newest(P.changed(all)) || newest(all);
+      if (from && (act === 'sor' || (act === 'yukle' && !hand && P.fresh(ayar)))) {
+        d = await read(from);
+        if (act === 'yukle') { if (!P.fresh(d.ayar)) act = how === 'acilis' ? 'al' : 'sor'; }   // buradaki depo bosalmis: dolu kopya ezilmez
+        else if (hash(P.core(d.ayar, d.profil)) === now) { seenAll(all); keep({ sent: level(all, from) ? now : '' }); tell(''); return true; }   // icerik zaten ayni
+      }
       if (act === 'al' && !hand && how !== 'giris' && (touched || busy())) act = 'yeni';   // kisi calisirken panel yenilenmez
       if (act === 'al') {
-        if (!cloud) throw fault('bos');
-        const d = P.open(await g.read(t, cloud.id), DIRS);
-        if (!d) throw fault('bozuk'); if (d.yeni) throw fault('eski');
-        if (busy()) { tell(T('Süren iş bitince yeniden dene.'), 'err'); return; }
-        arrive(d, cloud);
+        if (!from) throw fault('bos');
+        d = d || await read(from);
+        if (busy()) return false;
+        arrive(d, all, from);
       } else if (act === 'yukle') {
-        if (cloud && hand && cloud.md5 !== state.md5) fs.writeFileSync(path.join(Y.dir, 'google.onceki.json'), await g.read(t, cloud.id), 'utf8');   // ustune yazilan kopya bu bilgisayarda durur
-        const text = P.build(ayar, profil, DIRS), w = await g.write(t, cloud ? cloud.id : '', text);
-        keep({ fid: w.id, md5: w.md5, sent: now, kapali: false, t: Date.now() });
+        await store(all, P.build(ayar, profil, DIRS), now, hand);
         tell(how === 'giris' && P.fresh(ayar) ? T('Giriş tamam. Bu hesapta kayıtlı ayar yok; ayarların başka hesaptaysa çıkış yapıp onunla gir.') : '', 'ok');
-        await spread(text);
+      } else if (act === 'silindi') {
+        shut(); tell(T('Google\'daki kopya silinmiş. Yeniden saklamak için "Şimdi kaydet"e bas.'), 'warn');
       } else if (act === 'ayni') { if (note[1] === 'err') tell(''); } else tell(T(act === 'yeni' ? 'Başka bilgisayarında değişen ayarların var. Almak için "Google\'dakini al"a bas.' : 'Google\'daki ayarlarla buradakiler farklı. Hangisi kalsın?'), 'warn');
+      return true;
     } catch (e) {
-      if (e.code === 'yetki') access = null;
+      if (e.code === 'yetki') { access = null; Object.keys(opened).forEach((k) => delete opened[k]); }
       if (hand2(how) || e.code === 'bitti' || e.code === 'dolu') tell(say(e), 'err');
       if (e.code !== 'internet') log('⚠ Google: ' + e.message);
+      return null;
     } finally { working = false; draw(); }
   }
+  const shut = () => keep({ kapali: true, md5: '', sent: '', ekler: extras().map((x) => Object.assign({}, x, { md5: '', gec: false })) });
   const hand2 = (how) => how === 'yukle' || how === 'al' || how === 'giris';
-  async function out() {
-    for (const j of [state.jeton].concat(extras().map((x) => x.jeton))) try { if (j && g) await g.revoke(await dpapi(j, false)); } catch (e) { /* internet yok: anahtar yine de silinir */ }
-    access = null; state = {}; try { fs.unlinkSync(FILE); } catch (e) { /* yok */ }
+  // Izin Google'da iptal edilmez: iptal, kisinin oteki bilgisayarlarindaki girisi de dusurur
+  function out() {
+    access = null; state = {}; Object.keys(opened).forEach((k) => delete opened[k]); try { fs.unlinkSync(FILE); } catch (e) { /* yok */ }
     tell(T('Çıkış yapıldı. Ayarların bu bilgisayarda duruyor.'));
   }
   async function wipe() {
+    if (working) { tell(T('Süren iş bitince yeniden dene.'), 'err'); return; }
+    working = true;
     try {
-      const all = [await token()];
-      for (const x of extras()) all.push((await g.refresh(await dpapi(x.jeton, false))).access);
-      for (const t of all) for (let f = await g.find(t), n = 0; f && n < 10; f = await g.find(t), n++) await g.erase(t, f.id);
-      keep({ kapali: true, fid: '', md5: '', sent: '', ekler: extras().map((x) => Object.assign({}, x, { md5: '' })) }); tell(T('Google\'daki kopya silindi. Yeniden saklamak için "Şimdi kaydet"e bas.'), 'ok'); } catch (e) { tell(say(e), 'err'); }
+      const all = await accounts(), whole = all.length === extras().length + 1;
+      for (const a of all) for (let f = a.f, n = 0; f && n < 10; f = await g.find(a.t), n++) await g.erase(a.t, f.id);
+      shut();
+      if (whole) tell(T('Google\'daki kopya silindi. Yeniden saklamak için "Şimdi kaydet"e bas.'), 'ok'); else tell(T('Bağlı hesaplardan birine ulaşılamadı, oradaki kopya duruyor. Biraz sonra yeniden sil.'), 'err');
+    } catch (e) { tell(say(e), 'err'); } finally { working = false; }
   }
 
   // ---------- ekran ----------
@@ -194,8 +232,11 @@
   function twice(id, job) { let sure = 0; const b = $(id); b.onclick = () => { if (sure) { clearTimeout(sure); sure = 0; b.textContent = T(b.dataset.ad); job(); return; } b.dataset.ad = b.dataset.ad || b.textContent; b.textContent = T('Emin misin?'); sure = setTimeout(() => { sure = 0; b.textContent = T(b.dataset.ad); }, SURE_MS); }; }
   $('g_in').onclick = $('g_gir').onclick = enter;
   $('ch2_change').onclick = $('ch2_first').onclick = addChannel;
-  $('g_kaydet').onclick = () => sync('yukle').then(() => { if (!leaving && !note[0]) tell(T('Ayarların Google\'da saklandı.'), 'ok'); });
-  twice('g_al', () => sync('al')); twice('g_sil', wipe); twice('g_cik', out);
+  const later = (ok) => { if (ok === false && !leaving) tell(T('Süren iş bitince yeniden dene.'), 'err'); return ok; };
+  $('g_kaydet').onclick = () => sync('yukle').then((ok) => { if (later(ok) && !leaving) tell(T('Ayarların Google\'da saklandı.'), 'ok'); });
+  twice('g_al', () => sync('al').then(later)); twice('g_sil', wipe); twice('g_cik', out);
+  // Kapi kapaliyken klavyeyle de arkadaki dugmelere gecilemez
+  document.addEventListener('focusin', (e) => { if (locked(cfg, state) && !$('g_kapi').contains(e.target)) $('g_gir').focus(); }, true);
   root.ACHESAP = { addChannel, enter, locked: () => locked(cfg, state), sync };
   draw();
   setTimeout(() => { renewConfig(); bindWaiting(); sync('acilis'); }, START_MS);

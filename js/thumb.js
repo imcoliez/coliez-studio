@@ -1001,7 +1001,7 @@
       const files = exportPicked();
       if (!files.length) { $('th_stat').className = 'jobstat'; $('th_stat').textContent = T('Seçili kapak kalmadı, kaydedilenler klasörden silindi.'); if (window.ACREMIND) window.ACREMIND.refresh(); return; }
       log(`✔ ${files.length} ${T('kapak kaydedildi')}: ${thDir}`);
-      if (window.ACOYUN) window.ACOYUN.did('kapak', files);
+      if (window.ACOYUN) window.ACOYUN.did('kapak', files.map((f) => f.replace(/\.\w+$/, '')))   /* bicimi degisen ayni kapak bir daha sayilmaz */;
       $('th_stat').className = 'jobstat ok'; $('th_stat').textContent = `✔ ${files.length} ${T('kapak kaydedildi')}: ${files.map((f) => path.basename(f)).join(', ')}`;
       if (window.ACREMIND) window.ACREMIND.refresh();
     } catch (e) { $('th_stat').className = 'jobstat err'; $('th_stat').textContent = '⚠ ' + e.message; log('⚠ ' + e.message); }

@@ -8,6 +8,7 @@ import os
 import subprocess
 
 BENCH_SEC = 90          # yavas islemcide olcum bundan uzun surerse birakilir
+KEEP = 7              # saklanan eski olcum sayisi
 MIN_GAIN = 1.03         # bundan az fark olcum gurultusudur: az cekirdek secilir, bilgisayar rahat kalir
 FILE = 'islemci.json'
 
@@ -68,15 +69,19 @@ def threads(exe, model, cores):
                 saved = json.load(f)
         except (OSError, ValueError):
             saved = {}
-        pair = saved.get(k) if isinstance(saved, dict) else None
+        saved = saved if isinstance(saved, dict) else {}
+        pair = saved.get(k)
+        if pair == []:                                # bu parcalarla olculemedi: her acilista yeniden bekletmez
+            return []
         if not (isinstance(pair, list) and len(pair) == 2 and all(isinstance(n, int) and 0 < n <= total for n in pair)):
-            pair = measure(exe, model, cores, total)
-            if not pair:
-                return []
+            try:
+                pair = measure(exe, model, cores, total) or []
+            except (ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                pair = []
             tmp = '%s.%d' % (path, os.getpid())
             with open(tmp, 'w', encoding='utf-8') as f:
-                json.dump({k: list(pair)}, f)
+                json.dump(dict(list(saved.items())[-KEEP:], **{k: list(pair)}), f)     # ana model ile telefon modeli ayri kayit
             os.replace(tmp, path)
-        return _args(pair)
+        return _args(pair) if pair else []
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return []

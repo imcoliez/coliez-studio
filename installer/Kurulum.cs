@@ -425,9 +425,9 @@ namespace ColiezStudioSetup
         };
         static readonly string WhatInstalls = T(
             "Premiere eklentisi, altyazı motoru ve altyazıyı denetleyen, en iyi anları seçen, kapağı, başlığı ve açıklamayı hazırlayan ve Chat Coliez'i konuşturan yerel yapay zekâ. " +
-            "Videoların hiçbir yere gönderilmeden işlenebilsin diye hepsi bilgisayarına kurulur. Tamamen ücretsiz; hesap ya da abonelik yok.",
+            "Videoların hiçbir yere gönderilmeden işlenebilsin diye hepsi bilgisayarına kurulur. Tamamen ücretsiz; abonelik yok.",
             "The Premiere extension, the subtitle engine and a local AI that proofreads subtitles, picks the best moments and creates your thumbnail, title and description, and talks to you as Chat Coliez. " +
-            "Everything is installed on your computer, so your videos never leave it. Completely free; no account, no subscription.");
+            "Everything is installed on your computer, so your videos never leave it. Completely free; no subscription.");
 
         // pencere: 880 x 600 (8 px izgara); ust bant 72, alt bant 72, icerik kenar boslugu 32
         // giris sayfasi iki sutun: sol 480 (tanitim), 32 bosluk, sag 304 (baglantilar + bu bilgisayar)
