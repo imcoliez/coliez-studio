@@ -455,6 +455,8 @@ namespace ColiezStudioSetup
         const int ExitNoSpace = 3;
         // setup-ai.ps1: curl.exe yok (4); setup-ai/setup-runtime: internete ulasilamadi (5)
         const int ExitNoCurl = 4, ExitNoNet = 5;
+        // install.ps1: paket dogrulanamadi (6), panel kopyalanamadi (7): ikisinde de kalan gigabaytlar bosuna indirilmez
+        const int ExitBadPackage = 6, ExitNoCopy = 7;
         static volatile Process proc;
         // kurulum kaydi (Belgeler\Coliez Studio\kurulum_log.txt): iki betigin her satiri geldigi anda yazilir
         StreamWriter logw;
@@ -817,7 +819,7 @@ namespace ColiezStudioSetup
                 code1 = RunPs(Path.Combine(ext, "scripts", "install.ps1"), "-Panel" + LangArg, Add);
                 if (cancelled) return;
                 // yer yoksa yapay zeka kismina hic gecilmez (o da yer ister); dogrudan disk sayfasi
-                if (code1 == ExitNoSpace || code1 == ExitNoNet) { Ui(() => Finish(false, code1, -1)); return; }
+                if (code1 == ExitNoSpace || code1 == ExitNoNet || code1 == ExitBadPackage || code1 == ExitNoCopy) { Ui(() => Finish(false, code1, -1)); return; }
                 SetStep(T("Yerel yapay zekâ kuruluyor", "The local AI is being installed"), 0.10, null);
                 code2 = RunPs(Path.Combine(ext, "scripts", "setup-ai.ps1"), "-Panel" + LangArg, line => {
                     if (line.StartsWith("ADIM ")) return;
@@ -982,6 +984,8 @@ namespace ColiezStudioSetup
                 sub = T("PowerShell betiklerinin çalışmasına izin verilmiyor.", "PowerShell scripts are not allowed to run.");
                 body = T("Bu bilgisayarda bir güvenlik politikası (şirket/okul yönetimi, AppLocker ya da antivirüs) kurulum betiklerini durduruyor. Kendi bilgisayarındaysan antivirüste bu kuruluma izin verip tekrar dene; iş/okul bilgisayarındaysan BT yöneticisine sor.",
                          "A security policy on this PC (company/school management, AppLocker or an antivirus) is stopping the setup scripts. On your own PC, allow this setup in your antivirus and try again; on a work/school PC, ask your IT administrator."); }
+            else if (c1 == ExitNoCopy) { title = T("Panel kopyalanamadı", "The panel couldn't be copied"); sub = T("Eklenti klasöründeki bir dosya kullanımda.", "A file in the extension folder is in use.");
+                body = T("Premiere'i tamamen kapatıp Tekrar dene'ye bas.", "Close Premiere completely, then press Try again."); }
             else if (crash) { title = T("Kurulum beklenmedik şekilde durdu", "The setup stopped unexpectedly"); sub = T("Bir hata kurulumu yarıda kesti.", "An error interrupted the setup.");
                 body = T("Tekrar dene'ye bas; kaldığı yerden devam eder. Yine olursa aşağıdaki kayıt dosyasını Discord'dan gönder, birlikte bakalım.",
                          "Press Try again; it picks up where it left off. If it happens again, send the log file below on Discord and we'll look at it together."); }
