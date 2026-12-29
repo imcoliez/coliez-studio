@@ -235,7 +235,7 @@ test('removing the settings also empties the panel store, and only that; a locke
 
 test('when the panel cannot be copied the installer stops before the big downloads', () => {
   const ps = fs.readFileSync(path.join(ROOT, 'scripts', 'install.ps1'), 'utf8'), cs = fs.readFileSync(path.join(ROOT, 'installer', 'Kurulum.cs'), 'utf8');
-  assert.match(ps, /if \(\$rc -ge 8\) \{[^}]*\}[^}]*exit 7/s);
+  assert.match(ps, /if \(\$rc -ge 8\) \{[\s\S]{0,400}?exit 7/);
   assert.match(cs, /ExitBadPackage = 6, ExitNoCopy = 7/);
   assert.match(cs, /code1 == ExitBadPackage \|\| code1 == ExitNoCopy\)[^\n]*return;/);
 });

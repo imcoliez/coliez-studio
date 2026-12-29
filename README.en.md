@@ -15,7 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/imcoliez/coliez-studio/releases/latest/download/ColiezStudioKurulum.exe"><img src="docs/img/indir-en.svg" alt="Download Coliez Studio for Windows" height="50"></a>
+  <a href="https://github.com/imcoliez/coliez-studio/releases/latest/download/ColiezStudioKurulum.exe"><img src="docs/img/indir-en.svg" alt="Download the Coliez Studio setup (Windows 10 and 11)" height="76"></a><br>
+  <sub><a href="https://github.com/imcoliez/coliez-studio/releases/latest">Release notes and SHA256 checksum</a> · <a href="https://github.com/imcoliez/coliez-studio">Source code</a></sub>
 </p>
 
 <p align="center">

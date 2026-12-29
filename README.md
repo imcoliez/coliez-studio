@@ -16,7 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/imcoliez/coliez-studio/releases/latest/download/ColiezStudioKurulum.exe"><img src="docs/img/indir-tr.svg" alt="Coliez Studio'yu Windows için indir" height="50"></a>
+  <a href="https://github.com/imcoliez/coliez-studio/releases/latest/download/ColiezStudioKurulum.exe"><img src="docs/img/indir-tr.svg" alt="Coliez Studio kurulumunu indir (Windows 10 ve 11)" height="76"></a><br>
+  <sub><a href="https://github.com/imcoliez/coliez-studio/releases/latest">Sürüm notları ve SHA256 özeti</a> · <a href="https://github.com/imcoliez/coliez-studio">Kaynak kodu</a></sub>
 </p>
 
 <p align="center">
