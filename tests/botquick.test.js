@@ -16,7 +16,7 @@ test('who made you, links and contact are answered at once with the right button
   const keys = (q, after) => { const r = Q.about(q, 'tr', after); return r ? r.keys.join() : null; };
   const all = 'bynogame,youtube,discord,instagram';
   for (const q of ['seni kim yaptı', 'Seni kim yapti aga?', 'seni kim yazdı', 'yapımcın kim', 'yapimcin kim', 'coliez kim', "Coliez kimdir?", 'bu programı kim yazdı', 'bu eklentiyi kim geliştirdi', "Coliez Studio'yu kim yaptı", 'kim yaptı seni', 'who made you', 'Who created this app?', 'who is your developer', 'who is coliez']) assert.equal(keys(q), all, q);
-  for (const q of ['sen kimsin', 'kimsin', 'sen kimsn', 'adın ne', 'who are you', "what's your name"]) assert.equal(keys(q), 'youtube', q);
+  for (const q of ['sen kimsin', 'kimsin', 'sen kimsn', 'adın ne', 'who are you', "what's your name", 'kendini tanıt', 'seni neden yaptı']) assert.equal(keys(q), all, q);   // tanitimda butun baglantilar
   for (const q of ['youtube kanalı ne', 'youtube kanalin ne', 'kanalın ne', 'senin kanalın', 'coliez kanalı', "Coliez'in kanalı ne", 'yapımcının kanalı', 'yapimcinin youtube kanali', 'youtube', "what's your youtube channel", "coliez's youtube"]) assert.equal(keys(q), 'youtube', q);
   for (const q of ['instagramı var mı', 'instagram', 'insta adresin ne', 'do you have instagram', 'senin instagramın']) assert.equal(keys(q), 'instagram', q);
   for (const q of ['discord', 'discord linki ver', 'diskord', 'discord sunucun var mı', 'discord kanalın']) assert.equal(keys(q), 'discord', q);

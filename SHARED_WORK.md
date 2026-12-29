@@ -158,3 +158,4 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - Kalanlar: aylık özet, 5 ajanın bulgularının düzeltmeleri, iki Premiere sürümünün ayarlarını birleştirme (`js/ayar.js`).
 - İlk açılışta `js/karsila.js` YouTube kanalını sorar (ad ya da link), "Sonra bağlarım" ile geçilir. Test: karsila, ayar. 669 Node testi ve Python testleri geçti; gerçek Premiere'de denenmedi.
 - Kanal bağlamak zorunlu: "Sonra bağlarım" yalnızca arama başarısız olunca çıkar, o açılış için geçerlidir.
+- Chat Coliez "sen kimsin / seni neden yaptı" cevabında dört bağlantının düğmesi de çıkar (`js/botquick.js`).
