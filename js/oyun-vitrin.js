@@ -123,7 +123,7 @@
       const art = C.garment(slot, S.worn(w, slot), GIYIM[slot][S.worn(w, slot)] || '');
       doc.querySelectorAll('.g-' + slot).forEach((g) => { if (g.dataset.giy !== S.worn(w, slot)) { g.innerHTML = art; g.dataset.giy = S.worn(w, slot); } });   // yalnizca yukaridaki sabit cizimler
     }
-    if (root.ACKEDI) root.ACKEDI.dress({ tuy: S.worn(w, 'tuy'), tasma: S.worn(w, 'tasma'), minder: S.worn(w, 'minder'), sapka: tiny(S.worn(w, 'kedisapka')) });
+    if (root.ACKEDI) root.ACKEDI.dress({ tuy: S.worn(w, 'tuy'), tasma: S.worn(w, 'tasma'), minder: S.worn(w, 'minder'), sapka: tiny(S.worn(w, 'kedisapka')) }, w.kedi);
     const kap = S.worn(w, 'bardak');
     D.tea = () => glass(kap);
     if (root.ACMASCOT && root.ACMASCOT.mug) root.ACMASCOT.mug(`<g transform="translate(36 38) scale(.88)">${C.mug(kap, KAP[kap])}</g>`);
@@ -233,13 +233,31 @@
     out.append(c.row('lv-ikili', ...cols));
     return out;
   }
+  // Kedinin adi ve yaninda isim degistirme: dugmeye basinca yerine yazi kutusu gelir; Enter kaydeder, Esc vazgecer
+  function catText(c) {
+    const box = c.row('dk-kediyazi'), show = () => {
+      box.textContent = '';
+      const b = c.btn('dk-isim', c.t('catName'), edit, 'kediad');
+      box.append(el('b', '', root.ACKEDI.name()), el('small', '', c.t('catNote')), b);
+    };
+    const edit = () => {
+      const i = el('input'), save = () => c.set(Object.assign({}, c.purse, { kedi: root.ACOCUZDAN.petName(i.value) }), 'kediad');
+      i.type = 'text'; i.maxLength = 16; i.value = c.purse.kedi || ''; i.placeholder = 'Demlik'; i.setAttribute('aria-label', c.t('catNew'));
+      i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); save(); } else if (e.key === 'Escape') { e.preventDefault(); show(); } });   // oyun kisayollari yaziya karismasin
+      box.textContent = '';
+      box.append(el('small', '', c.t('catNew')), c.row('dk-isimyaz', i, c.btn('oy-go', c.t('catSave'), save, 'kediadkaydet')));
+      i.focus(); i.select();
+    };
+    show();
+    return box;
+  }
   // c: {purse, page, wish (alinmak uzere dokunulan), want(urun), go(bolum), set(yeni cuzdan, olay), t, en, num, btn, row, make}
   function draw(c) {
     forget();
     const w = c.purse, n = S.count(w), out = c.row('oy-basarim dk');
     out.append(el('p', 'oy-caynot', c.t('shopNote')));
     out.append(c.row('dk-bolum', ...Object.keys(S.BOLUM).map((b) => { const x = c.btn(b === c.page ? 'on' : '', c.t('shop_' + b), () => c.go(b), 'b' + b); x.setAttribute('aria-pressed', b === c.page); return x; })));
-    if (c.page === 'kedi' && root.ACKEDI) out.append(c.row('dk-kedi', root.ACKEDI.make(104), c.row('', el('b', '', 'Demlik'), el('small', '', c.t('catNote')))));
+    if (c.page === 'kedi' && root.ACKEDI) out.append(c.row('dk-kedi', root.ACKEDI.make(104), catText(c)));
     if (S.IKRAM_YER[c.page]) out.append(c.row('dk-ikram', ...S.IKRAM_YER[c.page].map((k) => {
       const x = c.btn('', undefined, () => { const y = S.treat(c.purse, k); c.set(y, y ? 'ikram_' + k : 'yetmez'); }, 'ikram' + k);
       x.append(k === 'cay' ? glass(S.worn(w, 'bardak')) : D.art('oy-cay', '0 0 24 24', FOOD[k]), c.row('', el('b', '', c.t('treat_' + k)), el('small', '', `${c.num(w.ikram[k] || 0)} ${c.t('treated')}`)), price(S.IKRAM[k], w.tea < S.IKRAM[k]));

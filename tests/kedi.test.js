@@ -28,3 +28,24 @@ test('kedinin sozleri cevrili, dosyalari panelde dukkandan once yuklenir', () =>
   [].concat(...Object.values(K.SAY)).forEach((x) => assert.ok(dict.includes(`"${x}": "`), x));
   assert.ok(h.indexOf('js/kedi.js') > h.indexOf('js/mascotplay.js') && h.indexOf('js/kedi.js') < h.indexOf('js/oyun-dukkan.js') && h.includes('css/kedi.css'));
 });
+
+test('kediye isim verilir: temizlenir, kayitta kalir, alisveriste silinmez; bossa Demlik', () => {
+  assert.equal(W.petName('  Pamuk\n  Şeker '), 'Pamuk Şeker'); assert.equal(W.petName('<b>{KEDI}</b>'), 'b KEDI /b');
+  assert.equal(Array.from(W.petName('ı'.repeat(40))).length, 16); assert.equal(W.petName('\u202e\u200b '), ''); assert.equal(W.petName(7), '');
+  const w = W.load({ kedi: 'Boncuk', tea: 500 });
+  assert.equal(S.treat(w, 'mama').kedi, 'Boncuk'); assert.equal(S.buy(w, 'kedisapka', 'bere').kedi, 'Boncuk'); assert.equal(W.load(JSON.parse(JSON.stringify(w))).kedi, 'Boncuk'); assert.equal(W.load().kedi, '');
+  const v = read('js/oyun-vitrin.js'), laf = read('js/oyun-laf.js');
+  assert.ok(v.includes('root.ACOCUZDAN.petName(i.value)') && v.includes('}, w.kedi);'));
+  assert.ok(!/['"]Demlik (?:aynaya|mamayı|artık|looked|heard|now)/.test(laf) && /kediad: \[/.test(laf));
+  assert.ok(!read('js/mascotevents.js').includes("'Demlik,") && read('js/mascotplay.js').includes('replace(/\\{KEDI\\}/g') && read('js/oyun-masa.js').includes('replace(/\\{KEDI\\}/g'));
+});
+test('kedi sohbette, aramada, Kanal kartinda ve sayfalarin sonunda da var', () => {
+  const k = read('js/kedi.js');
+  assert.ok(k.includes("['ch2_card', 58]") && k.includes("['more', 'shorts', 'pub', 'set']"));
+  assert.ok(read('js/bot.js').includes('ACKEDI.make(58)') && read('js/botcall.js').includes('ACKEDI.make(72)'));
+});
+test('oyunda Chat Coliez ziplamaz: mola hareketleri masada kapali, soz kutusunun boyu sabit', () => {
+  const c = read('css/oyun.css');
+  assert.match(c, /\.oyun \.oy-face \.mk\.play:not\(\.hop\):not\(\.fly\):not\(\.land\),\.oyun \.oy-face \.mk\.play:not\(\.fly\) \.mk-body\{animation:none!important\}/);
+  assert.match(c, /\.oy-say\{display:flex;align-items:center;height:64px/);
+});

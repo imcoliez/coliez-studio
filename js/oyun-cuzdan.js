@@ -54,6 +54,8 @@
   const num = (v, or) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : or);
   const counts = (o) => { const r = {}; for (const k of Object.keys(o && typeof o === 'object' ? o : {})) r[k] = num(o[k], 0); return r; };
   const words = (o) => { const r = {}; for (const k of Object.keys(o && typeof o === 'object' ? o : {})) if (typeof o[k] === 'string') r[k] = o[k]; return r; };
+  // Kediye verilen isim: tek satir, en cok 16 harf; bos ya da gecersizse '' (o zaman Demlik)
+  const petName = (x) => (typeof x === 'string' ? Array.from(x.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>{}]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 16).join('').trim() : '');
   // Kayittan okunani denetler; x yoksa yeni cuzdan. chips: eski surumde 21'de birikmis cay
   function load(x, chips) {
     const o = x && typeof x === 'object' ? x : {}, stat = {};
@@ -61,7 +63,7 @@
     // eski kayitta level yok: kazanilmis maclar ve basarimlar sayilir
     const past = GAMES.reduce((n, g) => n + (stat[g].win || 0) * (g === 'b21' ? 8 : 120), 0) + (Array.isArray(o.got) ? o.got.length : 0) * GOT_XP, x2 = o.xp && typeof o.xp === 'object' ? o.xp : { oyun: past };
     return { xp: { oyun: V.num(x2.oyun), is: V.num(x2.is) }, tea: num(o.tea, num(chips, FIRST)), streak: counts(o.streak), best: counts(o.best), stat, got: (Array.isArray(o.got) ? o.got : []).filter((id) => LIST.some((a) => a.id === id)),
-      own: Array.from(new Set((Array.isArray(o.own) ? o.own : []).filter((x) => typeof x === 'string'))), on: words(o.on), ikram: counts(o.ikram), ay: A.load(o.ay) };   // dukkan: alinanlar, takili olanlar, ismarlananlar (js/oyun-dukkan.js)
+      own: Array.from(new Set((Array.isArray(o.own) ? o.own : []).filter((x) => typeof x === 'string'))), on: words(o.on), ikram: counts(o.ikram), kedi: petName(o.kedi), ay: A.load(o.ay) };   // dukkan: alinanlar, takili olanlar, ismarlananlar (js/oyun-dukkan.js)
   }
 
   // Bir hamlenin sayaclara katkisi. Olay adlari oyunlarin kendi olaylaridir; 'matchLost' Chat Coliez kaybetti demektir
@@ -145,7 +147,7 @@
     return res.ev;
   }
 
-  const api = { counted, load, after, progress, LIST, GAMES, FIRST, REFILL };
+  const api = { counted, petName, load, after, progress, LIST, GAMES, FIRST, REFILL };
   root.ACOCUZDAN = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -30,7 +30,7 @@
   // Adimlar sirayla oynar: face figurun yuzu (js/mascotplay.js FACES; bos: olagan), say o adimda soylenebilecekler
   const EVENTS = {
     kedi: [
-      { face: 'saskin', say: ['Demlik, yine mi sen?', 'Pisi pisi! Yok, oraya değil!'] },
+      { face: 'saskin', say: ['{KEDI}, yine mi sen?', 'Pisi pisi! Yok, oraya değil!'] },
       { face: 'saskin', say: ['Klavyeye oturdu, yazıyı o yazıyor!', 'Kalk oradan, başlığa patisiyle bastı!'] },
       { face: 'mutlu', say: ['Hadi güzelim, kurgu bitince oynarız.', 'Minderine döndü, tüyünü bana bıraktı.'] },
     ],

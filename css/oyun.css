@@ -98,3 +98,10 @@ body.oyun-acik .mk-say{display:none}
 .oy-alinan .oy-piece{width:18px;height:18px}
 /* tas iki tasin arasina girerken yeri gosteren cizgi */
 .oy-rack .arasol{box-shadow:-4px 0 0 #ffd766!important}.oy-rack .arasag{box-shadow:4px 0 0 #ffd766!important}
+/* Oyunda Chat Coliez yerinde durur: mola halleri (dans, oyun, is heyecani) onu ziplatmaz; dokununca ve ikramda bir kez sevinir.
+   Soz kutusunun boyu sabittir, laf uzayip kisaldikca figur ve masa oynamaz. */
+.oyun .oy-face .mk.play:not(.hop):not(.fly):not(.land),.oyun .oy-face .mk.play:not(.fly) .mk-body{animation:none!important}
+.oy-say{display:flex;align-items:center;height:64px;overflow:hidden}.oy-say.pop{animation-name:oy-belir}@keyframes oy-belir{from{opacity:.3}}
+@media (max-width:460px){.oy-say{height:76px}}
+@media (max-height:620px){.oy-say{height:52px}}
+@media (max-height:620px) and (max-width:460px){.oy-say{height:66px}}

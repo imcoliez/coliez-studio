@@ -52,7 +52,7 @@
   }
   function speak(ev) {
     const j = job(), line = L.say({ game, ev, lang: lang(), busy: j.busy, pct: j.pct, last: said });
-    if (line && ui) { said = line; ui.say.textContent = line; ui.say.classList.remove('pop'); ui.say.getBoundingClientRect(); ui.say.classList.add('pop'); }
+    if (line && ui) { said = line; ui.say.textContent = line.replace(/\{KEDI\}/g, window.ACKEDI ? window.ACKEDI.name() : 'Demlik'); ui.say.classList.remove('pop'); ui.say.getBoundingClientRect(); ui.say.classList.add('pop'); }
   }
   function react(events) {
     const ev = events.slice().reverse().find((e) => L.lines(game, e));
@@ -677,7 +677,7 @@
     if (next) { data.purse = next; syncTea(); save(); }
     const top = box.scrollTop; render(); box.scrollTop = top;
     if (ev) speak(ev);
-    SES.play(!next ? 'yetmez' : ev === 'ikram_cay' ? 'cay' : /^ikram_/.test(ev) ? 'ye' : ev ? 'kasa' : 'tik');
+    SES.play(!next ? 'yetmez' : ev === 'ikram_cay' ? 'cay' : /^ikram_/.test(ev) ? 'ye' : ev && ev !== 'kediad' ? 'kasa' : 'tik');
     if (slot === 'ses') ['kart', 'tas', 'zar', 'elkazan'].forEach((n, i) => SES.play(n, { ms: 450 + i * 550 + (i > 2 ? 700 : 0) }));
     if (slot === 'kutlama') V.celebrate(box, S.worn(data.purse, 'kutlama'));
     const s = ui.face.querySelector('svg'), kind = next && /^ikram_/.test(ev) && ev.slice(6), cat = kind && S.IKRAM_YER.kedi.indexOf(kind) >= 0;

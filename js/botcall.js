@@ -507,6 +507,7 @@
     g.innerHTML = M.phone || '';   // mascotplay.js'teki sabit telefon cizimi
     s.appendChild(g);
     box.appendChild(s);
+    if (root.ACKEDI) box.appendChild(root.ACKEDI.make(72));
   }
   function open() {
     if (call) return;

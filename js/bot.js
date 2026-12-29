@@ -173,7 +173,8 @@
   function hello() {
     const h = el('div', 'bothello'), c = st.channelInfo(), g = B.greet(new Date().getHours(), c && c.ad, seed);
     const group = (name, qs) => { const s = el('div', 'botasks'); s.appendChild(el('small', '', T(name))); qs.forEach(([q, pic]) => { const b = btn('', '', () => ask(T(q))), i = el('i'); i.appendChild(icon(pic, 17)); b.append(i, el('span', '', T(q))); s.appendChild(b); }); return s; };
-    h.append(friend(76), el('b', '', T(g.text).replace('{AD}', g.name)), el('p', '', T(g.sub)));
+    const pair = el('div', 'botikili'); pair.append(friend(76)); if (window.ACKEDI) pair.append(window.ACKEDI.make(58));
+    h.append(pair, el('b', '', T(g.text).replace('{AD}', g.name)), el('p', '', T(g.sub)));
     const two = el('div', 'bottwo'); two.append(group('Hızlı işler', DO), group('Fikir al', TALK)); h.appendChild(two);
     list.appendChild(h);
   }

@@ -70,7 +70,8 @@
   if (!doc || !doc.getElementById) return;
   root.ACKEDI = api;
   const NS = 'http://www.w3.org/2000/svg', HAPPY_MS = 2600, NAP_MIN = 25000, NAP_MORE = 40000;
-  let look = LOOK, key = JSON.stringify(LOOK);
+  let look = LOOK, key = JSON.stringify(LOOK), called = '';
+  api.name = () => called || 'Demlik';
   const all = () => Array.from(doc.querySelectorAll('svg.kedi.canli'));
   function draw(px, own) {
     const s = doc.createElementNS(NS, 'svg');
@@ -84,7 +85,7 @@
   // Canli kedi: dokununca mirlar, arada kendi kendine kestirir
   api.make = (px) => {
     const s = draw(px);
-    s.classList.add('canli'); s.removeAttribute('aria-hidden'); s.setAttribute('role', 'button'); s.setAttribute('tabindex', '0'); s.setAttribute('aria-label', 'Demlik');
+    s.classList.add('canli'); s.removeAttribute('aria-hidden'); s.setAttribute('role', 'button'); s.setAttribute('tabindex', '0'); s.setAttribute('aria-label', api.name());
     s.addEventListener('click', (e) => { e.stopPropagation(); pet(s); });
     s.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); pet(s); } });
     return s;
@@ -92,11 +93,18 @@
   api.sample = (own) => draw(74, own);
   // Mama yer: ekranda gorunen kediler sevinir, biri konusur
   api.eat = () => { const l = all().filter((s) => s.getBoundingClientRect().width); l.forEach(joy); if (l.length) says(l[l.length - 1], 'ye'); };
-  api.dress = (next) => {
+  api.dress = (next, name) => {
+    if ((name || '') !== called) { called = name || ''; all().forEach((s) => s.setAttribute('aria-label', api.name())); doc.querySelectorAll('.kedi-ad').forEach((x) => { x.textContent = api.name(); }); }
     const k = JSON.stringify(next); if (k === key) return;
     key = k; look = next; all().forEach((s) => { s.innerHTML = art(look); });
     const f = own(TUY, look.tuy, 'sarman'); ['--kedi1', '--kedi2'].forEach((n, i) => doc.documentElement.style.setProperty(n, f[i]));   // klavyeye oturan kedi de ayni renk (js/mascotevents.js)
   };
   (function nap() { setTimeout(() => { if (!doc.hidden) all().forEach((s) => { if (!s.classList.contains('mutlu')) s.classList.toggle('uyur'); }); nap(); }, NAP_MIN + Math.random() * NAP_MORE); })();
-  [['mmaskot', 64], ['bmaskot', 64], ['kisi', 52]].forEach(([id, px]) => { const x = doc.getElementById(id); if (x) x.appendChild(api.make(px)); });
+  [['mmaskot', 64], ['bmaskot', 64], ['kisi', 52], ['ch2_card', 58]].forEach(([id, px]) => { const x = doc.getElementById(id); if (x) x.appendChild(api.make(px)); });
+  // Sayfalarin sonunda minderinde oturur, altinda adi yazar
+  ['more', 'shorts', 'pub', 'set'].forEach((id) => {
+    const p = doc.querySelector(`.tabpane[data-pane=${id}]`); if (!p) return;
+    const x = doc.createElement('div'), n = doc.createElement('small');
+    x.className = 'kedi-yeri'; n.className = 'kedi-ad'; n.textContent = api.name(); x.append(api.make(72), n); p.appendChild(x);
+  });
 })(typeof window !== 'undefined' ? window : globalThis);
