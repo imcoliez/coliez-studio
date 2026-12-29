@@ -61,7 +61,7 @@ test('a broken store or package still gives the built-in addresses', () => {
 test('panel buttons take their address from the shared list', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.equal(html.includes('data-url='), false);
-  assert.equal([...html.matchAll(/class="clink" data-link="(\w+)"/g)].map((m) => m[1]).join(), 'bynogame,youtube,discord,instagram,bynogame,youtube,discord,instagram');
+  assert.equal([...html.matchAll(/class="clink" data-link="(\w+)"/g)].map((m) => m[1]).join(), Array(3).fill('bynogame,youtube,discord,instagram').join());
   assert.ok(html.indexOf('js/links.js') > 0 && html.indexOf('js/links.js') < html.indexOf('js/credits.js'));
 });
 

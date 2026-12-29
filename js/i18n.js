@@ -1226,6 +1226,7 @@
     "Hoş geldin!": "Welcome!",
     "YouTube kanalını bağla, başlayalım. Kanal adını ya da linkini yazman yeter.": "Link your YouTube channel and let's start. Just type its name or paste its link.",
     "Şifre ya da giriş istenmez, yalnızca kanalının herkese açık bilgileri okunur.": "No password or sign-in, only your channel's public information is read.",
+    "Yapımcı: Coliez": "Made by Coliez",
     "Sonra bağlarım": "I'll link it later",
     "Kanal adını yaz.": "Type the channel name.",
     "Kanal aranıyor": "Searching channels",
