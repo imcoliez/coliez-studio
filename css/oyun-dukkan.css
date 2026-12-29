@@ -8,6 +8,9 @@
 .sk-masa-kum{--cuha1:#816536;--cuha2:#614c29;--cuha3:#41331b;--cila:#604929;--cila-ust:#a87f48;--cila-alt:#2e2314;--raf1:#47361f;--raf2:#7d5f36;--kare1:#f7edd4;--kare2:#ad8b52;--uc1:#c29447;--uc2:#916d30;--uc3:#faf2e1;--uc4:#ebd193}
 .sk-masa-komur{--cuha1:#525766;--cuha2:#3d424c;--cuha3:#292c33;--cila:#6c291e;--cila-ust:#bc4834;--cila-alt:#34140e;--raf1:#501f16;--raf2:#8c3527;--kare1:#e2e4e9;--kare2:#526bad;--uc1:#4769c2;--uc2:#304b91;--uc3:#ebecf0;--uc4:#b6bbc9}
 .sk-masa-gun{--cuha1:#924526;--cuha2:#6d341d;--cuha3:#492213;--cila:#582e5c;--cila-ust:#9950a0;--cila-alt:#2a162c;--raf1:#412244;--raf2:#723c77;--kare1:#ffe8cc;--kare2:#ad6c52;--uc1:#c26a47;--uc2:#914c30;--uc3:#ffefdb;--uc4:#ffc480}
+.sk-masa-orman{--cuha1:#397e50;--cuha2:#2b5f3c;--cuha3:#1d3f28;--cila:#6a4020;--cila-ust:#31a2bf;--cila-alt:#0e2d35;--raf1:#4e2f18;--raf2:#895329;--kare1:#d2f9df;--kare2:#5da274;--uc1:#56b375;--uc2:#3c8554;--uc3:#e0fbe8;--uc4:#90efb0}
+.sk-masa-lavanta{--cuha1:#623681;--cuha2:#4a2961;--cuha3:#311c40;--cila:#664e24;--cila-ust:#31a2bf;--cila-alt:#0e2d35;--raf1:#4b391b;--raf2:#83642f;--kare1:#e9d1fa;--kare2:#865ba4;--uc1:#8d53b6;--uc2:#673a87;--uc3:#efdffb;--uc4:#c88df2}
+.sk-masa-sahil{--cuha1:#217796;--cuha2:#195971;--cuha3:#113b4b;--cila:#6e4a1c;--cila-ust:#31a2bf;--cila-alt:#0e2d35;--raf1:#513715;--raf2:#8e6024;--kare1:#ffeecc;--kare2:#529bad;--uc1:#41b2c8;--uc2:#2b8196;--uc3:#fff3db;--uc4:#ffd580}
 .sk-masa-sampiyon{--cuha1:#2f8958;--cuha2:#236642;--cuha3:#18442c;--cila:#715719;--cila-ust:#c4972b;--cila-alt:#362a0c;--raf1:#544012;--raf2:#927120;--kare1:#fff2cc;--kare2:#52ad7c;--uc1:#47c27f;--uc2:#30915d;--uc3:#fff6db;--uc4:#ffdf80}
 .sk-masa-kurgu{--cuha1:#2d3d8a;--cuha2:#222e68;--cuha3:#171e45;--cila:#1c5d6e;--cila-ust:#31a2bf;--cila-alt:#0e2d35;--raf1:#154551;--raf2:#24798e;--kare1:#cce0ff;--kare2:#5261ad;--uc1:#475cc2;--uc2:#304191;--uc3:#dbe9ff;--uc4:#80b1ff}
 .sk-masa-galaksi{--cuha1:#462c8b;--cuha2:#342169;--cuha3:#231646;--cila:#2b2663;--cila-ust:#4c43ad;--cila-alt:#151230;--raf1:#201c4a;--raf2:#383281;--kare1:#d8ccff;--kare2:#6a52ad;--uc1:#6847c2;--uc2:#4a3091;--uc3:#e3dbff;--uc4:#9d80ff}
@@ -20,6 +23,9 @@
 .sk-kart-nazar{--arka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%231746b0'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23f4f8ff'/%3E%3Ccircle cx='12' cy='12' r='4' fill='%2359b6ee'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%230c1530'/%3E%3C/svg%3E") center/24px 24px,#0f2f7a}
 .sk-kart-balik{--arka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23bff3ea' stroke-width='1.6'%3E%3Cpath d='M0 0a10 10 0 0 0 20 0M-10 10a10 10 0 0 0 20 0M10 10a10 10 0 0 0 20 0'/%3E%3C/g%3E%3C/svg%3E") center/20px 20px,linear-gradient(#138a86,#0d4f66)}
 .sk-kart-kilim{--arka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l11 11-11 11L1 12z' fill='%23f0c04a'/%3E%3Cpath d='M12 5l7 7-7 7-7-7z' fill='%231d5a86'/%3E%3Cpath d='M12 9l3 3-3 3-3-3z' fill='%23f7ead2'/%3E%3Cpath d='M0 0h5L0 5zM24 0v5l-5-5zM0 24v-5l5 5zM24 24h-5l5-5z' fill='%23f7ead2'/%3E%3C/svg%3E") center/24px 24px,#a5282f}
+.sk-kart-mozaik{--arka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23123b57'/%3E%3Cg%3E%3Cpath d='M1 1h10v10H1z' fill='%232fb5a5'/%3E%3Cpath d='M13 1h10v10H13z' fill='%23f0b84a'/%3E%3Cpath d='M1 13h10v10H1z' fill='%23e06a4a'/%3E%3Cpath d='M13 13h10v10H13z' fill='%235fa8e8'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='4' fill='%23fff4dc'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23b3384c'/%3E%3C/svg%3E") center/24px 24px,#123b57}
+.sk-kart-sakura{--arka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='36' viewBox='0 0 30 36'%3E%3Ccircle cx='8.0' cy='5.6' r='2.4' fill='%23ff9cc0'/%3E%3Ccircle cx='11.2' cy='8.0' r='2.4' fill='%23ff9cc0'/%3E%3Ccircle cx='10.0' cy='11.8' r='2.4' fill='%23ff9cc0'/%3E%3Ccircle cx='6.0' cy='11.7' r='2.4' fill='%23ff9cc0'/%3E%3Ccircle cx='4.8' cy='7.9' r='2.4' fill='%23ff9cc0'/%3E%3Ccircle cx='8' cy='9' r='1.7' fill='%23ffe28a'/%3E%3Ccircle cx='22.0' cy='21.0' r='2.9' fill='%23ff9cc0'/%3E%3Ccircle cx='25.8' cy='23.8' r='2.9' fill='%23ff9cc0'/%3E%3Ccircle cx='24.3' cy='28.2' r='2.9' fill='%23ff9cc0'/%3E%3Ccircle cx='19.6' cy='28.2' r='2.9' fill='%23ff9cc0'/%3E%3Ccircle cx='18.2' cy='23.8' r='2.9' fill='%23ff9cc0'/%3E%3Ccircle cx='22' cy='25' r='2.0' fill='%23ffe28a'/%3E%3Ccircle cx='23' cy='7' r='1.2' fill='%23ffd3e2'/%3E%3Ccircle cx='6' cy='28' r='1.4' fill='%23ffd3e2'/%3E%3C/svg%3E") center/30px 36px,linear-gradient(#5a2446,#8c3a66)}
+.sk-kart-devre{--arka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%234fe0a0' stroke-width='1.2'%3E%3Cpath d='M0 6h7l4 4v14M24 18h-7l-3-3V0M0 18h5'/%3E%3C/g%3E%3Cg fill='%23ffd766'%3E%3Ccircle cx='7' cy='6' r='1.8'/%3E%3Ccircle cx='17' cy='18' r='1.8'/%3E%3Ccircle cx='5' cy='18' r='1.8'/%3E%3C/g%3E%3C/svg%3E") center/24px 24px,linear-gradient(#0c3d2c,#06241b)}
 .sk-kart-sampiyon{--arka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='30' viewBox='0 0 26 30'%3E%3Cpath d='M7 6h12v6a6 6 0 0 1-12 0zM11 18h4v4h-4zM8 22h10v2.5H8z' fill='%23ffd766'/%3E%3Cpath d='M7 8H4q0 5 4 5M19 8h3q0 5-4 5' fill='none' stroke='%23ffd766' stroke-width='1.6'/%3E%3C/svg%3E") center/26px 30px,linear-gradient(#0e6a4a,#083a2a)}
 .sk-kart-film{--arka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14' viewBox='0 0 22 14'%3E%3Crect x='1.5' y='4' width='3' height='6' rx='1' fill='%23e9f0ff'/%3E%3Crect x='17.5' y='4' width='3' height='6' rx='1' fill='%23e9f0ff'/%3E%3Crect x='6.5' y='1' width='9' height='12' rx='1' fill='%235f8ff5'/%3E%3C/svg%3E") center/22px 14px,#0c1326}
 .sk-kart-isik{--arka:linear-gradient(115deg,rgba(80,255,190,0) 20%,rgba(80,255,190,.85) 38%,rgba(90,190,255,.7) 52%,rgba(190,110,255,.75) 66%,rgba(190,110,255,0) 84%),linear-gradient(#071a3a,#10305a)}
@@ -32,6 +38,9 @@
 .sk-tas-gul{--tas1:#fdf7f9;--tas2:#f5d6e0;--tas3:#d34675;--a1:#fcf3f6;--a2:#e79cb6;--a3:#f5d6e0;--a4:#d34675;--k1:#7a294e;--k2:#2e101d;--k3:#541d35;--k4:#d37ea4;--sa1:#f8e2ea;--sa2:#411629;--sk1:#411629;--sk2:#f3ceda}
 .sk-tas-deniz{--tas1:#f7fcfc;--tas2:#d9f1f2;--tas3:#56c1c2;--a1:#f4fbfb;--a2:#a5dedf;--a3:#d9f1f2;--a4:#56c1c2;--k1:#15738f;--k2:#082b35;--k3:#0e4f62;--k4:#67cce9;--sa1:#e5f5f6;--sa2:#0b3d4c;--sk1:#0b3d4c;--sk2:#d2eeef}
 .sk-tas-menekse{--tas1:#f9f7fd;--tas2:#e1d5f6;--tas3:#7641d7;--a1:#f6f2fc;--a2:#b69aea;--a3:#e1d5f6;--a4:#7641d7;--k1:#41247f;--k2:#180e30;--k3:#2d1957;--k4:#9778d8;--sa1:#eae1f9;--sa2:#231343;--sk1:#231343;--sk2:#dbccf4}
+.sk-tas-yesim{--tas1:#f8fcf8;--tas2:#dbf0db;--tas3:#5fba5f;--a1:#f4fbf4;--a2:#a9daa9;--a3:#dbf0db;--a4:#5fba5f;--k1:#178c7d;--k2:#08352f;--k3:#106056;--k4:#6ae7d6;--sa1:#e6f4e6;--sa2:#0c4b42;--sk1:#0c4b42;--sk2:#ccf5ef}
+.sk-tas-mercan{--tas1:#fef8f6;--tas2:#fadcd1;--tas3:#e86231;--a1:#fef5f1;--a2:#f2ab91;--a3:#fadcd1;--a4:#e86231;--k1:#107093;--k2:#062a37;--k3:#0b4d65;--k4:#63c9ee;--sa1:#fbe6df;--sa2:#093c4e;--sk1:#093c4e;--sk2:#caebf7}
+.sk-tas-safir{--tas1:#fefcf6;--tas2:#faf0d1;--tas3:#e8bd31;--a1:#fefbf1;--a2:#f2dc91;--a3:#faf0d1;--a4:#e8bd31;--k1:#092b9a;--k2:#041039;--k3:#071e6a;--k4:#5c80f5;--sa1:#fbf5df;--sa2:#061751;--sk1:#061751;--sk2:#c8d3f9}
 .sk-tas-yakut{--tas1:#fef6f6;--tas2:#f8d3d3;--tas3:#e03939;--a1:#fdf2f2;--a2:#ee9595;--a3:#f8d3d3;--a4:#e03939;--k1:#93102a;--k2:#370610;--k3:#650b1d;--k4:#ee637f;--sa1:#fae0e0;--sa2:#4e0917;--sk1:#4e0917;--sk2:#f7caca}
 .sk-tas-neon{--tas1:#f6fefc;--tas2:#d0fbef;--tas3:#2cecb6;--a1:#f1fefa;--a2:#8ff5d8;--a3:#d0fbef;--a4:#2cecb6;--k1:#53158e;--k2:#1f0835;--k3:#390f62;--k4:#aa68e9;--sa1:#defcf4;--sa2:#2c0b4b;--sk1:#2c0b4b;--sk2:#c7faeb}
 .sk-tas-elmas{--tas1:#f5fbff;--tas2:#cceaff;--tas3:#1aa2ff;--a1:#f0f9ff;--a2:#85cdff;--a3:#cceaff;--a4:#1aa2ff;--k1:#213e83;--k2:#0c1731;--k3:#162b5a;--k4:#7493dc;--sa1:#dbf0ff;--sa2:#112145;--sk1:#112145;--sk2:#c2e6ff}
@@ -44,6 +53,9 @@
 .sk-zar-mor{--zar1:#8a4fb8;--zar2:#532a78;--zar3:#fff}
 .sk-zar-bal{--zar1:#ffc65a;--zar2:#d98a12;--zar3:#4a2600}
 .sk-zar-gul{--zar1:#ffd3df;--zar2:#ee8fab;--zar3:#7a1f3c}
+.sk-zar-karpuz{--zar1:#ff6b7d;--zar2:#d9364f;--zar3:#1b2a1c}
+.sk-zar-sedef{--zar1:#fdfbff;--zar2:#d6cdf0;--zar3:#6a4aa0}
+.sk-zar-lav{--zar1:#4a3c40;--zar2:#1d1517;--zar3:#ff8a3d}
 .sk-zar-ates{--zar1:#ff9a3d;--zar2:#d3321c;--zar3:#fff6d8}
 .sk-zar-kurgu{--zar1:#5f8ff5;--zar2:#2a4db0;--zar3:#ffffff}
 .sk-zar-kara{--zar1:#1a1030;--zar2:#000000;--zar3:#c79bff}
@@ -56,6 +68,9 @@
 .sk-cerceve-okyanus{--cer1:#5fd0f0;--cer2:#14609a}
 .sk-cerceve-ametist{--cer1:#c39bff;--cer2:#6a35b8}
 .sk-cerceve-pembe{--cer1:#ffd0e2;--cer2:#e0719c}
+.sk-cerceve-kristal{--cer1:#d9f5ff;--cer2:#4fb4dc}
+.sk-cerceve-sakura{--cer1:#ffc2d9;--cer2:#b8577f}
+.sk-cerceve-gunes{--cer1:#fff0a0;--cer2:#ff9a1f}
 .sk-cerceve-yildirim{--cer1:#fff27a;--cer2:#5f8ff5}
 .sk-cerceve-kurgu{--cer1:#5f8ff5;--cer2:#ffcf4d}
 .sk-cerceve-isik{--cer1:#6dffc4;--cer2:#b46bff}

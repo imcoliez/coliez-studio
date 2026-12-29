@@ -46,12 +46,16 @@
 .oyun .cn-sapka-fotr,.oyun .cn-sapka-silindir,.oyun .cn-sapka-kasket{animation:cn-zipla 5s ease-in-out infinite}
 .oyun .cn-sapka-klaket{animation:cn-klak 3s ease-in-out infinite;transform-origin:0 100%}
 .oyun .cn-sapka-hale{animation:cr-tac 2.400s ease-in-out infinite}
+.oyun .cn-sapka-buyucu{animation:cn-zipla 4s ease-in-out infinite}
 .oyun .cn-kiyafet{animation:cn-nefes 3.200s ease-in-out infinite}
 .oyun .cn-kiyafet-atki,.oyun .cn-kiyafet-madalya,.oyun .cn-kiyafet-kartlik,.oyun .cn-kiyafet-kravat{transform-origin:50% 0;animation:cn-salla 2.800s ease-in-out infinite}
+.oyun .cn-kiyafet-pelerin{transform-origin:50% 0;animation:cn-salla 2.200s ease-in-out infinite}
+.oyun .cn-gozluk-gokkusagi{animation:sk-renk 5s linear infinite}
 .oyun .cn-gozluk-vizor,.oyun .cn-gozluk-kalp{animation:cn-parla 2.200s ease-in-out infinite}
 .oyun .cn-gozluk-kalp{transform-box:fill-box;transform-origin:50% 50%;animation-name:cr-nabiz}
 .oyun .cn-kap-odul,.oyun .cn-kap-sonsuz,.oyun .cn-kap-ayran{animation:cn-salla 3s ease-in-out infinite}
 .oyun .cn-kap-rolik{transform-origin:44% 50%;animation:cr-don 6s linear infinite}
+.oyun .cn-kap-serbet{animation:cn-salla 2.600s ease-in-out infinite}
 
 /* Masa: cuhanin ustunde kayan desen, tahtanin cevresinde nefes alan isik */
 @keyframes sk-kay{to{background-position:var(--kay)}}
@@ -70,6 +74,9 @@
 .sk-masa-kum{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 20q30-12 60 0t60 0M0 48q30-10 60 0t60 0' fill='none' stroke='%23ffe3ad' stroke-opacity='.45'/%3E%3C/svg%3E");--boy:120px;--kay:120px 0;--sure:16s;--adim:192;--saydam:0.9;--hale:#ffd48a}
 .sk-masa-komur{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Ccircle cx='15' cy='20' r='1.6' fill='%23ffb23e'/%3E%3Ccircle cx='58' cy='44' r='1.2' fill='%23ff7a2b'/%3E%3Ccircle cx='76' cy='80' r='1.7' fill='%23ffd36b'/%3E%3Ccircle cx='34' cy='72' r='1' fill='%23ff7a2b'/%3E%3C/svg%3E");--boy:90px;--kay:0 -90px;--sure:9s;--adim:108;--saydam:1;--hale:#ff6a2b}
 .sk-masa-gun{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Ccircle cx='15' cy='20' r='1.6' fill='%23ffb23e'/%3E%3Ccircle cx='58' cy='44' r='1.2' fill='%23ff7a2b'/%3E%3Ccircle cx='76' cy='80' r='1.7' fill='%23ffd36b'/%3E%3Ccircle cx='34' cy='72' r='1' fill='%23ff7a2b'/%3E%3C/svg%3E");--boy:90px;--kay:90px -90px;--sure:18s;--adim:216;--saydam:0.8;--hale:#ff9a5a}
+.sk-masa-orman{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cpath d='M22 14l8 12h-5l7 10H12l7-10h-5zM80 66l7 10h-4l6 9H71l6-9h-4z' fill='%23b9f0c4' fill-opacity='.3'/%3E%3Ccircle cx='54' cy='30' r='1.6' fill='%23ffe98a'/%3E%3Ccircle cx='30' cy='82' r='1.4' fill='%23ffe98a'/%3E%3Ccircle cx='96' cy='34' r='1.2' fill='%23fff6c4'/%3E%3C/svg%3E");--boy:110px;--kay:110px -110px;--sure:30s;--adim:360;--saydam:0.8;--hale:#6fd08a}
+.sk-masa-lavanta{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%238fd08a' stroke-opacity='.5' stroke-width='1.4'%3E%3Cpath d='M22 48q2-10 0-20M72 96q2-10 0-20'/%3E%3C/g%3E%3Cg fill='%23d9b8ff' fill-opacity='.75'%3E%3Cellipse cx='22' cy='12' rx='2.600' ry='4'/%3E%3Cellipse cx='19' cy='19' rx='2.600' ry='4'/%3E%3Cellipse cx='25' cy='21' rx='2.600' ry='4'/%3E%3Cellipse cx='22' cy='27' rx='2.600' ry='4'/%3E%3Cellipse cx='72' cy='60' rx='2.600' ry='4'/%3E%3Cellipse cx='69' cy='67' rx='2.600' ry='4'/%3E%3Cellipse cx='75' cy='69' rx='2.600' ry='4'/%3E%3Cellipse cx='72' cy='75' rx='2.600' ry='4'/%3E%3C/g%3E%3C/svg%3E");--boy:100px;--kay:-100px 0;--sure:24s;--adim:288;--saydam:0.75;--hale:#c79bff}
+.sk-masa-sahil{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'%3E%3Cg fill='none' stroke='%23c9f7ff' stroke-opacity='.55' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M0 26q15-9 30 0t30 0 30 0 30 0M0 62q15-9 30 0t30 0 30 0 30 0'/%3E%3C/g%3E%3Ccircle cx='28' cy='44' r='1.400' fill='%23ffe9a8'/%3E%3Ccircle cx='88' cy='10' r='1.200' fill='%23fff'/%3E%3Ccircle cx='70' cy='46' r='1' fill='%23fff'/%3E%3C/svg%3E");--boy:120px;--kay:120px 0;--sure:12s;--adim:144;--saydam:0.85;--hale:#5fe0f0}
 .sk-masa-sampiyon{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cpath d='M20 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM82 64l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z' fill='%23ffe28a'/%3E%3Ccircle cx='62' cy='28' r='1.2' fill='%23ffd766'/%3E%3Ccircle cx='38' cy='88' r='1.4' fill='%23ffd766'/%3E%3C/svg%3E");--boy:110px;--kay:0 -110px;--sure:16s;--adim:192;--saydam:1;--hale:#ffd23f}
 .sk-masa-kurgu{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill-opacity='.55'%3E%3Crect x='4' y='8' width='46' height='10' rx='3' fill='%235f8ff5'/%3E%3Crect x='56' y='8' width='28' height='10' rx='3' fill='%23ffcf4d'/%3E%3Crect x='18' y='28' width='60' height='10' rx='3' fill='%235fc36b'/%3E%3Crect x='84' y='28' width='30' height='10' rx='3' fill='%23e5483c'/%3E%3C/g%3E%3C/svg%3E");--boy:120px;--kay:-120px 0;--sure:12s;--adim:144;--saydam:0.55;--hale:#48b8ff}
 .sk-masa-galaksi{--desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Ccircle cx='14' cy='22' r='1.3' fill='%23fff'/%3E%3Ccircle cx='60' cy='12' r='0.9' fill='%23c9b8ff'/%3E%3Ccircle cx='92' cy='54' r='1.5' fill='%23fff'/%3E%3Ccircle cx='40' cy='76' r='1.1' fill='%239fd8ff'/%3E%3Ccircle cx='74' cy='98' r='0.9' fill='%23fff'/%3E%3Ccircle cx='20' cy='102' r='1.2' fill='%23ffd9f6'/%3E%3Cpath d='M52 44l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z' fill='%23fff'/%3E%3C/svg%3E");--boy:110px;--kay:-110px 110px;--sure:20s;--adim:240;--saydam:1;--hale:#b46bff}
@@ -89,6 +96,9 @@
 .sk-kart-nazar .oy-card.back,.dk-kart.sk-kart-nazar .oy-card{--kay:0 -24px, 0 0;--ksure:6s;--kadim:90;--kpar:rgba(150,215,255,.75);--kpars:4.5s}
 .sk-kart-balik .oy-card.back,.dk-kart.sk-kart-balik .oy-card{--kay:-20px 20px, 0 0;--ksure:3.5s;--kadim:52;--kpar:rgba(200,255,245,.75);--kpars:4s}
 .sk-kart-kilim .oy-card.back,.dk-kart.sk-kart-kilim .oy-card{--kay:24px 0, 0 0;--ksure:5s;--kadim:75;--kpar:rgba(255,235,190,.7);--kpars:4s}
+.sk-kart-mozaik .oy-card.back,.dk-kart.sk-kart-mozaik .oy-card{--kay:-24px 24px, 0 0;--ksure:6s;--kadim:90;--kpar:rgba(255,245,215,.8);--kpars:3.8s}
+.sk-kart-sakura .oy-card.back,.dk-kart.sk-kart-sakura .oy-card{--kay:-30px 36px, 0 0;--ksure:6s;--kadim:90;--kpar:rgba(255,210,228,.85);--kpars:3.6s}
+.sk-kart-devre .oy-card.back,.dk-kart.sk-kart-devre .oy-card{--kay:0 -24px, 0 0;--ksure:3s;--kadim:45;--kpar:rgba(110,255,190,.9);--kpars:2.8s}
 .sk-kart-sampiyon .oy-card.back,.dk-kart.sk-kart-sampiyon .oy-card{--kay:0 -30px, 0 0;--ksure:4s;--kadim:60;--kpar:rgba(255,225,120,.95);--kpars:3s}
 .sk-kart-film .oy-card.back,.dk-kart.sk-kart-film .oy-card{--kay:0 -14px, 0 0;--ksure:1.4s;--kadim:21;--kpar:rgba(143,180,255,.7);--kpars:3.4s}
 .sk-kart-isik .oy-card.back,.dk-kart.sk-kart-isik .oy-card{--kay:400% 0;--ksure:9s;--kadim:135;--kpar:rgba(255,255,255,.85);--kpars:3s}
@@ -106,6 +116,9 @@
 .sk-tas-gul{--tpar:rgba(255,170,200,.9);--tsure:4.8s}
 .sk-tas-deniz{--tpar:rgba(120,235,235,.9);--tsure:4.5s}
 .sk-tas-menekse{--tpar:rgba(170,120,255,.85);--tsure:4.2s}
+.sk-tas-yesim{--tpar:rgba(170,255,190,.9);--tsure:4s}
+.sk-tas-mercan{--tpar:rgba(255,200,170,.95);--tsure:3.9s}
+.sk-tas-safir{--tpar:rgba(150,185,255,.95);--tsure:3.8s}
 .sk-tas-yakut{--tpar:rgba(255,90,110,.9);--tsure:3.6s}
 .sk-tas-neon{--tpar:rgba(60,255,200,.95);--tsure:3s}
 .sk-tas-elmas{--tpar:rgba(90,190,255,.95);--tsure:2.6s}
@@ -135,6 +148,12 @@
 .sk-zar-mor{--zpar:rgba(230,190,255,.8);--zsure:4s}
 .sk-zar-bal{--zpar:rgba(255,250,210,.95);--zsure:3.6s}
 .sk-zar-gul{--zpar:rgba(255,255,255,.95);--zsure:3.4s}
+.sk-zar-karpuz{--zpar:rgba(255,230,235,.9);--zsure:3.2s}
+.sk-zar-sedef{--zpar:rgba(255,190,235,.95);--zsure:3s}
+.sk-zar-lav{--zpar:rgba(255,150,60,.85);--zsure:2.8s}
+.sk-zar-karpuz .oy-zar{box-shadow:inset 0 -4px 0 #2f9a4a,inset 0 -6px 0 #e9ffd9}
+.sk-zar-sedef .oy-zar{background:linear-gradient(120deg,#fff,#ffe3f2,#d9f1ff,#e6dcff,#fff) 0 0/100% 300%;animation:zr-kay 5s ease-in-out infinite}
+.sk-zar-lav .oy-zar{animation:zr-is 1.800s ease-in-out infinite;--zis:#ff5a1f}
 .sk-zar-ates{--zpar:rgba(255,240,170,.7);--zsure:2.6s}
 .sk-zar-kurgu{--zpar:#ffcf4d;--zsure:3s}
 .sk-zar-kara{--zpar:rgba(220,190,255,.7);--zsure:2.6s}
@@ -152,6 +171,9 @@
 .un-kont{--u1:#ffb08a;--u2:#e5483c;--u3:#ffe9d6;--us:4.5s}
 .un-agir{--u1:#eef3ff;--u2:#7a86a0;--u3:#ffffff;--us:4s}
 .un-padisah{--u1:#ffe28a;--u2:#e0a010;--u3:#ffffff;--us:3.4s}
+.un-bey{--u1:#a9e6ff;--u2:#3f7dff;--u3:#ffffff;--us:3.3s}
+.un-kaptan{--u1:#fff1c9;--u2:#1fb5c9;--u3:#ffffff;--us:3.2s}
+.un-imparator{--u1:#ffd766;--u2:#c83aa0;--u3:#fff6d0;--us:3s}
 .un-sampiyon{--u1:#ffe28a;--u2:#38d698;--u3:#ffffff;--us:3s}
 .un-kurgu{--u1:#8fb4ff;--u2:#ffcf4d;--u3:#ffffff;--us:3s}
 .un-efsane{--u1:#6dffc4;--u2:#b46bff;--u3:#ffd23f;--us:2.6s}

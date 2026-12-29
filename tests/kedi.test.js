@@ -7,7 +7,7 @@ test('dukkandaki her tuy, tasma ve minderin kendi cizimi var; hicbiri otekine be
   for (const [slot, from] of [['tuy', K.TUY], ['tasma', K.TASMA], ['minder', K.MINDER]]) {
     assert.deepEqual(S.list(slot).map((x) => x.id).sort(), Object.keys(from).sort());
     const all = S.list(slot).map((x) => K.art({ [slot]: x.id }));
-    assert.equal(new Set(all).size, 12, slot);
+    assert.equal(new Set(all).size, 15, slot);
     all.forEach((x) => { assert.ok(!/undefined|NaN/.test(x)); assert.equal((x.match(/<g[ >]/g) || []).length, (x.match(/<\/g>/g) || []).length); });
   }
   const hats = read('js/oyun-vitrin.js').split('    gozluk: {')[0];

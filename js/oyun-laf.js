@@ -73,6 +73,16 @@
       ['Kabı ben doldurmuştum, sana aç numarası yapmış.', 'I had already filled the bowl, it fooled you.'],
       ['Yerken kimse dokunmasın, ben denedim, pişmanım.', 'Do not touch it while it eats. I tried, I regret it.'],
     ],
+    ikram_sut: [
+      ['Bıyığında süt kalmış, söyleme, havalı sanıyor.', 'Milk on its whiskers. Do not tell it, it feels cool.'],
+      ['O süt içer, ben çay. Masada herkes mutlu.', 'Milk for the cat, tea for me. Everyone is happy.'],
+      ['Kabı devirdi, klavye de içti biraz.', 'It tipped the bowl, the keyboard had some too.'],
+    ],
+    ikram_tavuk: [
+      ['Tavuğun kokusuna ben de uyandım, haberin olsun.', 'The smell of chicken woke me up too, just saying.'],
+      ['Bütün but gitti, kemiğini bana hediye etti.', 'The whole leg is gone, it gave me the bone.'],
+      ['Demlik artık seni benden çok seviyor.', 'Demlik now loves you more than me.'],
+    ],
     ikram_balik: [
       ['Balık mı? Bana döner, ona balık. Adalet bu.', 'Fish? Doner for me, fish for the cat. That is justice.'],
       ['Kılçığını klavyenin altına sakladı, gördüm.', 'It hid the bones under the keyboard, I saw it.'],
@@ -247,7 +257,7 @@
   };
   // Mac olaylari Chat Coliez'in gozunden, win/lose listeleri kullaniciya gore: o kaybettiyse ('matchLost') kisi kazanmistir
   // Olay -> laf listesi adi (oyunun kendi listesi yoksa ortak)
-  const SHARED = { matchWon: 'lose', matchLost: 'win', start: 'start', long: 'long', opened: 'opened', gir: 'gir', seri: 'seri', rozet: 'rozet', dukkan: 'dukkan', aldin: 'aldin', giydi: 'giydi', yetmez: 'yetmez', ikram_cay: 'ikram_cay', ikram_doner: 'ikram_doner', ikram_simit: 'ikram_simit', ikram_baklava: 'ikram_baklava', kedi: 'kedi', ikram_mama: 'ikram_mama', ikram_balik: 'ikram_balik', level: 'level', kilitli: 'kilitli' };
+  const SHARED = { matchWon: 'lose', matchLost: 'win', start: 'start', long: 'long', opened: 'opened', gir: 'gir', seri: 'seri', rozet: 'rozet', dukkan: 'dukkan', aldin: 'aldin', giydi: 'giydi', yetmez: 'yetmez', ikram_cay: 'ikram_cay', ikram_doner: 'ikram_doner', ikram_simit: 'ikram_simit', ikram_baklava: 'ikram_baklava', kedi: 'kedi', ikram_mama: 'ikram_mama', ikram_balik: 'ikram_balik', ikram_sut: 'ikram_sut', ikram_tavuk: 'ikram_tavuk', level: 'level', kilitli: 'kilitli' };
   function lines(game, ev) {
     const own = BANKS[game] && BANKS[game][ev];
     if (own) return own;
@@ -272,7 +282,7 @@
     whichWay: ['Hangi taşı yiyeceksin? Ona dokun', 'Which piece will you take? Tap it'], dama: ['Dama', 'Draughts'], damaSub: ['Türk daması, üç seviye', 'Turkish draughts, three levels'], damaHow: ['Taş ileri ve yana gider. Yemek zorunlu, en çok taş yenen yol oynanır. Karşı sıraya varan taş dama olur ve düz hatta istediği kadar gider.', 'Pieces move forward and sideways. You must capture, always the way that takes the most. A piece reaching the far row becomes a king and flies along straight lines.'], mustEat: ['Yemek zorunlu', 'You must capture'], teketek: ['Birer dama kaldı, berabere', 'One king each, a draw'], uzadi: ['60 hamlede taş yenmedi, berabere', 'No capture in 60 moves, a draw'], man: ['taş', 'piece'], king: ['dama', 'king'],
     tavlaSub: ['3, 5 ya da 7 puana kadar', 'First to 3, 5 or 7 points'], tavlaHow: ['Zarı at, on beş pulunu evine taşı ve topla. Tek kalan pul kırılır. Rakip hiç toplayamadan bitirirsen mars: iki puan.', 'Roll, bring your fifteen checkers home and bear them off. A lone checker can be hit. Finish before your rival bears any off for a double game: two points.'],
     zar: ['Zar at', 'Roll'], noMove: ['Oynayacak yer yok', 'No legal move'], pass: ['Sırayı ver', 'Pass'], endTurn: ['Hamleyi bitir', 'End turn'], pips: ['kalan', 'pips'], point: ['hane', 'point'], bar: ['kırık pul', 'bar'], off: ['toplanan', 'borne off'], mars: ['Mars, iki puan', 'Double game, two points'], checkers: ['pul', 'checkers'],
-    shop: ['Çay Dükkânı', 'Tea Shop'], shopNote: ['Kazandığın çayla alırsın, aldığın hep senindir. Her rafın son sırası satılmaz, onu level açar. Gerçek para yok.', 'Buy with the tea you win and keep it for good. The last row of each shelf is not for sale, levels unlock it. No real money.'], shop_masa: ['Masa', 'Table'], shop_coliez: ['Chat Coliez', 'Chat Coliez'], shop_sen: ['Sen', 'You'], shop_kedi: ['Kedi', 'Cat'], catNote: ['Chat Coliez\'in kedisi. Dokun, mırlasın.', 'Chat Coliez\'s cat. Touch it to hear it purr.'], treat_mama: ['Mama', 'Cat food'], treat_balik: ['Balık', 'Fish'],
+    shop: ['Çay Dükkânı', 'Tea Shop'], shopNote: ['Kazandığın çayla alırsın, aldığın hep senindir. Her rafın son sırası satılmaz, onu level açar. Gerçek para yok.', 'Buy with the tea you win and keep it for good. The last row of each shelf is not for sale, levels unlock it. No real money.'], shop_masa: ['Masa', 'Table'], shop_coliez: ['Chat Coliez', 'Chat Coliez'], shop_sen: ['Sen', 'You'], shop_kedi: ['Kedi', 'Cat'], catNote: ['Chat Coliez\'in kedisi. Dokun, mırlasın.', 'Chat Coliez\'s cat. Touch it to hear it purr.'], treat_sut: ['Süt', 'Milk'], treat_tavuk: ['Tavuk', 'Chicken'], treat_mama: ['Mama', 'Cat food'], treat_balik: ['Balık', 'Fish'],
     raf_masa: ['Masa kumaşı ve ahşabı', 'Table cloth and wood'], raf_kart: ['Kart arkası', 'Card backs'], raf_tas: ['Taş takımı', 'Piece sets'], raf_zar: ['Zar', 'Dice'], raf_tuy: ['Tüy', 'Fur'], raf_tasma: ['Tasma', 'Collars'], raf_kedisapka: ['Kedi şapkası', 'Cat hats'], raf_minder: ['Minder', 'Cushions'], raf_sapka: ['Şapka', 'Hats'], raf_gozluk: ['Gözlük', 'Glasses'], raf_kiyafet: ['Kıyafet', 'Outfits'], raf_bardak: ['Çay bardağı', 'Tea glasses'], raf_unvan: ['Unvan', 'Titles'], raf_cerceve: ['Çerçeve', 'Frames'], raf_ses: ['Ses takımı', 'Sound sets'], raf_kutlama: ['Kazanma kutlaması', 'Winning celebration'],
     tier2: ['Nadir', 'Rare'], tier3: ['Destan', 'Epic'], tier4: ['Efsane', 'Legendary'], ok_win: ['Galibiyet', 'Wins'], ok_run: ['En uzun seri', 'Best streak'], ok_badge: ['Başarım', 'Badges'], ok_coll: ['Koleksiyon', 'Collection'], noTitle: ['Unvanın yok, dükkânda bekliyor', 'No title yet, one waits in the shop'],
     monthly: ['Aylık özet', 'Monthly summary'], monthHead: ['Neler yaptım', 'What I made'], monthFoot: ['Emek var bu işte', 'Made with hard work'], monthNone: ['Bu ay daha yeni başlıyor', 'This one is just getting started'], monthNote: ['Sayılar sana özeldir, kimseye gönderilmez.', 'The numbers are yours and are not sent to anyone.'], mVideo: ['Video', 'Videos'], mShorts: ['Shorts', 'Shorts'], mCover: ['Kapak', 'Covers'], mTime: ['Kurgulanan kayıt', 'Footage edited'], mRender: ['Render', 'Renders'], mCut: ['Atılan boşluk', 'Silence removed'], mRenderTime: ['Render süresi', 'Render time'], mPremiere: ['Premiere\'de geçen süre', 'Time in Premiere'], mVs: ['Geçen aya göre', 'Compared to last month'], mPart: ['Kaydın boş çıkan kısmı', 'Share of silence'], mWins: ['Oyunlarda galibiyet', 'Games won'], mins: ['dk', 'min'], hours: ['saat', 'h'],

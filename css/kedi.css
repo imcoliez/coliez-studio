@@ -10,6 +10,8 @@
 .kedi.uyur .kd-kafa,body.uykuda .kedi.canli:not(.mutlu) .kd-kafa{transform:translateY(3px)}
 .kedi.mutlu .kd-kalp{display:inline;transform-origin:52px 20px;animation:kd-kalp 1.2s ease-out 2 both}@keyframes kd-kalp{0%{opacity:0;transform:translateY(5px) scale(.5)}30%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
 .kedi.mutlu .kd-kafa{transform-origin:32px 36px;animation:kd-mir .5s ease-in-out 5}@keyframes kd-mir{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.kd-tasma{transform-origin:32px 37px;animation:kd-sallan 2.8s ease-in-out infinite}@keyframes kd-sallan{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.kd-isil{animation:kd-isil 2.4s ease-in-out infinite}.kd-isil.i2{animation-delay:-.8s}.kd-isil.i3{animation-delay:-1.6s}@keyframes kd-isil{50%{opacity:.35}}
 /* klavyeye oturdugu olayda (js/mascotevents.js) yerinde degildir */
 body.hal_kedi .kedi.canli{visibility:hidden}
 #mmaskot .kedi,#bmaskot .kedi{margin-left:2px;vertical-align:bottom}

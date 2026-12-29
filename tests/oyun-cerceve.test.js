@@ -15,8 +15,14 @@ test('every animation name used in the stylesheet is defined', () => {
     for (const n of names) assert.ok(have.has(n), n);
   }
 });
+test('every item that has a look also moves', () => {
+  for (const s of ['masa', 'kart', 'tas', 'zar']) for (const x of D.list(s)) assert.ok(new RegExp(`\\.sk-${s}-${x.id}[ {]`).test(css), s + x.id);
+  for (const x of D.list('unvan')) assert.ok(x.id === 'yok' || css.includes(`.un-${x.id}{`), x.id);
+  const src = rd('js/oyun-cerceve.js').split('const EXTRA = {')[1];
+  for (const s of ['sapka', 'gozluk', 'kiyafet']) for (const x of D.list(s).slice(9, 12)) assert.ok(new RegExp(`[ {]${x.id}: `).test(src), x.id);
+});
 test('reduced motion is respected', () => assert.match(css, /prefers-reduced-motion/));
-test('the face of the player is a new node every time: the frame shelf shows it in all twelve boxes', () => {
+test('the face of the player is a new node every time: the frame shelf shows it in every box', () => {
   const node = () => ({ style: {}, setAttribute() {}, append() {}, appendChild() {} }), w = { document: { createElement: node, createElementNS: node } };
   w.window = w; require('vm').runInNewContext(rd('js/oyun-cizim.js'), w);
   assert.notStrictEqual(w.ACOCIZIM.face('you'), w.ACOCIZIM.face('you'));

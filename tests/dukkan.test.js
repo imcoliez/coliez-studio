@@ -4,18 +4,19 @@ const S = require('../js/oyun-dukkan.js'), W = require('../js/oyun-cuzdan.js'), 
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const rich = () => Object.assign(W.load(), { tea: 5000 });
 
-test('her rafta on iki urun: ilki bedava, sekizi artan fiyatli, son ucu yalnizca levelle', () => {
+test('her rafta on bes urun (uclu bes tam sira, butun raflar esit): ilki bedava, on biri artan fiyatli, son ucu yalnizca levelle', () => {
   for (const s of S.SLOTS) {
     const l = S.list(s);
-    assert.equal(l.length, 12, s);
+    assert.equal(l.length, 15, s);
     assert.equal(l[0].price, 0);
-    l.slice(9).forEach((x) => { assert.equal(x.price, 0); assert.ok(x.lock && x.lock.level >= 5 && x.lock.level <= 10000, s + x.id); });
-    l.slice(0, 9).forEach((x) => assert.equal(x.lock, null));
-    l.slice(1, 9).forEach((x, i) => assert.ok(x.price > l[i].price, s + ':' + x.id));
+    l.slice(12).forEach((x) => { assert.equal(x.price, 0); assert.ok(x.lock && x.lock.level >= 5 && x.lock.level <= 10000, s + x.id); });
+    l.slice(0, 12).forEach((x) => assert.equal(x.lock, null));
+    l.slice(1, 12).forEach((x, i) => assert.ok(x.price > l[i].price, s + ':' + x.id));
     l.forEach((x) => assert.ok(x.name[0] && x.name[1]));
-    assert.equal(new Set(l.map((x) => x.id)).size, 12);
+    assert.equal(new Set(l.map((x) => x.id)).size, 15);
   }
   Object.values(S.BOLUM).forEach((b) => assert.equal(b.length, 4));
+  assert.deepEqual(Object.values(S.IKRAM_YER).map((l) => l.length), [4, 4]);   // iki ikram bolumu de esit
   assert.deepEqual([].concat(...Object.values(S.BOLUM)).sort(), S.SLOTS.slice().sort());
 });
 test('satin alinca cay duser, urun takilir; ikinci kez para gitmez', () => {
@@ -38,7 +39,7 @@ test('ismarlama sayilir', () => {
 });
 test('alinanlar kayittan geri gelir ve oyun oynaninca kaybolmaz', () => {
   const a = S.buy(rich(), 'masa', 'yesil'), b = W.load(JSON.parse(JSON.stringify(a)));
-  assert.equal(S.worn(b, 'masa'), 'yesil'); assert.equal(S.count(b).n, 1); assert.equal(S.count(b).all, 176);
+  assert.equal(S.worn(b, 'masa'), 'yesil'); assert.equal(S.count(b).n, 1); assert.equal(S.count(b).all, 224);
   const c = W.after(b, 'pisti', ['youPisti'], {}, { score: [0, 0] }, 0).w;
   assert.equal(S.worn(c, 'masa'), 'yesil');
 });
@@ -55,8 +56,8 @@ test('her urunun rengi ya da cizimi, her yazinin iki dili var', () => {
   for (const s of ['sapka', 'gozluk', 'kiyafet', 'bardak']) S.list(s).forEach((x) => x.id === 'yok' || assert.ok(new RegExp(`\\n\\s+${x.id}: ['\`]<`).test(v), s + x.id));
   S.list('kutlama').forEach((x) => assert.ok(new RegExp(`\\n    ${x.id}: \\[`).test(v), x.id));
   S.list('ses').forEach((x) => assert.ok(Object.prototype.hasOwnProperty.call(SES.SETS, x.id) && v.includes(` ${x.id}: '#`), x.id));
-  for (const k of ['shop', 'shopNote', 'inUse', 'useIt', 'buyIt', 'collection', 'levels', 'lv_oyun', 'lv_is', 'lvOyunNote', 'lvIsNote', 'lvNote', 'lvLeft', 'lvTop', 'unlocked', 'lvUp', 'soundOn', 'soundOff', 'treat_cay', 'treat_doner', 'treat_simit', 'treat_baklava', 'treat_mama', 'treat_balik', 'catNote', 'treated'].concat(S.SLOTS.map((s) => 'raf_' + s), Object.keys(S.BOLUM).map((b) => 'shop_' + b))) assert.ok(L.TEXT[k] && L.TEXT[k][0] && L.TEXT[k][1], k);
-  for (const e of ['dukkan', 'aldin', 'giydi', 'yetmez', 'ikram_cay', 'ikram_doner', 'ikram_simit', 'ikram_baklava', 'ikram_mama', 'ikram_balik', 'kedi', 'level', 'kilitli']) assert.ok(L.lines('', e).length >= 3, e);
+  for (const k of ['shop', 'shopNote', 'inUse', 'useIt', 'buyIt', 'collection', 'levels', 'lv_oyun', 'lv_is', 'lvOyunNote', 'lvIsNote', 'lvNote', 'lvLeft', 'lvTop', 'unlocked', 'lvUp', 'soundOn', 'soundOff', 'treat_cay', 'treat_doner', 'treat_simit', 'treat_baklava', 'treat_mama', 'treat_balik', 'treat_sut', 'treat_tavuk', 'catNote', 'treated'].concat(S.SLOTS.map((s) => 'raf_' + s), Object.keys(S.BOLUM).map((b) => 'shop_' + b))) assert.ok(L.TEXT[k] && L.TEXT[k][0] && L.TEXT[k][1], k);
+  for (const e of ['dukkan', 'aldin', 'giydi', 'yetmez', 'ikram_cay', 'ikram_doner', 'ikram_simit', 'ikram_baklava', 'ikram_mama', 'ikram_balik', 'ikram_sut', 'ikram_tavuk', 'kedi', 'level', 'kilitli']) assert.ok(L.lines('', e).length >= 3, e);
 });
 test('temada kullanilan her renk degiskeni butun takimlarda tanimli', () => {
   const css = read('css/oyun-dukkan.css'), used = read('css/oyun-tema.css') + read('css/oyun.css');
