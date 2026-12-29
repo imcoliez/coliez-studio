@@ -119,8 +119,8 @@
     const strip = s.closest('.serit');
     if (strip) {
       const cat = strip.querySelector('.kedi'), next = strip.querySelector('.powersel'), box = strip.getBoundingClientRect(), x = (cat || s).getBoundingClientRect().right + 8, gap = next ? next.getBoundingClientRect().left - x - 8 : 0;
-      b.style.maxWidth = Math.min(300, gap >= STRIP_GAP ? gap : root.innerWidth - x - 6) + 'px';
-      strip.classList.toggle('laf', gap < STRIP_GAP);   // dar panelde balon dugmelerin ustune gelir: o sirada dugmeler solar
+      b.style.maxWidth = Math.min(300, gap >= STRIP_GAP ? gap : box.right - x - 6) + 'px';
+      strip.classList.add('laf'); strip.classList.toggle('genis', gap >= STRIP_GAP);   // balon adin yerine cikar; dar panelde dugmelere de tasar: o sirada solarlar
       b.style.visibility = box.bottom > 0 ? '' : 'hidden'; b.style.left = x + 'px';
       b.style.top = Math.max(box.top + 2, box.top + (box.height - b.offsetHeight) / 2) + 'px';
       return;
@@ -133,12 +133,12 @@
     else if (above < 6) b.style.left = clamp(r.right + 6, 6, root.innerWidth - b.offsetWidth - 6) + 'px';   // ustte yer yoksa yanina: sekmeleri kapatmaz
   }
   // go: balona tiklaninca yapilacak is (teklifler)
-  const hush = () => { document.querySelectorAll('.mk-say').forEach((x) => x.remove()); document.querySelectorAll('.serit.laf').forEach((x) => x.classList.remove('laf')); };
+  const hush = (b) => { if (b) b.remove(); else document.querySelectorAll('.mk-say').forEach((x) => x.remove()); if (!b || !document.querySelector('.mk-say')) document.querySelectorAll('.serit.laf').forEach((x) => x.classList.remove('laf')); };
   function say(s, text, go) {
     hush();
     const b = document.createElement('div');
     b.className = 'mk-say' + (go ? ' teklif' : ''); b.textContent = T(text).replace(/\{KEDI\}/g, () => (root.ACKEDI ? root.ACKEDI.name() : 'Demlik'));
-    if (go) b.addEventListener('click', () => { hush(); go(); });
+    if (go) b.addEventListener('click', () => { hush(b); go(); });
     document.body.appendChild(b);
     place(s, b);
     // sayfa kayinca balon ekranda asili kalmaz, figurle birlikte gider
@@ -148,7 +148,7 @@
     };
     root.addEventListener('scroll', follow, true); root.addEventListener('resize', follow);
     const ms = (go ? OFFER_MS : SAY_MS) + b.textContent.length * LETTER_MS;
-    setTimeout(() => { if (b.isConnected) hush(); follow(); }, ms);
+    setTimeout(() => { hush(b); follow(); }, ms);
     return ms;
   }
   const POKE = ['Gıdıklandım!', 'Buradayım!', 'Hop!', 'Efendim?', 'Dokunma, iş yapıyorum!', 'Tamam tamam, duydum!', 'Bir daha dürtsene!', 'Kulaklığım kaydı!'];

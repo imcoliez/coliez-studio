@@ -33,7 +33,7 @@ test('konusma balonu sayfa kayinca figurle birlikte gider, figur ekrandan cikinc
   assert.ok(a > 0 && b > a);
   const ctx = { clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)), T: (x) => x, SAY_MS: 1, OFFER_MS: 1, LETTER_MS: 1, setTimeout: (f) => timers.push(f),
     root: { innerWidth: 400, innerHeight: 600, addEventListener: (k, f) => { on[k] = f; }, removeEventListener: (k) => { delete on[k]; } },
-    document: { querySelectorAll: () => [], createElement: () => (bubble = mkEl()), body: { appendChild: (x) => { x.isConnected = true; } } } };
+    document: { querySelectorAll: () => [], querySelector: () => null, createElement: () => (bubble = mkEl()), body: { appendChild: (x) => { x.isConnected = true; } } } };
   vm.runInNewContext(src.slice(a, b) + ';this.say = say;', ctx);
   const fig = { isConnected: true, closest: () => null, getBoundingClientRect: () => ({ ...box, right: box.left + box.width, bottom: box.top + box.height }) };
   ctx.say(fig, 'Merhaba');

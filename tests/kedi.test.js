@@ -49,7 +49,7 @@ test('en ustte yalnizca ad ve surum var; Chat Coliez, kedi ve dugmeler alttaki s
   const h = read('index.html');
   assert.match(h, /<h1>Coliez Studio <small>v[\d.]+<\/small><\/h1>\s*<div class="serit"><img class="logo"/);
   assert.match(h, /h1\{[^}]*justify-content:center\}/); assert.ok(!/h1 small\{display:none/.test(h));
-  for (const id of ['powermode', 'badge_ff', 'bot_open', 'updcheck']) assert.ok(h.split('class="serit"')[1].split('</div>')[0].includes(`id="${id}"`), id);
+  for (const id of ['powermode', 'badge_ff', 'bot_open', 'updcheck']) assert.ok(h.split('class="serit"')[1].split('id="updbar"')[0].includes(`id="${id}"`), id);
   assert.match(read('js/mascotplay.js'), /const hush = [^\n]*classList\.remove\('laf'\)/);
   assert.ok(!/['"]h1 (img|svg|\.logo)/.test(read('js/mascotlife.js') + read('js/mascotplay.js') + read('js/kedi.js')));
 });
