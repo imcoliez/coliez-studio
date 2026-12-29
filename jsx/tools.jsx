@@ -620,11 +620,22 @@ function dbMul(keys, t) {
   }
   return Math.pow(10, keys[keys.length - 1][1] / 20);
 }
+// Hizli kesimle (XML) gelen klipte Premiere "noktali" der ama nokta vermez: boyle ayar sabit sayilir
+function levelKeys(p) {
+  var ks = p.isTimeVarying() ? p.getKeys() : null;
+  return ks && ks.length ? ks : null;
+}
+function setFlat(p, v, at) {
+  if (p.isTimeVarying()) { try { p.setTimeVarying(false); } catch (e0) {} }
+  p.setValue(v, 0);
+  if (Math.abs(p.getValue() - v) < 0.002) return;
+  p.setTimeVarying(true); p.addKey(mkTime(at)); p.setValueAtKey(mkTime(at), v, 0);   // sabit deger tutmadiysa tek noktayla yazilir
+}
 function scaleLevel(clip, x) {
   var p = levelParam(clip), i, keys = x.keys || [[0, x.one]], ip = clip.inPoint.seconds, len = clip.end.seconds - clip.start.seconds;
   if (!p) return false;
-  if (!p.isTimeVarying() && !x.keys) { p.setValue(Math.min(1, p.getValue() * dbMul(keys, 0)), 0); return true; }
-  var vary = p.isTimeVarying(), base = vary ? 0 : p.getValue(), pts = [], old = vary ? p.getKeys() : null;
+  var old = levelKeys(p), vary = !!old, base = vary ? 0 : p.getValue(), pts = [];
+  if (!vary && !x.keys) { setFlat(p, Math.min(1, base * dbMul(keys, 0)), ip); return true; }
   for (i = 0; old && i < old.length; i++) {
     var ks = old[i].seconds;
     pts.push([ks, p.getValueAtKey(old[i]) * dbMul(keys, ks - ip), old[i]]);
@@ -634,7 +645,7 @@ function scaleLevel(clip, x) {
     for (k = 0; k < pts.length; k++) if (Math.abs(pts[k][0] - at) < 0.005) { near = true; break; }
     if (!near) pts.push([at, (vary ? p.getValueAtTime(mkTime(at)) : base) * dbMul(keys, at - ip), 0]);
   }
-  if (!vary) p.setTimeVarying(true);
+  if (!p.isTimeVarying()) p.setTimeVarying(true);
   // once butun eski degerler okundu, sonra yazilir: yeni nokta aradaki hesabi degistirmesin
   for (i = 0; i < pts.length; i++) if (!pts[i][2]) p.addKey(mkTime(pts[i][0]));
   for (i = 0; i < pts.length; i++) p.setValueAtKey(pts[i][2] || mkTime(pts[i][0]), Math.max(0, Math.min(1, pts[i][1])), 0);
@@ -647,8 +658,8 @@ function toolLevelSig(plan) {
     for (t = 0; t < at.numTracks; t++) for (j = 0; j < at[t].clips.numItems; j++) {
       var p = levelParam(at[t].clips[j]);
       if (!p) continue;
-      if (p.isTimeVarying()) {
-        var ks = p.getKeys();
+      var ks = levelKeys(p);
+      if (ks) {
         n += ks.length + 1;
         for (k = 0; k < ks.length; k++) sum += p.getValueAtKey(ks[k]) * (j % 97 + 1);
       } else sum += p.getValue() * (j % 97 + 1);

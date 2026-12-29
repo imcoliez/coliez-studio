@@ -58,6 +58,19 @@ test('Premiere side: a plain clip gets one value, other media and locked tracks 
   k.q.audioTracks[0].locked = true;
   assert.equal(k.run('toolLevels', p), 'OK|0|1');
 });
+// hizli kesimle (XML) gelen kliplerde Premiere "noktali" der ama getKeys() bos doner: 585 klibin 579'u boyleydi, dengeleme cokuyordu
+test('Premiere side: clips from the fast cut say they have key points but have none, balancing still works', () => {
+  for (const clip of [{ s: 0, e: 30, one: 6 }, { s: 0, e: 30, keys: [[0, 6], [15, 0], [30, 6]] }]) {
+    const k = fake(), sig = () => k.run('toolLevelSig', { seqId: k.q.sequenceID });
+    k.vol.keys = [];
+    const was = sig(); assert.match(was, /^OK\|/);
+    assert.equal(k.run('toolLevels', { seqId: k.q.sequenceID, media: ['C:/k/v.mp4'], clips: [clip] }), 'OK|1|0');
+    const z = (t) => (k.vol.isTimeVarying() ? k.vol.getValueAtTime({ seconds: t }) : k.vol.getValue());
+    assert.ok(Math.abs(z(0) - 0.3548) < 1e-3, String(z(0)));
+    if (clip.keys) assert.ok(Math.abs(z(15) - 0.1778) < 1e-3, String(z(15)));
+    assert.notEqual(sig(), was);
+  }
+});
 test('Premiere side: the summary tells balanced and undone apart even when the person had set the volume by hand', () => {
   const k = fake(), sig = () => k.run('toolLevelSig', { seqId: k.q.sequenceID }), p = { seqId: k.q.sequenceID, media: ['C:/k/v.mp4'], clips: [{ s: 0, e: 30, one: 6 }] };
   k.vol.v = 0.0891;   // -6 dB: dengelenince tam varsayilan degere gelir

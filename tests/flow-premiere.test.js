@@ -15,7 +15,7 @@ class Prop {
   at(t) { return (this.keys || []).find((k) => near(k[0], t.seconds)); }
   addKey(t) { if (!this.at(t)) { this.keys.push([t.seconds, this.getValueAtTime(t)]); this.keys.sort((a, b) => a[0] - b[0]); } }
   setValueAtKey(t, v) { const k = this.at(t); if (!k) throw new Error('anahtar kare yok'); k[1] = v; }
-  getKeys() { return this.keys ? this.keys.map((k) => new Time(k[0])) : undefined; }
+  getKeys() { return this.keys && this.keys.length ? this.keys.map((k) => new Time(k[0])) : undefined; }
   getValueAtKey(t) { const k = this.at(t); return k ? k[1] : 0; }
   setInterpolationTypeAtKey() {}
   removeKeyRange(a, b) { this.keys = this.keys.filter((k) => k[0] < a.seconds - 1e-6 || k[0] > b.seconds + 1e-6); }
