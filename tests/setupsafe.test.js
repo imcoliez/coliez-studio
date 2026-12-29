@@ -148,3 +148,94 @@ test('disk space: only the speech models that are missing are counted', WIN, () 
   assert.ok(n('small') < all - 0.3 && n('small') > none + 2.5, out);
   assert.ok(n('large-v3-turbo') < none + 1.7 && n('large-v3-turbo') > none + 1.2, out);
 });
+
+// islevler betigin kendisinden alinir, betik calistirilmaz
+const take = (file, ...names) => `$a2 = [Management.Automation.Language.Parser]::ParseFile('${path.join(ROOT, 'scripts', file).replace(/'/g, "''")}', [ref]$null, [ref]$null)
+    foreach ($n in ${names.map((n) => `'${n}'`).join(', ')}) { Invoke-Expression ($a2.Find({ param($x) $x -is [Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $n }, $true).Extent.Text) }`;
+
+test('the version number is copied last: an interrupted update can be tried again', WIN, () => {
+  const out = runPs(`
+    ${take('update-extension.ps1', 'Copy-Tree')}
+    $from = Join-Path $RT 'yeni'; $to = Join-Path $RT 'kurulu'
+    New-Item -ItemType Directory -Force -Path "$from\\CSXS", "$from\\js", $to | Out-Null
+    'm' | Set-Content "$from\\CSXS\\manifest.xml"; 'j' | Set-Content "$from\\js\\main.js"
+    $script:order = @(); $real = \${function:Run}
+    function Run([string]$Exe, [string[]]$Argv) { $r = & $real $Exe $Argv; $script:order += "$(Test-Path "$to\\js\\main.js")/$(Test-Path "$to\\CSXS\\manifest.xml")"; return $r }
+    "OK=$(Copy-Tree $from $to @())"
+    "SIRA=$($script:order -join ' ')"`);
+  assert.match(out, /OK=True/);
+  assert.match(out, /SIRA=True\/False True\/True/);
+});
+
+test('a part that was rolled back on this PC is not installed again', WIN, () => {
+  const out = runPs(`
+    ${take('setup-runtime.ps1', 'Install-Fw', 'Install-Ffmpeg')}
+    $Mode = 'update'
+    function Get-Core { [pscustomobject]@{ faster_whisper = [pscustomobject]@{ version = '9.9' }; ffmpeg = [pscustomobject]@{ version = '9.9'; dest = 'f.zip'; urls = @('https://x'); sha256 = 'x' } } }
+    function Test-Fw($p) { $script:Out = 'FWOK 1.0'; return $true }
+    function Test-Ff($p) { return ($p -eq 'eski-ffmpeg') }
+    function Get-Uv { $script:asked = 'UV'; return $null }
+    function New-FwEnvSystem { return $null }
+    function Get-Url { $script:asked = 'URL'; return $false }
+    Write-Ptr 'python.txt' 'eski-python'; Write-Ptr 'ffmpeg.txt' 'eski-ffmpeg'
+    foreach ($bad in '{"python":["9.9"],"ffmpeg":["9.9"]}', '{}') {
+      Write-Ptr 'bad.json' $bad
+      $script:asked = ''; $a = Install-Fw; "FW=$a/$($script:asked)"
+      $script:asked = ''; $a = Install-Ffmpeg; "FF=$a/$($script:asked)"
+    }`);
+  assert.deepEqual(out.match(/^F[WF]=.*$/gm).map((x) => x.trim()), ['FW=eski-python/', 'FF=eski-ffmpeg/', 'FW=eski-python/UV', 'FF=eski-ffmpeg/URL']);
+});
+
+test('a package folder with square brackets is read', WIN, () => {
+  const out = runPs(`
+    $d = Join-Path $RT 'indirilen [1]'; [IO.Directory]::CreateDirectory($d) | Out-Null
+    [IO.File]::WriteAllText("$d\\package.sig.json", '{"payload":"YQ==","sig":"YQ=="}')
+    "SONUC=$(Test-PackageFiles $d)"`);
+  assert.match(out, /SONUC=imza geçersiz/);
+});
+
+test('Premiere folders: the new name counts, Elements and Rush do not; the panel permission covers a later upgrade', WIN, () => {
+  const out = runPs(`
+    ${take('setup-runtime.ps1', 'Get-CepVersions')}
+    $env:ProgramFiles = Join-Path $RT 'pf'; $env:ProgramW6432 = $env:ProgramFiles
+    foreach ($n in 'Adobe Premiere Pro 2025', 'Adobe Premiere 2026', 'Adobe Premiere Pro (Beta)', 'Adobe Premiere Pro CC 2019', 'Adobe Premiere Elements 2024', 'Adobe Premiere Rush') { New-Item -ItemType Directory -Force -Path "$env:ProgramFiles\\Adobe\\$n" | Out-Null }
+    "VAR=$((@(Get-PremiereDirs) | ForEach-Object { $_.Name } | Sort-Object) -join '|')"
+    "CEP=$((Get-CepVersions) -join ',')"
+    "SURUM=$(Get-PremiereMajor "$env:ProgramFiles\\Adobe\\Adobe Premiere 2026")"`);
+  assert.match(out, /VAR=Adobe Premiere 2026\|Adobe Premiere Pro \(Beta\)\|Adobe Premiere Pro 2025\|Adobe Premiere Pro CC 2019\r?\n/);
+  assert.match(out, /CEP=11,12/);
+  assert.match(out, /SURUM=0/);
+});
+
+test('removing the settings also empties the panel store, and only that; a locked model folder is remembered', WIN, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coliez kaldir-')), at = (...p) => path.join(dir, ...p);
+  const put = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t || 'x'); };
+  try {
+    // betik sahte bir kurulumun icinden, sahte klasorlerle calisir: gercek ayarlara dokunamaz
+    for (const f of ['common.ps1', 'uninstall.ps1']) { fs.mkdirSync(at('ext', 'scripts'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'scripts', f), at('ext', 'scripts', f)); }
+    put(at('ext', 'CSXS', 'manifest.xml'));
+    put(at('la', 'ColiezAutoCut', 'ayar', 'ayarlar.json'));
+    const ours = at('tmp', 'cep_cache', 'PPRO_25.0_com.coliez.autocut.main', 'a'), other = at('tmp', 'cep_cache', 'PPRO_25.0_com.baska.panel', 'a'), hf = at('hf-0123456789');
+    put(ours); put(other); put(path.join(hf, 'model.bin'));
+    put(at('la', 'ColiezAutoCut', 'runtime', 'hf_home.txt'), hf);
+    const run = () => cp.spawnSync(PS, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', at('ext', 'scripts', 'uninstall.ps1'), '-Lang', 'tr', '-RemoveFiles', '-RemoveSettings'],
+      { encoding: 'utf8', windowsHide: true, cwd: dir, env: Object.assign({}, process.env, { LOCALAPPDATA: at('la'), APPDATA: at('ra'), TEMP: at('tmp'), TMP: at('tmp') }) });
+    const held = cp.spawnSync(PS, ['-NoProfile', '-Command', `$s = [IO.File]::Open('${path.join(hf, 'model.bin')}', 'Open', 'Read', 'None'); & '${at('ext', 'scripts', 'uninstall.ps1')}' -Lang tr -RemoveFiles -RemoveSettings; $s.Close()`],
+      { encoding: 'utf8', windowsHide: true, cwd: dir, env: Object.assign({}, process.env, { LOCALAPPDATA: at('la'), APPDATA: at('ra'), TEMP: at('tmp'), TMP: at('tmp') }) });
+    assert.match(held.stdout, /silinemedi/, held.stdout + held.stderr);
+    assert.ok(!fs.existsSync(ours) && fs.existsSync(other));
+    assert.equal(fs.readFileSync(at('la', 'ColiezAutoCut', 'runtime', 'hf_home.txt'), 'utf8').trim(), hf);
+    for (const f of ['common.ps1', 'uninstall.ps1']) { fs.mkdirSync(at('ext', 'scripts'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'scripts', f), at('ext', 'scripts', f)); }
+    put(at('ext', 'CSXS', 'manifest.xml'));
+    const again = run();
+    assert.match(again.stdout, /UNINSTALLED/, again.stdout + again.stderr);
+    assert.ok(!fs.existsSync(hf) && !fs.existsSync(at('la', 'ColiezAutoCut')));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('setup puts the parts into the installed panel, not into the temporary package', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'scripts', 'install.ps1'), 'utf8');
+  const load = s.indexOf("'common.ps1')"), set = s.indexOf('$ExtDir = $dst'), use = s.indexOf("'scripts\\setup-runtime.ps1'");
+  assert.ok(load > 0 && set > load && use > set);
+  assert.equal(s.split('common.ps1').length, 2);
+});

@@ -102,3 +102,12 @@ test('the head of the character is found and the small piece never lands on it',
   assert.equal(S.onHead(sub, { x: 700, y: 0, w: 400, h: 300 }, 1280, 720), 0);
   assert.ok(!S.bestCorner(300, 140, 1280, 720, [], sub).pos.startsWith('lt'));
 });
+test('tilted or enlarged text never leaves the picture, untouched text does not move', () => {
+  for (const [W, H] of [[1280, 720], [1080, 1920]]) for (const deg of [0, 5, -10, 15]) for (const [w0, h0, x0, y0] of [[1012, 215, 134, 36], [1618, 344, -169, 36], [300, 100, W - 310, H - 101]]) {
+    const a = (deg * Math.PI) / 180, k = S.roomFor(w0, h0, a, W, H), w = w0 * k, h = h0 * k, p = S.inside(x0, y0, w, h, a, W, H), t = S.turned(w, h, a);
+    const cx = p.x + w / 2, cy = p.y + h / 2;
+    assert.ok(cx - t.w / 2 > 0 && cx + t.w / 2 < W && cy - t.h / 2 > 0 && cy + t.h / 2 < H, `${W} ${deg} ${w0}`);
+  }
+  assert.equal(S.roomFor(800, 200, 0, 1280, 720), 1);
+  assert.deepEqual(S.inside(100, 40, 800, 200, 0, 1280, 720), { x: 100, y: 40 });
+});

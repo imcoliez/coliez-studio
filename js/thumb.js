@@ -29,9 +29,10 @@
     const m = media ? path.basename(media).match(RECORDED) : null;
     return L && m ? L.gameFromName(m[1]) : '';
   }
+  const recordedGame = (media) => { const m = media ? path.basename(media).match(RECORDED) : null; return L && m && L.isGame(m[1]) ? L.gameFromName(m[1]) : ''; };
   U.guessGame = guessGame;
-  // Her videonun oyunu ayri bulunur. Sira: bu video icin elle yazilan, kaydin dosya adindaki bilinen oyun, kayit sirasinda acik olan oyun
-  // (js/gamefind.js), kayit programinin yazdigi ad, sequence / klasor adindaki bilinen oyun. Hicbiri yoksa BOS: baska videonun oyunu asla
+  // Her videonun oyunu ayri bulunur. Sira: bu video icin elle yazilan, kayit programinin yazdigi tam oyun adi, kayit sirasinda acik olan oyun
+  // (js/gamefind.js), dosya adinda gecen bilinen oyun, kayit programinin yazdigi baska ad, sequence / klasor adindaki bilinen oyun. Hicbiri yoksa BOS: baska videonun oyunu asla
   // yazilmaz. Konusmada gecen oyun adi kanit degildir (baska oyundan soz edilmis olabilir): yalnizca soruda onerilir.
   const OWN_KEY = 'coliezautocut_gameown', OWN_MAX = 40;
   const ownGames = () => { try { const a = JSON.parse(localStorage.getItem(OWN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -51,7 +52,7 @@
     const own = ownGames().find((x) => x[0] === key);
     if (words && words.length) spoken.set(key, spokenGame(words) || '');
     const known = (n) => (L && n ? L.gameFromName(n, true) : '');
-    const game = own ? own[1] : known(media && path.basename(media, path.extname(media))) || (window.ACGAMEFIND ? window.ACGAMEFIND.find(media).sure : '') || guessGame(media) || known(seqName) || known(media && path.basename(path.dirname(media))) || '';
+    const game = own ? own[1] : recordedGame(media) || (window.ACGAMEFIND ? window.ACGAMEFIND.find(media).sure : '') || known(media && path.basename(media, path.extname(media))) || guessGame(media) || known(seqName) || known(media && path.basename(path.dirname(media))) || '';
     shown = { key, name: String(seqName || ''), media: media || '' };
     if (!typing && box.value.trim() !== game) { box.value = game; logoState = null; $('th_logos').textContent = ''; }   // eski oyunun logo dugmeleri kalmasin
     if (coversShown()) curVideo.game = game;

@@ -75,3 +75,19 @@ test('Shorts kapağı anahtarı düz Türkçeyle açılıp kapanır, uzun videon
   const jobs = X.parse('kapaksız 5 shorts yap'); assert.equal(X.trim(jobs, 'kapaksız 5 shorts yap').length, 2);
   assert.ok(X.SKIP.test('all_shcover') && !X.SKIP.test('vr_cover'));
 });
+test('"dur" ve "devam et" duraklatılmış işi doğru yönetir', async () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  assert.equal(P('devam et'), 'devam'); assert.equal(P('resume'), 'devam'); assert.equal(P('duraklat'), 'duraklat');
+  const did = [], els = {}, st = { on: true, paused: false, busy: false }, mk = (id) => ({ style: {}, onclick: () => { did.push(id); }, closest: () => null, dispatchEvent() {}, classList: { contains: () => true, add() {}, remove() {} } });
+  const $ = (id) => els[id] || (els[id] = mk(id)), T = (x) => x;
+  const win = { ACF: { $, T, log() {}, isBusy: () => st.busy, isCancelled: () => false, resetCancel() {}, logMark: () => 0, logSince: () => [], logText: () => '' }, ACI18N: { lang: 'tr', t: T }, ACSTUDIO: { isRunning: () => false }, ACALL: { isRunning: () => st.on, paused: () => st.paused } };
+  const sb = { window: win, document: { getElementById: $, querySelectorAll: () => [], querySelector: () => null }, console, setTimeout, Event: function () {} };
+  vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/bot-acts.js'), 'utf8'), sb);
+  const B = win.ACBOTACTS, run = async (id) => { did.length = 0; const j = B.prepare([{ id, deger: '' }], '')[0]; await B.runOne(j, () => {}, () => false); return did.join(); };
+  assert.equal(await run('devam'), '', 'çalışan iş "devam et" deyince duraklamaz');
+  assert.equal(await run('duraklat'), 'all_pause');
+  st.paused = true;
+  assert.equal(await run('duraklat'), ''); assert.equal(await run('devam'), 'all_pause');
+  assert.equal(await run('durdur'), 'all_stop', 'duraklatılmış iş meşgul görünmese de durur');
+  st.on = false; assert.equal(await run('durdur'), ''); st.busy = true; assert.equal(await run('durdur'), 'stop');
+});

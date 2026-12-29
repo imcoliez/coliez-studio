@@ -94,6 +94,14 @@ class PromptTest(unittest.TestCase):
         with mock.patch.object(paint.vram, 'devices', lambda x: [(8192, 8000)]), mock.patch.object(paint.vram, 'used_mib', lambda: next(used)), mock.patch.object(paint.time, 'sleep', lambda s: None):
             self.assertGreater(paint.budget('llama', True), 4)
 
+    def test_the_reserve_always_stays_free(self):
+        for left, ok in ((paint.MIN_GB * 1024 + paint.vram.MARGIN, True), (paint.MIN_GB * 1024 + paint.vram.MARGIN - 1, False)):
+            with mock.patch.object(paint.vram, 'devices', lambda x: [(8192, 8000)]), mock.patch.object(paint.vram, 'used_mib', lambda: 8192 - left):
+                if ok:
+                    self.assertGreaterEqual(paint.budget('llama'), paint.MIN_GB)
+                else:
+                    self.assertRaises(paint.CardFull, paint.budget, 'llama')
+
     def test_wish(self):
         for empty in (None, '', '   ', '\n\t', '{}"[]'):
             self.assertIsNone(paint.wish_prompt(empty))

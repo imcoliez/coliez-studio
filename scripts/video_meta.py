@@ -25,6 +25,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from channel_info import saved_titles  # noqa: E402
+from trnorm.numbers import number_to_words  # noqa: E402
 import text_tools  # noqa: E402 - saf yardimcilar (kanal adi -> isim)
 from cover_text import has_swear  # noqa: E402
 
@@ -68,8 +69,6 @@ EP_PATTERNS = [
     (re.compile(r'\bpart\s*(\d{1,4})\b', re.I), 'Part {n}'),
 ]
 SAID_AS = {'online': 'onlayn'}
-DIGIT_WORDS = {'0': 'sıfır', '1': 'bir', '2': 'iki', '3': 'üç', '4': 'dört', '5': 'beş', '6': 'altı', '7': 'yedi',
-               '8': 'sekiz', '9': 'dokuz'}
 HARD = set('fstkçşhp')
 BACK = set('aıou')
 LETTER_SOUNDS = {'a': 'a', 'b': 'be', 'c': 'ce', 'd': 'de', 'e': 'e', 'f': 'fe', 'g': 'ge', 'h': 'he', 'i': 'i', 'j': 'je',
@@ -90,8 +89,8 @@ def spoken_tail(name):
     w = re.split(r'\s+', str(name or '').strip())[-1] if str(name or '').strip() else ''
     if not w:
         return ''
-    if w[-1].isdigit():
-        return DIGIT_WORDS[w[-1]]
+    if w[-1] in '0123456789':      # '1800' -> 'bin sekiz yüz': ek son okunan soze uyar
+        return number_to_words(int(re.search(r'[0-9]{1,15}$', w).group())).split()[-1]
     if w.lower() in SAID_AS:
         return SAID_AS[w.lower()]
     letters = re.sub(r'[^A-Za-zÇĞİÖŞÜçğıöşü]', '', w)
@@ -698,7 +697,7 @@ def no_slang(text):
         tail = m.group(3).replace('u', 'ı')
         return ('Adam' if m.group(1) == 'L' else 'adam') + (('d' + tail[1:]) if tail[:2] == 'ta' else tail)
     # model, dokumdeki 'e' sesini kisi adi sanabiliyor: "E'nin ucusu" -> 'adamin ucusu' ('E tusu' kalir)
-    text = re.sub(r"(?<![\w'’])E(?:['’](yi|nin|ye|de|den|yle))?(?![\w'’.]| tuş)", lambda m: 'adam' + LONE_E[m.group(1) or ''], text)
+    text = re.sub(r"(?<![\w'’-])E(?:['’](yi|nin|ye|de|den|yle))?(?![\w'’.-]| tuş| sınıf| harf)", lambda m: 'adam' + LONE_E[m.group(1) or ''], text)
     return re.sub(r'\b([Ll])avu(k|ğ)([a-zçğıöşü]*)', swap, text)
 
 
@@ -723,8 +722,8 @@ def echoes(sentence):
     return any(ws.count(w) > 1 for w in ws)
 
 
-def drop_shaky(raw, sure, known):
-    """Bozuk kelimeli baslik, etiket ve cumleler yazilmaz; aciklamada en az iki cumle kalamiyorsa cumleler oldugu gibi durur"""
+def drop_shaky(raw, sure, known, titles=2):
+    """Bozuk kelimeli baslik, etiket ve cumleler yazilmaz; aciklamada en az iki cumle kalamiyorsa cumleler oldugu gibi durur. titles: en az bu kadar baslik da saglam kalmali"""
     try:
         d = json.loads(raw)
         ok = lambda t: not shaky(t, sure, known)  # noqa: E731
@@ -735,7 +734,7 @@ def drop_shaky(raw, sure, known):
         d['aciklama'] = ' '.join(good if sum(len(x.split()) > 3 for x in good) > 1 else said)
         if not ok(d.get('soru')):
             d['soru'] = ''
-        return json.dumps(d, ensure_ascii=False), len(good) == len(said) and len(d['basliklar']) > 1
+        return json.dumps(d, ensure_ascii=False), len(good) == len(said) and len(d['basliklar']) >= titles
     except (ValueError, TypeError, AttributeError):
         return raw, False
 
@@ -752,8 +751,8 @@ def calm(title):
 HOLLOW = re.compile(r'aksiyon dolu|macera|heyecan|gizemli|mücadele|unutulmaz|dolu dolu|nefes kes')
 
 
-def draft_score(draft, known, events):
-    """Yazilanlardan en iyisi: somut (videoda gecen sozlerle), kendini tekrarlamayan, bos sozsuz, olaylari 3 cumlede anlatan"""
+def draft_score(draft, known, events, sentences=3):
+    """Yazilanlardan en iyisi: somut (videoda gecen sozlerle), kendini tekrarlamayan, bos sozsuz, olaylari istenen sayida cumlede anlatan"""
     raw, good = draft
     try:
         d = json.loads(raw)
@@ -766,7 +765,7 @@ def draft_score(draft, known, events):
     again = sum(max(0, stems.count(w) - 1) for w in set(stems))
     shouted = sum(sum(c.isupper() for c in t) * 2 > len(t) for t in map(str, d.get('basliklar') or []))
     return (2.0 if good else 0.0) + 0.3 * min(facts, 25) - 1.5 * again - 3.0 * len(HOLLOW.findall(low_tr(text))) \
-        - 2.0 * abs(3 - sum(len(x.split()) > 3 for x in SENTENCE_END.split(text.strip()))) - 0.5 * shouted + 0.3 * len(d.get('basliklar') or [])
+        - 2.0 * abs(sentences - sum(len(x.split()) > 3 for x in SENTENCE_END.split(text.strip()))) - 0.5 * shouted + 0.3 * len(d.get('basliklar') or [])
 
 
 def find_moments(llm, segs, game, creator, step=lambda i, n: None):
@@ -1135,7 +1134,7 @@ def main():
     segs = [dict(x, t=clean_speech(x['t'])) for x in json.load(open(a.transcript, encoding='utf-8'))['segs']]
     aliases = [x for x in a.aliases.split('|') if x.strip()]
     trend = start_trends(a.game, a.searches, aliases)       # beklemeden: model yazarken gelir
-    duration = max(s.get('e', s['s']) for s in segs)
+    duration = max((s.get('e', s['s']) for s in segs), default=0)
     titles = saved_titles(a.titles) if a.titles else []
     tpl = open(a.template, encoding='utf-8').read() if a.template and os.path.exists(a.template) else DEFAULT_TEMPLATE
     every, speech = titles, ' '.join(s['t'] for s in segs)

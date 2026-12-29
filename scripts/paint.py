@@ -201,7 +201,7 @@ def budget(llama, freed=False):
         time.sleep(0.4)
         used = min(used, vram.used_mib() or used)
     room = dev[0][0] - used - vram.MARGIN
-    if room < MIN_GB * 1024 - vram.MARGIN // 2:   # zorlanirsa Windows bellegi tasir, bilgisayar donar
+    if room < MIN_GB * 1024:   # vram.MARGIN hep bos kalir; zorlanirsa Windows bellegi tasir, bilgisayar donar
         raise CardFull('Ekran kartının belleği dolu. Açık oyunu ya da tarayıcıyı kapatıp kapağı yeniden dene.')
     return round(max(MIN_GB, min(MAX_GB, room / 1024)), 1)
 

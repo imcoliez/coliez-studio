@@ -44,3 +44,8 @@ test('kesmeli parca onceki sozden ayrilmaz', () => {
   assert.equal(out([['N', 0.05], ["'apın", 0.45], ['lan', 0.9]], [['', 0], ["Napın", 0.5], ['lan', 0.9]]), "N 'apın lan");
   assert.equal(out([['Şu', 0], ["'nu", 0.01]], [['', 0], ['bak', 0.9]]), '');
 });
+test('spelled: a word that is also a built-in object field stays as it is', () => {
+  const R = require('../js/subtrust.js');
+  for (const w of ['constructor', 'Constructor', 'toString', 'valueOf!', '__proto__']) require('node:assert').equal(R.spelled(w), w);
+  require('node:assert').equal(R.spelled('Yanlız'), 'Yalnız'); require('node:assert').equal(R.spelled('nays'), 'nice');
+});

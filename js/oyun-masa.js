@@ -63,14 +63,7 @@
   // ---------- hamle ----------
   function newSeed() { return (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0; }
   const undone = {};      // geri alinan yere kadar yeniden oynanan hamleler basarimda ikinci kez sayilmaz
-  function counted(who, before, res) {
-    if (res.ev.indexOf('undo') >= 0) { undone[game] = Math.max(undone[game] || 0, before.past.length); return []; }
-    if (who !== 0 || !undone[game]) return res.ev;
-    const n = res.state.past.length;
-    if (n && n <= undone[game]) return res.ev.filter((e) => /^match/.test(e));
-    delete undone[game];
-    return res.ev;
-  }
+  const counted = (who, before, res) => W.counted(undone, game, who, before, res);
   function play(who, action) {
     syncTea();
     const before = state(), res = GAMES[game].act(before, who, action);
@@ -498,7 +491,7 @@
       ui.acts.append(el('b', 'oy-end', s.status === 'mate' ? t(s.side !== G.mine(s) ? 'youWon' : 'iWon') : t(s.status)), btn('oy-go', t('newGame'), () => { picks = -1; play(0, { t: 'new' }); }, 'next'));
     } else {
       const undo = btn('', t('undo'), () => { picks = -1; play(0, { t: 'undo' }); }, 'undo'); undo.disabled = !s.past.some((x) => x.side === G.mine(s));
-      const again = btn(arm ? 'oy-go' : '', t(arm ? 'sure' : 'newGame'), () => { if (!arm) { arm = true; render(); return; } arm = false; picks = -1; play(0, { t: 'new' }); }, 'again');
+      const again = btn(arm ? 'oy-go' : '', t(arm ? 'sure' : 'newGame'), () => { if (!arm) { arm = true; render(); return; } fresh1(); react(['start']); SES.moved(game, ['start'], 0); schedule(); }, 'again');   // yarim birakilan mac seriyi korumaz
       const help = btn('', t('hint'), chessTip, 'hint'); help.disabled = !mine;
       ui.acts.append(undo, help, again, tag(t(mine ? 'yourTurn' : 'thinking')));
     }

@@ -10,6 +10,7 @@ import os
 import re
 import socket
 import sys
+import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, wait
@@ -20,6 +21,7 @@ UA = 'desktop-assistant/1.0'      # genel ad: kullanici ya da proje bilgisi gond
 WAIT = 5                          # sn; tek istek
 TOTAL_WAIT = 6                    # sn; butun arama
 READ_MAX = 1_500_000
+READABLE = re.compile(r'text/|application/(?:[\w.-]+\+)?(?:json|xml|(?:x-)?javascript)$')
 QUERY_MAX = 120
 TEXT_MAX = 1300
 PAGE_MAX = 5000
@@ -58,8 +60,17 @@ class Guard(urllib.request.HTTPRedirectHandler):
 def get(url, accept='tr,en;q=0.7'):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Language': accept})
     with urllib.request.build_opener(Guard).open(req, timeout=WAIT) as r:
-        kind = r.headers.get_content_type()
-        return r.read(READ_MAX).decode(r.headers.get_content_charset() or 'utf-8', 'replace'), kind
+        kind, raw, end = r.headers.get_content_type(), b'', time.monotonic() + TOTAL_WAIT
+        if not READABLE.match(kind):      # video, resim, dosya: hic indirilmez
+            return '', kind
+        while len(raw) < READ_MAX:
+            if time.monotonic() > end:      # sinir okuma basina degil toplamdir: yavas site sohbeti mesgul tutmasin
+                raise TimeoutError('site cok yavas')
+            part = r.read1(65536)
+            if not part:
+                break
+            raw += part
+        return raw[:READ_MAX].decode(r.headers.get_content_charset() or 'utf-8', 'replace'), kind
 
 
 def get_json(url):

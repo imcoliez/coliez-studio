@@ -65,17 +65,26 @@ DÖKÜM:
 {TEXT}"""
 
 
-def cpu_server(exe):
-    """CPU yedegi: kurulumun yazdigi llama_cpu.txt (CPU derlemesi) varsa o, yoksa ayni exe -ngl 0 ile."""
+def cpu_build():
+    """Kurulumun yazdigi CPU derlemesi (llama_cpu.txt) ya da ''."""
     la = os.environ.get('LOCALAPPDATA') or os.path.join(os.path.expanduser('~'), 'AppData', 'Local')
     try:
         with open(os.path.join(la, 'ColiezAutoCut', 'runtime', 'llama_cpu.txt'), encoding='utf-8-sig') as f:
             p = f.read().strip()
-        if p and os.path.isfile(p):
-            return p
+        return p if p and os.path.isfile(p) else ''
     except OSError:
-        pass
-    return exe
+        return ''
+
+
+def only_cpu(exe):
+    """Uygun ekran karti olmayan bilgisayarda kurulum asil sunucu olarak CPU derlemesini secer: kart ayarlariyla acilmasin."""
+    p = cpu_build()
+    return bool(p) and os.path.normcase(os.path.abspath(p)) == os.path.normcase(os.path.abspath(exe))
+
+
+def cpu_server(exe):
+    """CPU yedegi: kurulumun yazdigi llama_cpu.txt (CPU derlemesi) varsa o, yoksa ayni exe -ngl 0 ile."""
+    return cpu_build() or exe
 
 
 EYES = 'mmproj-gemma-4-12b-F16.gguf'
@@ -106,6 +115,8 @@ class Llm:
         self.shared = False
         self.lock = threading.Lock()
         self.exe, self.model = exe, model
+        if gpu_layers < 0 and only_cpu(exe):
+            gpu_layers = 0
         self.cpu = gpu_layers == 0
         if self._attach():
             return
@@ -142,10 +153,10 @@ class Llm:
             LOCAL.open('http://127.0.0.1:%d/health' % self.port, timeout=5).close()
             return False
         except Exception:  # noqa: BLE001
-            self.shared, self.cpu, self.call = False, False, False
+            self.shared, self.cpu, self.call = False, only_cpu(self.exe), False
             progress(asama='model_yukleniyor')
             try:
-                self._start_gpu(self.exe, self.model, -1)
+                self._start_gpu(self.exe, self.model, 0 if self.cpu else -1)
             except Exception:  # noqa: BLE001
                 self._to_cpu()
             return True
@@ -160,7 +171,7 @@ class Llm:
             return self._start(exe, model, gpu_layers, KV_Q8 + type(KV_Q8)(fit))
         except Exception:  # noqa: BLE001
             self.blind = True
-            return self._start(exe, model, gpu_layers)
+            return self._start(exe, model, gpu_layers, *([tuple(fit)] if fit else []))      # bos birakilacak pay ikinci denemede de gecerli: kart tasarsa bilgisayar donar
 
     def _to_cpu(self):
         """Ekran kartindaki sunucuyu birakip CPU derlemesiyle yeniden acar."""

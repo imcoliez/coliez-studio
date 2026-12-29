@@ -298,15 +298,17 @@
     }
     return out;
   }
-  // Anin en vurucu kisa cumlesi (kufurlu / argo satirlar alinmaz): kapak yazisi ve Shorts ust yazisi
-  function momentLine(vr, s, e, maxLen) {
-    const ws = vr.words.filter((w) => w.s >= s && w.e <= e);
+  // Anin en vurucu kisa cumlesi (kufurlu / argo satirlar alinmaz): kapak yazisi, Shorts ust yazisi ve adi. Altyazidaki kural burada da gecerli:
+  // emin olunmayan soz yazilmaz. said: clipWords(it) -> Shorts'ta ikinci dinleyisin duzelttigi sozler
+  function momentLine(vr, s, e, maxLen, said) {
+    const heard = (list) => (isTr(vr.lang) ? window.ACTRUST.trusted(list, null) : list).filter((w) => readable(w) && !(window.ACSUBCHECK && isTr(vr.lang) && window.ACSUBCHECK.broken(w.text)));
+    const ws = said ? said.ws : heard(vr.words.filter((w) => w.s >= s && w.e <= e)), dirty = said ? said.flags : (w) => vr.flags.has(w);
     const lines = S.buildLines(ws, { maxChars: 40, maxDur: 6, gap: 0.6, lang: $('sublang').value, detected: vr.lang });
     let i = 0;
     const cand = lines.map((l) => {
       const n = l.words.length, src = ws.slice(i, i + n);
       i += n;
-      return { text: l.text, bad: src.some((w) => vr.flags.has(w) || X.isSlang(w.text)) };
+      return { text: l.text, bad: src.some((w) => dirty(w) || X.isSlang(w.text)) };
     });
     return X.punchLine(cand, maxLen, isTr(vr.lang) ? 'tr' : 'en');
   }
@@ -434,7 +436,7 @@
   }
   function overlayFile(it, dir, tag) {
     let hook = '';
-    if ($('vr_hook').checked) hook = $('vr_hooktxt').value.trim() || momentLine(vrState, it.s, it.e, HOOK_MAX) || '';
+    if ($('vr_hook').checked) hook = $('vr_hooktxt').value.trim() || momentLine(vrState, it.s, it.e, HOOK_MAX, clipWords(it)) || '';
     const txt = X.overlayAss({
       w: SHORT_W, h: SHORT_H, dur: it.pieces.reduce((a, p) => a + p.d, 0) / speed(), hook: isTr(vrState.lang) ? hook.toLocaleUpperCase('tr') : hook.toUpperCase(), hookDur: +$('vr_hookdur').value,
       hookColor: $('vr_hookcol').value, hookBox: $('vr_hookbox').checked, wm: $('vr_wm').value, end: endText(),
@@ -666,7 +668,11 @@
   const STILL = /\.(webp|png|jpe?g|bmp|tiff?)$/i;
 
   // encRef: {enc, key} (isciler arasinda paylasilir; kart kodlayicisi baslatilamazsa hepsi libx264'e gecer)
+  // Is nasil biterse bitsin (Durdur, hata) yardimci dosyalar kisinin klasorunde kalmaz
   async function exportOne(it, k, dir, pos, encRef) {
+    try { return await encodeOne(it, k, dir, pos, encRef); } finally { for (const x of ['.ass', '_ust.ass', '_filtre.txt']) rmQuiet(path.join(dir, `viral_${k + 1}${x}`)); }
+  }
+  async function encodeOne(it, k, dir, pos, encRef) {
     if (!it.range) { it.range = rangeOf(it); it.pieces = piecesOf(vrState.f.clips, it.range[0], it.range[1]); }
     const pieces = it.pieces;
     if (!pieces.length) throw new Error(T('Bu aralıkta klip yok.'));
@@ -730,9 +736,7 @@
         if (A.isCancelled()) throw new Error(T('İptal edildi.'));
         r = await encode('libx264');
       }
-    } catch (e) { rmQuiet(tmp); throw e; } finally {
-      for (const f of [subs, over, graphFile]) if (f) { try { fs.unlinkSync(f); } catch (err) { /* kalabilir */ } }
-    }
+    } catch (e) { rmQuiet(tmp); throw e; }
     if (A.isCancelled()) { rmQuiet(tmp); throw new Error(T('İptal edildi.')); }
     if (r.code !== 0 || !fs.existsSync(tmp)) { rmQuiet(tmp); throw new Error(T('MP4 çıkarılamadı: ') + String(r.text).slice(-300)); }
     // renameSync Windows'ta var olan dosyanin ustune yazar: once silinmez (basarisiz olursa eski saglam dosya kalir)
@@ -777,10 +781,10 @@
       const { ws, flags } = clipWords(it);
       const holy = window.ACTRUST.sacred, own = (it.titles || []).filter((t) => !dirty(t) && (!holy(t) || ws.some((w) => holy(w.text)))),   // soylenmemis dini soz ada girmez
          said = C.bestSentence(ws, (w) => flags(w) || X.isSlang(w.text));
-      return { span: spanOf(it), cands: own.concat(said, own.length || said.length ? [] : [momentLine(vrState, it.s, it.e, 50)]).map((t) => C.titleOf(t, tr)).filter(Boolean) };
+      return { span: spanOf(it), cands: own.concat(said, own.length || said.length ? [] : [momentLine(vrState, it.s, it.e, 50, { ws, flags })]).map((t) => C.titleOf(t, tr)).filter(Boolean) };
     });
-    const names = C.nameAll(list, readBook(dir), (f) => fs.existsSync(path.join(dir, f)), dir, tag);
-    items.forEach((it, i) => { it.title = names[i].title; it.base = names[i].base; it.span = list[i].span; it.tags = C.tagsOf(game, it.kind, tag); });
+    const names = C.nameAll(list, readBook(dir), (f) => fs.existsSync(path.join(dir, f)), dir, tag, tr);
+    items.forEach((it, i) => { it.title = names[i].title; it.base = names[i].base; it.span = list[i].span; it.tags = C.tagsOf(game, it.kind, tag, tr); });
   }
   // Cikan Shorts deftere yazilir; basliklar etiketleriyle yapistirmaya hazir tek dosyada durur
   function noteShort(it, dir) {
@@ -795,7 +799,7 @@
   async function reviewSubs(items) {
     for (const it of items) {
       if (it.subWords && it.subWords.length) continue;
-      it.subWords = firstWords(it).map((o) => o.x);
+      it.subWords = clipWords(it).ws;   // emin olunmayan soz kontrol ekranina da gelmez: bakmadan onaylanabilir
     }
     const groups = items.map((it) => ({ title: `Shorts ${vrState.items.indexOf(it) + 1} · ${ytTime(it.s)}`, words: it.subWords }));
     const r = await window.ACEDITWORDS(groups, { okText: T('Shorts çıkar') });
@@ -834,9 +838,11 @@
     });
     if (!got.length) return [];
     const r = await A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', ...ins, '-filter_complex', fc.join(';'), ...outs]);
+    const stopped = () => { if (A.isCancelled()) throw new Error(T('İptal edildi.')); };
+    stopped();
     if (r.code !== 0) { // biri bozuksa tek tek (eski yol)
       const res = [];
-      for (const x of got) { const f = await grabVertical(x.t, x.file, clips); if (f) res.push({ file: f, t: x.t }); }
+      for (const x of got) { stopped(); const f = await grabVertical(x.t, x.file, clips); if (f) res.push({ file: f, t: x.t }); }
       return res;
     }
     return got.filter((x) => fs.existsSync(x.file)).map((x) => ({ file: x.file, t: x.t, probe: fs.existsSync(x.probe) ? x.probe : null }));
@@ -851,27 +857,27 @@
       .concat(hits.length ? COVER_SPARE.map((k) => s + (e - s) * k) : []);   // vurgu ani menu ekranindaysa baska yerden kare bulunsun
     const times = [];
     for (const t of base) for (const o of COVER_SPREAD) { const x = t + o; if (x > s + 0.3 && x < e - 0.3) times.push(x); }
-    const frames = await grabVerticalMany(times.map((t, i) => ({ t, file: path.join(dir, `${tmp}_kare${i}.jpg`) })), clips);
-    const own = $('vr_hooktxt').value.trim();
-    const opts = !own && it.coverOpts && it.coverOpts.length ? it.coverOpts : null;
-    const text = own || (opts ? opts[0] : momentLine(vrState, it.s, it.e, HOOK_MAX) || '');
-    const out = await C.make(frames, text, path.join(dir, `${tag}_kapak.jpg`), (t, f) => grabVertical(t, f, clips), opts);
-    frames.forEach((f) => { for (const x of [f.file, f.probe]) if (x) { try { fs.unlinkSync(x); } catch (e) { /* kalabilir */ } } });
-    return out;
+    try {
+      const frames = await grabVerticalMany(times.map((t, i) => ({ t, file: path.join(dir, `${tmp}_kare${i}.jpg`) })), clips);
+      const own = $('vr_hooktxt').value.trim();
+      const opts = !own && it.coverOpts && it.coverOpts.length ? it.coverOpts : null;
+      const text = own || (opts ? opts[0] : momentLine(vrState, it.s, it.e, HOOK_MAX, clipWords(it)) || '');
+      return await C.make(frames, text, path.join(dir, `${tag}_kapak.jpg`), (t, f) => grabVertical(t, f, clips), opts);
+    } finally { times.forEach((t, i) => { for (const x of ['', '_s']) rmQuiet(path.join(dir, `${tmp}_kare${i}${x}.jpg`)); }); }
   }
   // Cikan butun Shorts'lara ortak tek aciklama; yazilamazsa Shorts'lar yine teslim edilir
   async function describeShorts(dir, game) {
     if (!window.ACMETA) return;
     $('info').textContent = T('Dikey video açıklaması yazılıyor');
-    const list = vrState.items.filter((it) => it.base && fs.existsSync(path.join(dir, it.base + '.mp4'))).map((it) => ({ olay: it.event || '', text: vrState.words.filter((w) => w.s >= it.s && w.e <= it.e).map((w) => w.text).join(' ') }));
+    const list = vrState.items.filter((it) => it.base && fs.existsSync(path.join(dir, it.base + '.mp4'))).map((it) => ({ olay: it.event || '', text: clipWords(it).ws.map((w) => w.text).join(' ') }));
     try { await window.ACMETA.shortsDesc(list, game, dir); } catch (e) { if (A.isCancelled()) throw e; log('⚠ ' + T('Dikey video açıklaması yazılamadı') + ': ' + e.message); }
   }
-  const MAX_FAILS = 3;
+  const MAX_FAILS = 3, LEFTOVER = /^viral_\d+(_ust\.ass|\.ass|_filtre\.txt|_kare\d+(_s)?\.jpg|\.tmp\.mp4)$/i;
   const aiNote = () => (vrState && vrState.noAi ? ' · ⚠ ' + T('Yapay zekâ anları seçemedi; ses ve kelimelere göre seçildi, Shorts sayısı az olabilir') : '');
   async function exportList(items, review, hooks) {
     const dir = shortsDir(), t0 = Date.now();
     // onceki iptal / cokmeden kalan yarim gecici dosyalar
-    try { for (const f of fs.readdirSync(dir)) if (/\.tmp\.mp4$/i.test(f)) rmQuiet(path.join(dir, f)); } catch (e) { /* klasor yoksa yapacak bir sey yok */ }
+    try { for (const f of fs.readdirSync(dir)) if (LEFTOVER.test(f)) rmQuiet(path.join(dir, f)); } catch (e) { /* klasor yoksa yapacak bir sey yok */ }
     await prepareSubs(items);
     if (A.isCancelled()) throw new Error(T('İptal edildi.'));
     if ($('vr_style').value !== 'none' && (review === undefined ? $('vr_subedit').checked : review) && window.ACEDITWORDS) await reviewSubs(items);
@@ -920,7 +926,7 @@
         try {
           $('info').textContent = `Shorts ${k + 1}: ${T('kapak yapılıyor')}`;
           await makeCover(items[i], dir, items[i].base);
-        } catch (e) { log('⚠ ' + T('Shorts kapağı yapılamadı: ') + e.message); }
+        } catch (e) { if (!A.isCancelled()) log('⚠ ' + T('Shorts kapağı yapılamadı: ') + e.message); }
         noteShort(items[i], dir);
         done++; made.push(out);
         if (window.ACOYUN) window.ACOYUN.did('shorts', [out]);   // is sonra durdurulsa da cikan Shorts sayilir
@@ -931,6 +937,7 @@
     // Durdur'da ya da hicbiri olmayinca digerleri yeni is almaz; hepsi bitince hata iletilir
     await Promise.all(Array.from({ length: conc }, () => worker().catch((e) => { if (!firstErr) firstErr = e; })));
     if (firstErr) throw firstErr;
+    if (A.isCancelled()) throw new Error(T('İptal edildi.'));
     if ($('vr_cover').checked && window.ACSHCOVER) await window.ACSHCOVER.paintAll(game);
     if (done) await describeShorts(dir, game);
     A.setProgress(1);

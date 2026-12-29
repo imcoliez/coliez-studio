@@ -169,3 +169,19 @@ test('satranc: zor seviye tek adimda ekrani dondurmaz', () => {
   const cut = []; let end = false; while (!end) { const t0 = performance.now(); end = q.step(1); cut.push(performance.now() - t0); }
   cut.sort((x, y) => y - x); assert.ok(cut[5] < 60, 'adimlar kisa: ' + cut.slice(0, 6).map(Math.round));
 });
+test('geri alınıp yeniden kırılan pul başarımda bir kez sayılır, yeni turda sayım sürer', () => {
+  const W = require('../js/oyun-cuzdan.js'), un = {};
+  const at = (n, phase) => ({ phase: phase || 'oyna', past: Array(n).fill(0) }), go = (b, a, ev) => W.counted(un, 'tavla', 0, b, { state: a, ev });
+  assert.deepEqual(go(at(0), at(1), ['youHit']), ['youHit']);
+  for (let i = 0; i < 5; i++) { assert.deepEqual(go(at(1), at(0), ['undo']), []); assert.deepEqual(go(at(0), at(1), ['youHit']), []); }
+  assert.deepEqual(go(at(1), at(0, 'at'), []), []);
+  assert.deepEqual(go(at(0, 'at'), at(0), ['roll']), ['roll']); assert.deepEqual(go(at(0), at(1), ['youHit']), ['youHit']);
+  let s = T.act(T.create(3), T.create(3).turn, { t: 'roll' }).state;
+  for (let i = 0; i < 40 && !(s.turn === 0 && s.phase === 'oyna'); i++) { const a = s.phase === 'at' ? { t: 'roll' } : T.bot(s.turn ? T.view(s, 1) : s, () => 0.5), r = T.act(s, s.turn, a); if (!r) break; s = r.state; }
+  const m = T.moves(s)[0], next = T.act(s, 0, { t: 'move', from: m.from, d: m.d }).state;
+  assert.deepEqual(T.act(next, 0, { t: 'undo' }).ev, ['undo']);
+});
+test('satrançta oyun içinden "Yeni oyun" seriyi sıfırlayan yolu kullanır', () => {
+  const M = require('fs').readFileSync(require('path').join(__dirname, '../js/oyun-masa.js'), 'utf8');
+  assert.match(M, /fresh1\(\); react\(\['start'\]\);[^\n]*'again'\)/);
+});

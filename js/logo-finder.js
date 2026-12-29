@@ -98,7 +98,8 @@
     return fold(s).replace(/&/g, ' and ').replace(/['’`.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
       .split(' ').map((w) => DE_ROMAN[w] || w).join(' ');
   }
-  const gameKey = (g) => norm(g);
+  // Baska alfabeyle yazilan ad (Сталкер, 原神) norm'da bosalir: kendi yazisiyla anahtar olur, yoksa hepsi ayni logoyu paylasir
+  const gameKey = (g) => (/(?!\p{Script=Latin})\p{L}/u.test(String(g || '')) ? String(g).trim().toLowerCase() : norm(g));
   function resolveName(g) {
     const raw = String(g).trim(), low = trLow(raw).replace(/\s+/g, ' '), n = norm(g);
     const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : '');   // "constructor" gibi bir oyun adi da duz ad kalsin
@@ -133,7 +134,7 @@
   // Ad benzerligi 0..1. Tum aranan kelimeler olmali; fazladan her kelime (surum adi degilse) puan dusurur.
   function nameScore(query, name) {
     const q = norm(query), n = norm(name);
-    if (!q || !n) return 0;
+    if (!q || !n) return gameKey(query) && gameKey(query) === gameKey(name) ? 1 : 0;   // baska alfabeyle yazilan ad
     if (q === n) return 1;
     // "Good Pizza, Great Pizza - Cozy Cooking Simulator": tireden onceki ana ad tam esitse
     const main = norm(String(name).split(/\s[-–—]\s/)[0]);
@@ -486,7 +487,7 @@
   async function findLogos(game, opts) {
     const o = Object.assign({ max: 3, log: () => {} }, opts || {});
     const name = resolveName(game);
-    const key = gameKey(game).replace(/\s+/g, '_') || 'oyun';
+    const key = gameKey(game).replace(/[^\p{L}\p{N}]+/gu, '_') || 'oyun';
     const out = [], tried = new Set();
     const add = async (url, source, title) => {
       if (out.length >= o.max || tried.has(url)) return;
@@ -557,7 +558,17 @@
   const EPISODE = /(^|\s)\d{1,4}\s*\.\s*b[öo]l[üu]m(?![\p{L}])/giu;
   // Turkce ek: GTA 5'TE, MINECRAFT'TA, CS2'DE, LOL'DE ...
   const SUFFIX = /['’`´]\s*(?:t[aeı]|d[aeı]|n[dt][ae]|[iıuü]n|[iıuü]|y[ae]|[ae]|l[ae]r[iı]?)(?![\p{L}])/iu;
-  const SKIP_NAME = /^(desktop|masaustu|videos?|videolar|captures?|recordings?|kayitlar|replays?|clips?|obs|radeon relive|nvidia|shadowplay|downloads?|indirilenler|edit|test|yeni|new|sequence|sekans|dizi|kayit|video|untitled|basliksiz|autocut test|ekran kaydi|screen ?recordings?|bandicam|fraps|dxtory|streamlabs|medal|outplayed|xbox game bar|discord|(google )?chrome|(mozilla )?firefox|(microsoft |ms)edge|opera( gx)?|(file |windows )?explorer|dosya gezgini)( \d+)?$/i;
+  const SKIP_NAME = /^(desktop|masaustu|videos?|videolar|captures?|recordings?|kayitlar|replays?|clips?|obs|radeon relive|nvidia|shadowplay|downloads?|indirilenler|edit|test|yeni|new|sequence|sekans|dizi|kayit|video|untitled|basliksiz|autocut test|ekran kaydi|screen ?recordings?|bandicam|fraps|dxtory|streamlabs|medal|outplayed|xbox game bar|discord|(google )?chrome|(mozilla )?firefox|(microsoft |ms)edge|opera( gx)?|(file |windows )?explorer|dosya gezgini|adobe .+|premiere( pro)?|after effects|davinci resolve|obs studio|steam|spotify|whatsapp|telegram( desktop)?|program manager)( \d+)?$/i;
+  // Gunluk sozle karisan kisaltmalar ("komik anlar lol", "iyi pizza yedik"): yalnizca adin tamami buysa, Turkce ek aliyorsa ("LOL'DE")
+  // ya da hemen ardindan bolum numarasi geliyorsa oyun sayilir
+  const EVERYDAY = new Set(['lol', 'repo', 'peak', 'mc', 'cs', 'cod', 'ets', 'ats', 'apex', 'iyi pizza', 'pz', 'r6', 'the forest'].map(norm));
+  const NUMBERED = String.raw`\s*(?:[-|:]\s*)?(?:#\s*\d|\d{1,4}\s*\.?\s*bolum|bolum\s*#?\d)`;
+  function meant(key, s) {
+    const t = fold(s.replace(/[’`´]/g, "'")).replace(/\s+/g, ' '), whole = norm(t.replace(/20\d\d[-. ]\d\d[-. ]\d\d.*$/, ' ').replace(new RegExp(NUMBERED + '.*$'), ' ').replace(/[-# ]*\d{1,3}\s*$/, ' '));
+    return whole === key || norm(t) === key || new RegExp(`(^|[^a-z0-9])${key}(?:${SUFFIX.source}|${NUMBERED})`, 'iu').test(t);
+  }
+  // Ad oldugu gibi bilinen bir oyun mu ("Grand Theft Auto V"): kayit programlari oyunun adini boyle yazar
+  const isGame = (name) => { const n = norm(name); return !!n && (Object.keys(KNOWN).some((k) => normKey(k) === n) || CATALOG.some((k) => normKey(k) === n)); };
   // Bir addan oyunu bulur: bilinen ad > Turkce ekten onceki kisim > kisa temiz ad. Bulamazsa ''.
   function gameFromName(raw, knownOnly) {
     const s = String(raw || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_]+/g, ' ').trim();
@@ -567,7 +578,7 @@
       let hit = '';
       for (const k of Object.keys(KNOWN)) {
         const nk = normKey(k);
-        if (nk.length >= 2 && n.includes(' ' + nk + ' ') && nk.length > hit.length) hit = nk;
+        if (nk.length >= 2 && n.includes(' ' + nk + ' ') && nk.length > hit.length && (!EVERYDAY.has(nk) || meant(nk, s))) hit = nk;
       }
       return hit;
     };
@@ -592,7 +603,7 @@
   // Oyunun arandigi kisa adlar ('Grand Theft Auto V' -> gta 5, gta v ...)
   const shortNames = (game) => { const k = norm(resolveName(game)); return Object.keys(ALIAS).filter((a) => norm(ALIAS[a]) === k && norm(a) !== k); };
 
-  const api = { shortNames, findLogos, suggest, SUGGEST_MIN, suggestGames, nameScore, MATCH_MIN, gameFromName, norm, resolveName, gameKey, pngInfo, ALIAS };
+  const api = { shortNames, findLogos, suggest, SUGGEST_MIN, suggestGames, nameScore, MATCH_MIN, gameFromName, isGame, norm, resolveName, gameKey, pngInfo, ALIAS };
   root.ACLOGO = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

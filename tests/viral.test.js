@@ -168,7 +168,7 @@ test('foreign letters never reach the subtitles even without the second hearing'
   assert.ok(/merhaba/i.test(p.runs[0].ass) && /dostlar/i.test(p.runs[0].ass));
 });
 test('English video: hook and Shorts title use English capitals', async (t) => {
-  const p = panel(t, { clips: [clip(0, 200, 0)], words: 'This is insane, look!'.split(' ').map((w, i) => word(2 + i * 0.5, w)), moments: [{ s: 0, e: 20, score: 90 }], set: ($) => { $('sublang').value = 'en'; $('vr_hook').checked = true; $('vr_hooktxt').value = ''; $('vr_hookdur').value = '3'; } });
+  const p = panel(t, { clips: [clip(0, 200, 0)], words: 'This is insane, look!'.split(' ').map((w, i) => word(2 + i * 0.5, w)), moments: [{ s: 0, e: 20, score: 90 }], set: ($) => { $('sublang').value = 'en'; $('vr_hook').checked = true; $('vr_hooktxt').value = ''; $('vr_hookdur').value = '3'; $('vr_hooktxt').value = ''; } });
   await p.U.exportList(await p.find());
   assert.match(p.runs[0].ass, /THIS IS INSANE/);
   assert.ok(!/THİS|İNSANE/.test(p.runs[0].ass + exported(p).join()));
@@ -204,4 +204,49 @@ test('the duck sound could not be made: the curse is muted instead of staying au
 test('mute ranges: neighbours join, nothing runs past the end', (t) => {
   const p = panel(t, curse), r = p.U._muteRanges([{ s: 1, e: 1.3 }, { s: 1.4, e: 1.8 }, { s: 9.9, e: 10.4 }], 0.06, 10).map((x) => Array.from(x, (v) => +v.toFixed(2)));
   assert.deepEqual(r, [[0.94, 1.86], [9.84, 10]]);
+});
+// Emin olunmayan soz (hic soylenmemis "Allah", anlasilmayan "(?)") yazida, dosya adinda ve kapakta da cikmaz
+const low = (s, text, p) => Object.assign(word(s, text), { p });
+const unsure = (ws) => ({ clips: [clip(0, 200, 0)], words: ws, moments: [{ s: 0, e: 20, score: 90 }], set: ($) => { $('vr_hook').checked = true; $('vr_cover').checked = true; $('vr_hookdur').value = '3'; $('vr_hooktxt').value = ''; } });
+for (const [name, bad] of [['a sacred word that was not said', low(2.5, 'Allah', 0.12)], ['an unreadable word', low(2.5, '(?)', 0)]]) {
+  test(`${name} stays out of the hook, the file name, the cover and the description`, async (t) => {
+    const seen = [], desc = [];
+    const p = panel(t, Object.assign(unsure([low(2, 'Oha', 0.9), bad, low(3, 'geldi!', 0.9)]), { win: {
+      ACSHCOVER: { CW: 1080, CH: 1920, reset() {}, setLogo() {}, make: async (f, text) => { seen.push(text); return null; }, paintAll: async () => {} }, ACMETA: { shortsDesc: async (l) => { desc.push(...l.map((x) => x.text)); } } } }));
+    await p.U.exportList(await p.find());
+    const text = [p.runs[0].ass, ...fs.readdirSync(p.dir), ...seen, ...desc].join('\n');
+    assert.doesNotMatch(text, /allah|\(\?\)|\(!\)/i);
+    assert.match(p.runs[0].ass, /OHA GELDİ/); assert.match(seen[0], /OHA GELDİ/); assert.equal(desc[0], 'Oha geldi!');
+  });
+}
+test('a title with the word "constructor" does not break the export', async (t) => {
+  const p = panel(t, { clips: [clip(0, 200, 0)], words: [word(2, 'merhaba')], moments: [{ s: 0, e: 20, score: 90, titles: ['The Constructor Fight'] }] });
+  const items = await p.find(); items.forEach((i) => { i.titles = ['The Constructor constructor Fight']; });
+  await p.U.exportList(items);
+  assert.match(fs.readdirSync(p.dir).filter((f) => /\.mp4$/.test(f))[0], /CONSTRUCTOR CONSTRUCTOR F/i);
+});
+test('Stop leaves no working files behind, and old ones are cleaned at the next start', async (t) => {
+  const p = panel(t, { clips: [clip(0, 200, 0)], words: [word(2, 'merhaba'), word(4, 'dostlar')], moments: [{ s: 0, e: 20, score: 90 }], set: ($) => { $('vr_hook').checked = true; $('vr_panel').checked = true; } });
+  const items = await p.find();
+  let saw = 0;
+  Object.assign(p.win, { ACSUBPANEL: {}, ACSTUDIO: { subSettings: () => ({ name: 'x' }) }, ACSTUDIOCORE: { shortPanelSpot: () => { saw = fs.readdirSync(p.dir).filter((f) => /\.ass$/.test(f)).length; p.st.cancel = true; throw new Error('dur'); } } });
+  for (const f of ['viral_9.ass', 'viral_9_kare0_s.jpg', 'viral_9.tmp.mp4', 'benim.jpg']) fs.writeFileSync(path.join(p.dir, f), 'x');
+  await assert.rejects(p.U.exportList(items));
+  assert.equal(saw, 2); assert.deepEqual(fs.readdirSync(p.dir).filter((f) => /^viral_/.test(f)), []);
+  assert.ok(fs.existsSync(path.join(p.dir, 'benim.jpg')));
+});
+for (const stop of [false, true]) test(`cover frames: ${stop ? 'after Stop no new ffmpeg starts' : 'one bad frame leaves no probe files'}`, async (t) => {
+  let grabs = 0;
+  const p = panel(t, { clips: [clip(0, 200, 0)], words: [word(2, 'merhaba')], moments: [{ s: 0, e: 20, score: 90 }], set: ($) => { $('vr_cover').checked = true; },
+    win: { ACSHCOVER: { CW: 1080, CH: 1920, reset() {}, setLogo() {}, make: async () => null, paintAll: async () => {} } } });
+  const run = p.A.runProc;
+  p.A.runProc = async (cmd, args) => {
+    const probes = args.filter((a) => /_kare\d+(_s)?\.jpg$/.test(a));
+    if (!probes.length) return run(cmd, args);
+    grabs++; probes.forEach((f) => fs.writeFileSync(f, 'x')); if (stop) p.st.cancel = true;
+    return { code: probes.length > 1 ? 1 : 0, text: '' };
+  };
+  const job = p.U.exportList(await p.find());
+  if (stop) { await assert.rejects(job); assert.equal(grabs, 1); } else await job;
+  assert.deepEqual(fs.readdirSync(p.dir).filter((f) => /_kare/.test(f)), []);
 });

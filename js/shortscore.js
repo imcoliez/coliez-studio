@@ -72,15 +72,17 @@
     if (s.length > room) s = (s.slice(0, room + 1).replace(/\s+\S*$/, '').slice(0, room).replace(/[\s.,!-]+$/, '') || s.slice(0, room)) + '!';
     return `${s || 'SHORTS'}${n > 1 ? ' ' + n : ''}${tag ? ' ' + tag : ''} #shorts`;
   }
-  const KIND_TAG = { komik: 'komik', gerilim: 'gerilim', aksiyon: 'aksiyon', saskinlik: 'oyunanları', basari: 'zafer', kayip: 'oyunanları' };
+  const KIND_TAG = { komik: 'komik', gerilim: 'gerilim', aksiyon: 'aksiyon', basari: 'zafer' }, KIND_TAG_EN = { komik: 'funny', gerilim: 'intense', aksiyon: 'action', basari: 'win' };
   // Oyunun en cok aranan kisa adi ('Grand Theft Auto V' -> '#gta5'); oyun bilinmiyorsa bos
   function gameTag(game, shortNames) {
     const plain = (s) => String(s || '').toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]/gu, ''), g = plain((shortNames || []).find((s) => plain(s).length >= 3) || game);
     return g && g.length <= TAG_MAX && !/^\d+$/.test(g) ? '#' + g : '';
   }
   const TAG_MAX = 22;
-  function tagsOf(game, kind, tag) {
-    return ['#shorts', tag || gameTag(game) || '#oyun', '#' + (KIND_TAG[kind] || 'oyunanları')];
+  // tr === false: video Turkce degil, etiketler Ingilizce
+  function tagsOf(game, kind, tag, tr) {
+    const en = tr === false;
+    return ['#shorts', tag || gameTag(game) || (en ? '#gaming' : '#oyun'), '#' + ((en ? KIND_TAG_EN : KIND_TAG)[kind] || (en ? 'gamingmoments' : 'oyunanları'))];
   }
   // Anin en vurucu TAM cumlesi (yapay zeka baslik yazamadiysa). words: [{text, s, e, p, seg}], bad(w): kufur / argo
   const HYPE = /(^|\s)(oha|vay|yok artık|olamaz|inanılmaz|nasıl|neden|niye|kaç|öldü|öldüm|geliyor|kaçtı|bitti|patladı)(\s|$)/i;
@@ -106,7 +108,7 @@
   }
   // items: [{span, cands: [baslik, ...]}], old: klasorun kaydi [{file, title, media, a, b}], has(ad): dosya var mi
   // -> [{title, base}] : ayni an eski adini korur, baska bir Shorts'un dosyasina asla yazilmaz
-  function nameAll(items, old, has, dir, tag) {
+  function nameAll(items, old, has, dir, tag, tr) {
     const taken = new Set(), key = (s) => s.toUpperCase(), res = items.map(() => null);
     items.forEach((it, i) => {
       const o = old.find((x) => !babble(x.title) && sameSpan(x, it.span) && !taken.has(key(x.file)) && has(x.file));
@@ -115,7 +117,7 @@
     items.forEach((it, i) => {
       if (res[i]) return;
       const free = (b) => !taken.has(key(b + '.mp4')) && !has(b + '.mp4') && !has(b + '_kapak.json');
-      const list = it.cands.filter(Boolean).concat(it.cands.some(Boolean) ? [] : ['EN İYİ AN!']);
+      const list = it.cands.filter(Boolean).concat(it.cands.some(Boolean) ? [] : [tr === false ? 'BEST MOMENT!' : 'EN İYİ AN!']);
       let got = list.map((title) => ({ title, base: fileBase(title, dir, 1, tag) })).find((x) => free(x.base));
       for (let n = 2; !got; n++) { const base = fileBase(list[0], dir, n, tag); if (free(base)) got = { title: list[0], base }; }
       taken.add(key(got.base + '.mp4'));

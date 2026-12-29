@@ -113,7 +113,16 @@
     return true;
   }
 
-  const api = { stripHalo, bestCorner, cornerAt, headOf, onHead, MATERIALS, materialOf, keyGreen, maskOk, covered, bestSpot, spotsOf, HIDE_MAX, LETTER_HIDE_MAX };
+  // Egim (Egim ayari) ve boy (Boyut ayari) blogu resmin disina tasirmasin: donmus kutusu kenar payiyla resme sigacak kadar kuculur, sonra iceri kaydirilir
+  const RIM_PAY = 0.02;
+  const turned = (w, h, a) => { const c = Math.abs(Math.cos(a || 0)), s = Math.abs(Math.sin(a || 0)); return { w: w * c + h * s, h: w * s + h * c }; };
+  const roomFor = (w, h, a, W, H) => { const t = turned(w, h, a); return Math.min(1, W * (1 - 2 * RIM_PAY) / t.w, H * (1 - 2 * RIM_PAY) / t.h); };
+  function inside(x, y, w, h, a, W, H) {
+    const t = turned(w, h, a), at = (c, half, L) => Math.max(L * RIM_PAY + half, Math.min(L * (1 - RIM_PAY) - half, c));
+    return { x: at(x + w / 2, t.w / 2, W) - w / 2, y: at(y + h / 2, t.h / 2, H) - h / 2 };
+  }
+
+  const api = { turned, roomFor, inside, stripHalo, bestCorner, cornerAt, headOf, onHead, MATERIALS, materialOf, keyGreen, maskOk, covered, bestSpot, spotsOf, HIDE_MAX, LETTER_HIDE_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -334,11 +343,14 @@
   }
   // Yazi bloku belirli bir yere oturunca satirlarin kutulari
   function place(g, o, spot, W, H) {
-    const box = { w: spot.w * W, h: spot.h * H }, block = FX.fitLayout(o.lines, measurer(g, o.font || FONT), Object.assign({ tilt: 0, skew: 0, persp: 0, stroke: 0, gap: 0.09, align: spot.align, scale: o.scale || 1 }, box));
+    const box = { w: spot.w * W, h: spot.h * H }, fit = (k) => FX.fitLayout(o.lines, measurer(g, o.font || FONT), Object.assign({ tilt: 0, skew: 0, persp: 0, stroke: 0, gap: 0.09, align: spot.align, scale: (o.scale || 1) * k }, box));
+    let block = fit(1);
     if (!block) return null;
-    const x = spot.align === 'left' ? spot.x * W : spot.align === 'right' ? (spot.x + spot.w) * W - block.width : spot.x * W + (box.w - block.width) / 2;
-    const y = spot.valign === 'top' ? spot.y * H : spot.valign === 'bottom' ? (spot.y + spot.h) * H - block.height : spot.y * H + (box.h - block.height) / 2;
-    const off = o.off || { x: 0, y: 0 };
+    const room = roomFor(block.width, block.height, o.tilt, W, H);
+    if (room < 1) block = fit(room);
+    const x0 = spot.align === 'left' ? spot.x * W : spot.align === 'right' ? (spot.x + spot.w) * W - block.width : spot.x * W + (box.w - block.width) / 2;
+    const y0 = spot.valign === 'top' ? spot.y * H : spot.valign === 'bottom' ? (spot.y + spot.h) * H - block.height : spot.y * H + (box.h - block.height) / 2;
+    const { x, y } = inside(x0, y0, block.width, block.height, o.tilt, W, H), off = o.off || { x: 0, y: 0 };   // elle surukleme oldugu gibi kalir
     return { block, x: x + off.x, y: y + off.y, w: block.width, h: block.height, letters: block.rows.flatMap((r) => letterBoxes(g, r, o.font || FONT).map((b) => ({ slot: r.slot, x: x + off.x + r.x + b.x, y: y + off.y + r.base - r.asc, w: b.w, h: r.asc }))) };
   }
   // Logonun yeri: yatayda en bos kose, dikeyde yazinin ustu (yer yoksa alti)

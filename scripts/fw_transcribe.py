@@ -5,6 +5,8 @@
 # wav: 16 kHz mono PCM. stdout: "P <saniye>" ilerleme satirlari, en sonda "DONE".
 # Not: initial_prompt BILEREK yok. Prompt'a yazilan kelimeler (ozellikle kufurler) Whisper'in
 # sessizlikte o kelimeleri uydurmasina yol aciyor; test edildi.
+import functools
+import gc
 import json
 import os
 import sys
@@ -12,6 +14,7 @@ try:
     sys.stdout.reconfigure(encoding='utf-8'); sys.stderr.reconfigure(encoding='utf-8')
 except Exception:
     pass
+import time
 import wave
 
 import numpy as np
@@ -134,6 +137,7 @@ def cuda_count():
         return 0
 
 
+CUDA_RETRY_SEC = 24 * 3600                        # olmayan deneme bir gun sonra yeniden yapilir: kart o an dolu olabilir
 CUDA_PROBE_TIMEOUT = 60                          # sn: eksik cuDNN/cuBLAS'ta surec asili kalabiliyor
 CUDA_COMPUTE_TYPES = ("float16", "int8_float16")  # sirayla denenir; ikisi de olmazsa CPU int8
 CUDA_PROBE_FILE = "cuda_probe.json"               # runtime klasorunde, ctranslate2 surumune gore onbellek
@@ -170,9 +174,9 @@ def _read_probe_cache(version):
     try:
         with open(os.path.join(_runtime_dir(), CUDA_PROBE_FILE), encoding="utf-8") as fh:
             d = json.load(fh)
-        if d.get("ct2") == version and "compute_type" in d:
+        if d.get("ct2") == version and "compute_type" in d and (d["compute_type"] or 0 <= time.time() - float(d.get("t") or 0) < CUDA_RETRY_SEC):
             return d
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         pass
     return None
 
@@ -183,7 +187,7 @@ def _write_probe_cache(version, compute_type):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump({"ct2": version, "compute_type": compute_type}, fh)
+            json.dump({"ct2": version, "compute_type": compute_type, "t": time.time()}, fh)
         os.replace(tmp, path)
     except OSError as e:
         print("cuda deneme sonucu kaydedilemedi:", e, file=sys.stderr, flush=True)
@@ -224,15 +228,42 @@ def cuda_compute_type(src):
     return found
 
 
+CPU_ONLY = ON_CUDA = False      # ON_CUDA: son acilan model NVIDIA kartta
+
+
+def cpu_retry(fn):
+    """Dinleme sirasinda NVIDIA kartin bellegi biterse is kaybolmaz: ayni is bir kez islemcide yapilir."""
+    @functools.wraps(fn)
+    def run(*a):
+        global CPU_ONLY
+        try:
+            return fn(*a)
+        except Exception as e:  # noqa: BLE001 - surucu / bellek hatasi
+            if not ON_CUDA:
+                raise
+            print("ekran karti yarida birakti, islemciyle bastan:", str(e)[-200:], file=sys.stderr, flush=True)
+        _MODEL.clear()
+        gc.collect()
+        CPU_ONLY = True
+        try:
+            return fn(*a)
+        finally:
+            CPU_ONLY = False
+    return run
+
+
 def load_model(src, threads, workers, extra):
     """NVIDIA varsa ayri surecte dogrulanan CUDA hesap turu (float16, sonra int8_float16), olmazsa CPU int8."""
     from faster_whisper import WhisperModel
 
-    ct = cuda_compute_type(src)
+    global ON_CUDA
+    ON_CUDA = False
+    ct = None if CPU_ONLY else cuda_compute_type(src)
     if ct:
         try:
             m = WhisperModel(src, device="cuda", compute_type=ct, num_workers=workers, **extra)
             print("cihaz: cuda (%s)" % ct, file=sys.stderr, flush=True)
+            ON_CUDA = True
             return m
         except Exception as e:
             print("ekran karti kullanilamadi, CPU ile devam:", e, file=sys.stderr, flush=True)
@@ -349,6 +380,7 @@ def split_points(speech, total, parts):
     return [0.0] + cuts + [total]
 
 
+@cpu_retry
 def run_full(audio, model_name, lang, speech):
     # Pencereler zaten birbirinden bagimsiz (condition_on_previous_text=False): ses uzun sessizliklerden
     # bolunup parcalar paralel taninir. 6 cekirdekte 3 parca x 2 cekirdek ~%19 daha hizli (test edildi).
@@ -360,7 +392,7 @@ def run_full(audio, model_name, lang, speech):
     bounds = split_points(speech, total, parts) if parts > 1 else [0.0, total]
     parts = len(bounds) - 1
     model = make_model(model_name, parts)
-    release = gpu_encoder.attach(model, CARD) if CARD and model_name in (gpu_encoder.MODEL, "turbo") and model.model.device == "cpu" else None
+    release = gpu_encoder.attach(model, CARD) if CARD and model_name in (gpu_encoder.MODEL, "turbo") and model.model.device == "cpu" and gpu_encoder.fits() else None
     done = [0.0] * parts
     langs = [None] * parts
     lock = threading.Lock()
@@ -442,6 +474,7 @@ def english(model, audio, lo, spans):
     return out
 
 
+@cpu_retry
 def run_refine(items, model_name, lang):
     # Her pencere ayri, kisa baglamla yeniden dinlenir: kelime zamani cok daha isabetli olur.
     # Pencereler birbirinden bagimsiz: 3'ten fazlaysa paralel taninir.
@@ -450,7 +483,7 @@ def run_refine(items, model_name, lang):
 
     workers = 3 if len(items) >= 3 and physical_cores() >= 4 else 1
     model = make_model(model_name, workers)
-    release = gpu_encoder.attach(model, CARD) if CARD and model_name in (gpu_encoder.MODEL, "turbo") and model.model.device == "cpu" else None
+    release = gpu_encoder.attach(model, CARD) if CARD and model_name in (gpu_encoder.MODEL, "turbo") and model.model.device == "cpu" and gpu_encoder.fits() else None
     fast = bool(release) or on_gpu()   # islemcide her soru saniyeler surer: sayisi sinirli
     lock = threading.Lock()
     count = [0]
@@ -484,6 +517,7 @@ def run_refine(items, model_name, lang):
 SCORE_MIN_FRAMES, SCORE_PAD, SCORE_MAX_FRAMES = 800, 200, 3000   # 100 kare = 1 sn
 
 
+@cpu_retry
 def run_score(items, model_name, lang):
     """Verilen yazilarin sese ne kadar uydugu: ses tanima modeline her yazi zorla okutulur, kelime parcalarinin
     olasilik toplami (log) doner. items: [{wav, texts: [yazi, ...]}] -> [[puan, ...]]; yuksek olan sese daha uygun.

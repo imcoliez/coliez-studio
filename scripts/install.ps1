@@ -18,25 +18,30 @@ if (-not $appData) { $appData = Join-Path $env:USERPROFILE 'AppData\Roaming' }
 $dst = (Join-Path $appData 'Adobe\CEP\extensions\ColiezAutoCut').TrimEnd('\')
 
 $ver = '?'
-try { [xml]$mf = Get-Content (Join-Path $src 'CSXS\manifest.xml') -Raw -Encoding UTF8; $ver = $mf.ExtensionManifest.ExtensionBundleVersion } catch { }
+try { [xml]$mf = Get-Content -LiteralPath (Join-Path $src 'CSXS\manifest.xml') -Raw -Encoding UTF8; $ver = $mf.ExtensionManifest.ExtensionBundleVersion } catch { }
 
 Write-Host ''
 Say "  Coliez Studio $ver kurulumu" "  Coliez Studio $ver setup"
 Write-Host '  ------------------------------------------------'
 Write-Host ''
 
-$pp = @(Get-ChildItem (Join-Path $env:ProgramFiles 'Adobe') -Directory -Filter 'Adobe Premiere Pro*' -ErrorAction SilentlyContinue)
+. (Join-Path $PSScriptRoot 'common.ps1')
+$ExtDir = $dst   # sonraki betikler parçaları kurulu eklentiye koyar (geçici pakete konan motor kurulum bitince silinirdi)
+$pp = @(Get-PremiereDirs)
 if ($pp.Count -eq 0) {
   Say '⚠ Bu bilgisayarda Premiere Pro bulunamadı. Eklenti yine kurulacak; Premiere kurulunca kendiliğinden görünür.' '⚠ Premiere Pro was not found on this PC. The extension is installed anyway and will show up once Premiere is installed.'
 } else {
   Say ('• Premiere bulundu: ' + (($pp | ForEach-Object { $_.Name }) -join ', ')) ('• Premiere found: ' + (($pp | ForEach-Object { $_.Name }) -join ', '))
+  $newest = ($pp | ForEach-Object { Get-PremiereMajor $_.FullName } | Measure-Object -Maximum).Maximum
+  if ($newest -gt 0 -and $newest -lt 22) {
+    Say '⚠ Bu Premiere sürümü eski: Coliez Studio, Premiere Pro 2022 ve sonrasında açılır. Premiere''i güncelleyince panel kendiliğinden görünür.' '⚠ This Premiere version is too old: Coliez Studio needs Premiere Pro 2022 or later. The panel shows up once Premiere is updated.'
+  }
 }
-$running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'Adobe Premiere Pro*' })
+$running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^Adobe Premiere( Pro)?( \(Beta\))?$' })
 
 # Kur.bat ile çalıştırıldıysa açılan paket imzalı dosya listesiyle doğrulanır (değiştirilmiş paket kurulmaz).
 # Geliştirici klasörü (.git) ve zaten kurulu klasörden çalıştırma hariç.
-if ($src -ine $dst -and -not (Test-Path (Join-Path $src '.git'))) {
-  . (Join-Path $src 'scripts\common.ps1')
+if ($src -ine $dst -and -not (Test-Path -LiteralPath (Join-Path $src '.git'))) {
   $bad = Test-PackageFiles $src
   if ($bad) {
     Say "⚠ Paket doğrulanamadı ($bad). Bu paket değiştirilmiş ya da eksik inmiş olabilir: kurulum yapılmadı. Kurulumu yalnızca resmi GitHub sayfasından (github.com/imcoliez/coliez-studio/releases) indir." "⚠ The package could not be verified ($bad). It may have been modified or downloaded incompletely: nothing was installed. Download the setup only from the official GitHub page (github.com/imcoliez/coliez-studio/releases)."
@@ -60,7 +65,7 @@ if ($src -ine $dst) {
   if (-not (Test-Path (Join-Path $dst '.git'))) {
     foreach ($d in @('js', 'jsx', 'scripts', 'CSXS')) {
       $sd = Join-Path $src $d; $dd = Join-Path $dst $d
-      if ((Test-Path $sd) -and (Test-Path $dd)) { & $Robocopy $sd $dd /E /PURGE /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XF .debug | Out-Null }
+      if ((Test-Path -LiteralPath $sd) -and (Test-Path -LiteralPath $dd)) { & $Robocopy $sd $dd /E /PURGE /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XF .debug | Out-Null }
     }
   }
   Say '  ✔ kopyalandı' '  ✔ copied'

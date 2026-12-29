@@ -14,6 +14,9 @@ import sys
 import threading
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vram  # noqa: E402
+
 MODEL = 'large-v3-turbo'
 ONNX = 'encoder_turbo_fp16.onnx'
 SMALL = 'encoder_turbo_q4f16.onnx'      # sesli arama: 0,85 GB (asli 1,66); karti ses ve yazi modeliyle paylasir. 71 kelimede 5 fark (asli 3), cumle basi 0,6 sn
@@ -192,6 +195,30 @@ def ready(name, small=False):
     """Bu is kartta yapilabilir mi. faster_whisper yuklenmeden ONCE cagrilir (onnxruntime surumu ona gore secilir)."""
     f = files(small=small) if sys.platform == 'win32' and name in (MODEL, 'turbo') else None
     return f if f and works(*f) and use_package(f[0]) else None
+
+
+ROOM, ROOM_WAIT = 1700 + vram.MARGIN, 5.0      # MiB: kodlayicinin tuttugu yer + hep bos kalacak pay / sn: kapanan yazi modelinin yeri bosalana kadar
+
+
+def fits():
+    """Kartta gercekten yer var mi (Windows sayaci). Yoksa islemcide dinlenir: kart tasarsa bilgisayar donar. Olculemezse denenir."""
+    la = os.environ.get('LOCALAPPDATA') or os.path.join(os.path.expanduser('~'), 'AppData', 'Local')
+    try:
+        with open(os.path.join(la, 'ColiezAutoCut', 'runtime', 'llama.txt'), encoding='utf-8-sig') as f:
+            dev = vram.devices(f.read().strip())
+    except (OSError, ValueError):
+        return True
+    if len(dev) != 1:
+        return True
+    until = time.monotonic() + ROOM_WAIT
+    while True:
+        used = vram.used_mib()
+        if used is None or dev[0][0] - used >= ROOM:
+            return True
+        if time.monotonic() > until:
+            print('kartta yer yok, islemciyle dinleniyor', file=sys.stderr, flush=True)
+            return False
+        time.sleep(0.4)
 
 
 def attach(model, found):

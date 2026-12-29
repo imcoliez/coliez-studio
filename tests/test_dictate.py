@@ -3,6 +3,7 @@ import os
 import sys
 import threading
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
 import dictate as D  # noqa: E402
@@ -49,6 +50,19 @@ class DictateTest(unittest.TestCase):
         m.to = ''
         m.n = 29
         self.assertIsNone(D.wait_for_cut(m, np, flag, lambda b: False, lambda **k: None, lambda s: None))
+
+    def test_a_silent_cable_ends_the_wait(self):
+        class Dead:
+            def read(self):
+                return b''
+        now = [0.0]
+        nap = lambda s: now.__setitem__(0, now[0] + s)
+        with mock.patch.object(D.time, 'monotonic', lambda: now[0]), self.assertRaises(D.Failed):
+            D.wait_for_cut(Dead(), None, 'yok-boyle-dosya', lambda b: False, lambda **k: None, nap)
+        self.assertLess(now[0], D.DEAF_SEC + 1)
+        fed = D.Fed()
+        self.assertFalse(fed.dry(b'0'))
+        self.assertFalse(fed.dry(b''))
 
     def test_early_text_is_used_only_for_the_same_ending(self):
         a = D.Ahead(lambda x: x + '!')

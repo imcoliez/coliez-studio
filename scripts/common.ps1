@@ -73,9 +73,9 @@ function Test-UpdateSignature([byte[]]$Data, [byte[]]$Sig) {
 # her dosya listede olmalı ve SHA256'sı tutmalı, listedeki her dosya bulunmalı. Dönüş: '' (tamam) ya da sorun metni.
 function Test-PackageFiles([string]$Root) {
   $sf = Join-Path $Root 'package.sig.json'
-  if (-not (Test-Path $sf)) { return 'imzalı dosya listesi yok (package.sig.json)' }
+  if (-not (Test-Path -LiteralPath $sf)) { return 'imzalı dosya listesi yok (package.sig.json)' }
   try {
-    $j = Get-Content $sf -Raw -Encoding UTF8 | ConvertFrom-Json
+    $j = Get-Content -LiteralPath $sf -Raw -Encoding UTF8 | ConvertFrom-Json
     $data = [Convert]::FromBase64String([string]$j.payload); $sig = [Convert]::FromBase64String([string]$j.sig)
   } catch { return 'imzalı dosya listesi okunamadı' }
   if (-not (Test-UpdateSignature $data $sig)) { return 'imza geçersiz' }
@@ -332,6 +332,21 @@ function Write-Ptr([string]$Name, [string]$Value) {
 }
 
 # Panel bir sürümde sorun görüp eskisine döndüyse o sürümü bad.json'a yazar; o sürüm bir daha kurulmaz.
+# Kurulu Premiere Pro klasörleri (2026'da adından "Pro" düştü; Elements ve Rush sayılmaz) ve ana sürüm numarası (bulunamazsa 0)
+function Get-PremiereDirs {
+  $pfs = @($env:ProgramFiles, $env:ProgramW6432) | Where-Object { $_ } | Select-Object -Unique
+  foreach ($pf in $pfs) {
+    Get-ChildItem -LiteralPath (Join-Path $pf 'Adobe') -Directory -Filter 'Adobe Premiere*' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^Adobe Premiere( Pro)?(\s*\(?(Beta|(CC )?\d{4})\)?)*$' }
+  }
+}
+function Get-PremiereMajor([string]$Dir) {
+  foreach ($n in @('Adobe Premiere Pro.exe', 'Adobe Premiere.exe', 'Adobe Premiere Pro (Beta).exe', 'Adobe Premiere (Beta).exe')) {
+    $p = Join-Path $Dir $n
+    try { if (Test-Path -LiteralPath $p) { return [int](Get-Item -LiteralPath $p).VersionInfo.FileMajorPart } } catch { }
+  }
+  return 0
+}
+
 function Get-Bad([string]$Kind) {
   if (-not (Test-Path (Join-Path $RT 'bad.json'))) { return @() }
   try {

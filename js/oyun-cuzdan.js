@@ -131,7 +131,18 @@
     const lv = V.gain(n, 'oyun', points(game, ev, res, now) + got.length * GOT_XP);
     return { w: lv.w, res, gain: base + bonus, bonus, got, run: res > 0 ? run : 0, up: lv.up };
   }
-  const api = { load, after, progress, LIST, GAMES, FIRST, REFILL };
+  // Geri alinan yere kadar yeniden oynanan hamleler basarimda ikinci kez sayilmaz. undone: {oyun: geri alinan en ileri hamle sayisi} (yerinde degisir)
+  function counted(undone, game, who, before, res) {
+    if (game === 'tavla' && (before.phase === 'at' || res.state.phase === 'at')) delete undone[game];   // tavlada geri alma yalnizca o tur icindedir: yeni zar yeni sayim
+    if (res.ev.indexOf('undo') >= 0) { undone[game] = Math.max(undone[game] || 0, before.past.length); return []; }
+    if (who !== 0 || !undone[game]) return res.ev;
+    const n = res.state.past.length;
+    if (n && n <= undone[game]) return res.ev.filter((e) => /^match/.test(e));
+    delete undone[game];
+    return res.ev;
+  }
+
+  const api = { counted, load, after, progress, LIST, GAMES, FIRST, REFILL };
   root.ACOCUZDAN = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

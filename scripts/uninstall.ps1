@@ -46,9 +46,16 @@ if ($RemoveFiles) {
   $root = Split-Path -Parent $RT   # %LOCALAPPDATA%\ColiezAutoCut
   $keep = @('panel', 'ayar', 'kanal', 'logos')
   if ($RemoveSettings) { $keep = @('panel') }
+  # sohbetler ve ayarlar ayrıca Premiere'in panel deposunda durur: yalnızca bu panelin klasörleri
+  $store = @()
+  if ($RemoveSettings -and $env:TEMP) {
+    $store = @(Get-ChildItem -LiteralPath (Join-Path $env:TEMP 'cep_cache') -Directory -Filter 'PPRO_*_com.coliez.autocut.main' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    foreach ($s in $store) { Remove-Item -LiteralPath $s -Recurse -Force -ErrorAction SilentlyContinue }
+  }
   # panel\ kalır: timeline'a konan abone panelleri oradan oynar, silinirse kullanıcının projelerinde "eksik ortam" çıkar
   if ((Split-Path -Leaf $root) -eq 'ColiezAutoCut' -and (Test-Path -LiteralPath $root)) {
     Get-ChildItem -LiteralPath $root -Force | Where-Object { $keep -notcontains $_.Name } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($hf -and (Test-Path -LiteralPath $hf)) { New-Item -ItemType Directory -Force -Path $RT | Out-Null; Write-Ptr 'hf_home.txt' $hf }   # kilitli model klasörünün yeri sonraki denemede bilinsin
     if (-not (Get-ChildItem -LiteralPath $root -Force -Recurse -File -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
   }
   if ((Test-Path (Join-Path $ext 'CSXS\manifest.xml')) -and -not (Test-Path (Join-Path $ext '.git'))) {
@@ -58,6 +65,7 @@ if ($RemoveFiles) {
   $left = @()
   if (Test-Path -LiteralPath $root) { $left += @(Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue | Where-Object { $keep -notcontains $_.Name } | ForEach-Object { $_.FullName }) }
   if ($hf -and (Test-Path -LiteralPath $hf) -and $hf -match '\\(hf-[0-9a-f]{10}|ColiezAutoCut-[0-9a-f]{10}\\hf)$') { $left += $hf }
+  $left += @($store | Where-Object { Test-Path -LiteralPath $_ })
   if ((Test-Path -LiteralPath $ext) -and -not (Test-Path (Join-Path $ext '.git'))) { $left += $ext }
   if ($left.Count) {
     Say ('⚠ Bazı dosyalar kullanımda olduğu için silinemedi: ' + ($left -join ', ') + '. Premiere''i kapatıp tekrar çalıştır.') ('⚠ Some files are in use and could not be removed: ' + ($left -join ', ') + '. Close Premiere and run this again.')

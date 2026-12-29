@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
@@ -273,6 +274,89 @@ class Live(unittest.TestCase):
             open(eye + '.ok', 'w').close()
             self.assertEqual(llm.eyes(model), eye)
             self.assertEqual(llm.eyes(os.path.join(d, 'baska.gguf')), '')
+
+    def chat_when(self, shared, gone, fails):
+        """Ilk cevap 'fails' hatasiyla kesilir: (acilan sunucu sayisi, istek boylari, son olay)"""
+        made, sizes, said = [], [], []
+
+        class Fake:
+            cpu = tight = call = blind = False
+
+            def __init__(self, *a):
+                made.append(self)
+                self.shared = shared and len(made) == 1
+
+            def context(self):
+                return 16384 if self.shared else 8192
+
+            def _shared_gone(self):
+                if gone:
+                    self.shared = False
+                return gone
+
+            def close(self):
+                pass
+
+        def answer(m, msgs, *a):
+            sizes.append(sum(len(x['content']) for x in msgs))
+            if len(sizes) == 1:
+                raise fails
+            return 'İyiyim, sen nasılsın?'
+        old = [{'role': r, 'content': 'laf ' * 900} for r in ('user', 'assistant') * 8]
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'is.json')
+            with open(p, 'w', encoding='utf-8') as f:
+                json.dump({'system': 'Kısa konuş.', 'messages': old + [{'role': 'user', 'content': 'selam'}]}, f)
+            with mock.patch.object(llm, 'Llm', Fake), mock.patch.object(llm, 'progress', lambda **k: said.append(k)), mock.patch.object(bot, 'answer', answer), \
+                    mock.patch.object(bot, 'note', lambda *a: ''), mock.patch.object(sys, 'argv', ['bot.py', '--input', p, '--llama', 'x', '--model', 'y']):
+                bot.main()
+        return len(made), sizes, [k for k in said if k['asama'] == 'tamam'][-1]['metin']
+
+    def test_slow_or_heavy_sites_do_not_hold_the_chat(self):
+        now = [0.0]
+
+        class Site:
+            def __init__(self, kind):
+                self.kind, self.headers = kind, self
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def get_content_type(self):
+                return self.kind
+
+            def get_content_charset(self):
+                return 'utf-8'
+
+            def read1(self, n):
+                if self.kind == 'video/mp4':
+                    raise AssertionError('indirilmemeliydi')
+                now[0] += 1.5
+                return b'a'
+
+        def ask(kind):
+            now[0] = 0.0
+            site = Site(kind)
+            opener = mock.Mock(open=lambda *a, **k: site)
+            with mock.patch.object(w.time, 'monotonic', lambda: now[0]), mock.patch.object(w.urllib.request, 'build_opener', lambda *a: opener), mock.patch.object(w, 'OPENER', opener, create=True):
+                return w.get('https://example.com/a')
+        self.assertEqual(ask('video/mp4'), ('', 'video/mp4'))
+        self.assertRaises(OSError, ask, 'text/html')
+        self.assertLess(now[0], w.TOTAL_WAIT + 2)
+
+    def test_a_second_model_never_opens_beside_a_living_one(self):
+        refused = urllib.error.HTTPError('http://127.0.0.1', 400, 'cok uzun', {}, None)
+        for gone, fails in ((False, refused), (True, OSError('kapandi'))):
+            made, sizes, text = self.chat_when(True, gone, fails)
+            self.assertEqual((made, text), (1, 'İyiyim, sen nasılsın?'))
+            self.assertLess(sizes[1], sizes[0])
+            self.assertLess(sizes[1], 8192 * bot.CHARS_PER_TOKEN)
+
+    def test_own_dead_server_is_opened_again(self):
+        self.assertEqual(self.chat_when(False, False, OSError('kapandi'))[0], 2)
 
 
 

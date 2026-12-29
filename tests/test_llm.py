@@ -21,6 +21,44 @@ def test_event_schema_only_allows_real_stamps():
     assert st.timeline([{'s': 75, 't': 'selam'}])[0] and sw.STAMP.match(st.timeline([{'s': 75, 't': 'selam'}])[0])
 
 
+def test_card_reserve_survives_the_second_try():
+    calls, old = [], sw.vram.plan
+
+    def start(exe, model, layers, *extra):
+        calls.append(extra)
+        if len(calls) == 1:
+            raise RuntimeError('desteklenmiyor')
+    m = object.__new__(sw.Llm)
+    m.cpu, m._start = False, start
+    sw.vram.plan = lambda exe: (['-fitt', '1500'], 4000)
+    try:
+        m._start_gpu('x', 'y', -1)
+    finally:
+        sw.vram.plan = old
+    assert calls[0][0] == sw.KV_Q8 + ('-fitt', '1500') and calls[1] == (('-fitt', '1500'),)
+
+
+def test_processor_build_is_known_as_processor():
+    import tempfile
+    old = os.environ.get('LOCALAPPDATA')
+    with tempfile.TemporaryDirectory() as d:
+        os.environ['LOCALAPPDATA'] = d
+        try:
+            rt = os.path.join(d, 'ColiezAutoCut', 'runtime')
+            os.makedirs(rt)
+            exe = os.path.join(rt, 'llama-server.exe')
+            open(exe, 'w').close()
+            assert not sw.only_cpu(exe)
+            with open(os.path.join(rt, 'llama_cpu.txt'), 'w', encoding='utf-8') as f:
+                f.write(exe)
+            assert sw.only_cpu(exe) and sw.only_cpu(exe.upper() if os.name == 'nt' else exe) and not sw.only_cpu(os.path.join(rt, 'gpu.exe'))
+        finally:
+            if old is None:
+                os.environ.pop('LOCALAPPDATA')
+            else:
+                os.environ['LOCALAPPDATA'] = old
+
+
 def test_cpu_server_pointer():
     import tempfile
     old = os.environ.get('LOCALAPPDATA')

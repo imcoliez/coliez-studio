@@ -11,7 +11,8 @@
 
   // vr: {words, flags:Set}; s,e: anin sinirlari (sn) -> o aralikta konusulanlar (kufurler cikarilmis)
   function momentText(vr, s, e) {
-    return vr.words.filter((w) => w.e > s - CTX_PAD && w.s < e + CTX_PAD && !(vr.flags && vr.flags.has(w))).map((w) => w.text).join(' ');
+    const ws = vr.words.filter((w) => w.e > s - CTX_PAD && w.s < e + CTX_PAD);
+    return (window.ACTRUST ? window.ACTRUST.trusted(ws, null) : ws).filter((w) => w.p !== 0 && !(vr.flags && vr.flags.has(w))).map((w) => w.text).join(' ');   // emin olunmayan soz kapak yazisina giremez
   }
   function badWords(vr) {
     const out = new Set();

@@ -141,7 +141,7 @@
       if (MARK[j.st]) i.appendChild(icon(MARK[j.st], 9));
       t.append(el('b', '', j.name), el('small', '', j.text || (j.st === 'now' ? T('Başlıyor') : j.st ? '' : T('Sırada'))));
       r.append(i, t);
-      if (j.st === 'now' && j.long) r.appendChild(btn('sec', T('Durdur'), () => { const b = $('all_stop').offsetParent ? $('all_stop') : $('stop'); b.onclick(); }));
+      if (j.st === 'now' && j.long) r.appendChild(btn('sec', T('Durdur'), () => X.stopNow()));
       c.appendChild(r);
     });
     return c;

@@ -15,7 +15,7 @@
   const DEFAULT_LIST = HELP.concat([
     '# --- cinsel küfürler ---',
     'sik*', 'hassiktir*', 'hasiktir*', 'skm', 'sktr', 'skrm', 'skeyim', 'skerim', 'sikerim',
-    '!sikke*', '!siklo*', '!siklam*', '!siklet*', '!siklik*', '!siklus*', '!sikatif*', '!sikint*',
+    '!sikke*', '!sikorsky*', '!siklo*', '!siklam*', '!siklet*', '!siklik*', '!siklus*', '!sikatif*', '!sikint*',
     'amk*', 'amq', 'aq', 'mk', 'mq', 'amın*', 'amına*', 'amina', 'aminakoy*', 'amcık*', 'amcığ*', 'amcik*', 'amcig*', 'amı', 'amkoy*',
     'amın* koy*', 'amın* kod*', 'amın* goy*', 'amına* koy*',
     'yarak*', 'yarağ*', 'yarra*', 'dalyarak*', 'dalyarağ*', 'dalyarrak*', 'dalyarrağ*',

@@ -440,6 +440,22 @@ def test_no_echo_in_a_sentence_and_no_capital_inside_a_word():
     assert not vm.near('Tundra Adlarını Kovalıyor', 'Tundra Adlarını KovalıYor') and vm.near('Haydut Saldısı', 'Haydut Saldırısı')
 
 
+def test_suffix_follows_the_spoken_number():
+    for w, last in (('1800', 'yüz'), ('20', 'yirmi'), ('100', 'yüz'), ('40', 'kırk'), ('5', 'beş'), ('CS2', 'iki'), ('2000', 'bin'), ('0', 'sıfır')):
+        assert vm.spoken_tail(w) == last, (w, vm.spoken_tail(w))
+
+
+def test_letter_e_is_a_key_only_when_alone():
+    assert 'E-spor' in vm.no_slang('E-spor turnuvasına katılıyoruz.') and 'E sınıfı' in vm.no_slang('E sınıfı bir araba alıyoruz.')
+
+
+def test_short_drafts_are_scored_for_their_own_length():
+    two = {'basliklar': ['A'], 'aciklama': 'Eve hep birlikte giriyoruz. Kapıyı sessizce zorla açıyoruz.', 'etiketler': []}
+    three = dict(two, aciklama='Eve hep birlikte giriyoruz. Kapıyı sessizce zorla açıyoruz. Polisten son anda kaçıyoruz.')
+    score = lambda d, n: vm.draft_score((json.dumps(d, ensure_ascii=False), True), set(), '', n)
+    assert score(two, 2) > score(three, 2) and score(three, 3) > score(two, 3)
+
+
 if __name__ == '__main__':
     n = 0
     for name, fn in sorted(globals().items()):

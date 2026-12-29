@@ -47,3 +47,10 @@ test('Shorts file base: valid on Windows, short enough in deep folders', () => {
     assert.ok(!/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(b));
   }
 });
+test('names and tags of an English video are English', () => {
+  assert.deepStrictEqual(N.tagsOf('', undefined, '', false), ['#shorts', '#gaming', '#gamingmoments']);
+  assert.deepStrictEqual(N.tagsOf('', 'komik', '', false), ['#shorts', '#gaming', '#funny']);
+  assert.deepStrictEqual(N.tagsOf('', undefined, '', true), ['#shorts', '#oyun', '#oyunanları']);
+  assert.strictEqual(N.nameAll([{ cands: [] }], [], () => false, '', '', false)[0].title, 'BEST MOMENT!');
+  assert.strictEqual(N.nameAll([{ cands: [] }], [], () => false, '')[0].title, 'EN İYİ AN!');
+});

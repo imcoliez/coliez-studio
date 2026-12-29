@@ -2834,7 +2834,7 @@
   // Kurulu parcalar (Python, faster-whisper, ffmpeg, modeller, yapay zekâ) eklentiyle ayni dugmeden denetlenir
   function checkParts(items) {
     const S = window.ACSTUDIO, parts = window.ACUPD.check({
-      fs, path, rt: runtimeDir(), core: readJson(path.join(extDir(), 'scripts', 'ai', 'core.json'), {}), status: readJson(path.join(runtimeDir(), 'status.json'), {}),
+      fs, path, rt: runtimeDir(), core: readJson(path.join(extDir(), 'scripts', 'ai', 'core.json'), {}), status: readJson(path.join(runtimeDir(), 'status.json'), {}), bad: readJson(path.join(runtimeDir(), 'bad.json'), {}),
       ai: { chat: !!(S && S.hasModel()), paint: !!(window.ACPAINT && window.ACPAINT.ready()), people: !!(window.ACPAINT && window.ACPAINT.seesPeople()), ytdlp: !!(S && S.P.ytdlp()), tts: !!(window.ACTTS && window.ACTTS.ready()) }
     });
     const box = $('updparts');

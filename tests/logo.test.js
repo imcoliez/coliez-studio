@@ -150,3 +150,14 @@ test('gameFromName: a different game that contains a known name is not mistaken 
   for (const [t, g] of Object.entries(cases)) assert.strictEqual(L.gameFromName(t, true), g, t);
   assert.strictEqual(L.gameFromName('rust gibi paslı bir gün', true), '');
 });
+test('gameFromName: an everyday word is not a game unless it is clearly meant', () => {
+  for (const t of ['komik anlar lol', 'tarkov repo', 'zula peak anları', 'mc baba', 'iyi pizza yedik']) assert.strictEqual(L.gameFromName(t, true), '', t);
+  const cases = { "LOL'DE PENTA": 'League of Legends', lol: 'League of Legends', 'LOL #5': 'League of Legends', 'REPO bölüm 3': 'R.E.P.O.', "İYİ PİZZA'DA ZENGİN OLDUK": 'Good Pizza, Great Pizza', 'PEAK 2026-12-20 10-00-00': 'PEAK' };
+  for (const [t, g] of Object.entries(cases)) assert.strictEqual(L.gameFromName(t, true), g, t);
+  assert.strictEqual(L.gameFromName('Adobe Premiere Pro 2025'), '');
+  assert.ok(L.isGame('Grand Theft Auto V') && L.isGame('gta 5') && !L.isGame('komik anlar lol') && !L.isGame(''));
+});
+test('gameKey: games written in other scripts do not share one key', () => {
+  assert.strictEqual(new Set(['原神', 'Сталкер', '黑神话：悟空', 'ゼルダ', ''].map(L.gameKey)).size, 5);
+  assert.strictEqual(L.nameScore('原神', '原神'), 1); assert.strictEqual(L.nameScore('原神', 'Сталкер'), 0);
+});

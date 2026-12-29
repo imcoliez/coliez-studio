@@ -30,7 +30,8 @@
     { id: 'isaret_koy', name: 'İşaret koy', d: 'timeline\'a işaret (marker) koyar', arg: 'zaman ya da not, boşsa imlecin yeri' },
     { id: 'sequence_ac', name: 'Sequence aç', d: 'projedeki bir sequence\'i açar', arg: 'sequence adı' },
     { id: 'proje_kaydet', name: 'Projeyi kaydet', d: 'Premiere projesini kaydeder' },
-    { id: 'duraklat', name: 'Duraklat', d: 'Hepsini yap sürerken duraklatır, duruyorsa sürdürür' },
+    { id: 'duraklat', name: 'Duraklat', d: 'süren Hepsini yap işini duraklatır' },
+    { id: 'devam', name: 'Devam et', d: 'duraklatılmış Hepsini yap işini sürdürür' },
     { id: 'durdur', name: 'Durdur', d: 'süren işi durdurur' }
   ];
   const coreOf = (id) => CORE.find((c) => c.id === id);
@@ -38,7 +39,7 @@
   // ---------- acik komutlar ----------
   const NUM = { bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, 'on bes': 15, one: 1, two: 2, three: 3, four: 4, five: 5, ten: 10 };
   const STOP = /^(?:(?:tamam|aga|hadi|isi|lutfen)\s)*(?:dur|durdur|iptal(?: et)?|vazgec|birak|stop|cancel)(?:\s(?:aga|agam|artik|lutfen|isi|hepsini))*$/;
-  const PAUSE = /^(?:duraklat|devam et|pause|resume)$/;
+  const PAUSE = /^(?:duraklat|pause)$/, RESUME = /^(?:devam et|resume)$/;
   const DO = /\b(?:yap|yapsana|yapar|baslat|baslasin|baslatsin|cikar|cikart|ciz|hazirla|uret|olustur|ver|bul|kes|sansurle|ekle|yaz|oku|make|create|start|find|add|write)(?:ir|ar|er|in|sin|sana|sene)?\b/;
   // Soru, olumsuz ya da ayrintili istek: anlami modele birakilir
   const ASK = /\b(?:nasil|neden|niye|nicin|ne|nerede|hangi|kac|mi|mu|musun|misin|yapma|yapmasin|baslatma|cikarma|kesme|ekleme|once|degil|ama|eger|how|why|what|which|dont|not)\b|\?/;
@@ -118,6 +119,7 @@
     if (!s || s.length > 160) return null;
     if (STOP.test(s)) return [{ id: 'durdur', deger: '' }];
     if (PAUSE.test(s)) return [{ id: 'duraklat', deger: '' }];
+    if (RESUME.test(s)) return [{ id: 'devam', deger: '' }];
     if (/\?/.test(text)) return null;
     const one = direct(s) || hop(text) || link(text) || gameName(text) || premiere(text) || wish(text, s);
     if (one) return [one];
@@ -189,7 +191,7 @@
     return { ok: !!String(raw).trim(), value: String(raw).trim(), text: String(raw).trim() };
   }
 
-  const NOW = ['durdur', 'duraklat', 'sekme_ac'];   // surmekte olan isi beklemez
+  const NOW = ['durdur', 'duraklat', 'devam', 'sekme_ac'];   // surmekte olan isi beklemez
   const instant = (jobs) => !!jobs && jobs.length > 0 && jobs.every((j) => NOW.indexOf(j.id) >= 0);
   const api = { fold, SKIP, parse, instant, related, line, fit, trim, wants, CORE, coreOf, RISKY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -261,9 +263,19 @@
     kanal_gec: (v) => window.ACCHANBAR.byName(v),
     metni_sese: (v, j) => { openTab($('tts_go')); return window.ACTTS.say(v, j.ses, j.tarz); },
     sekme_ac: (v) => { const w = fold(v), t = [...document.querySelectorAll('.tab')].find((x) => { const n = fold(x.textContent); return n.includes(w) || w.includes(n.split(' ')[0]); }); if (!w || !t) throw new Error(T('Böyle bir sekme yok.')); t.click(); window.ACBOT.show(false); },
-    duraklat: () => { if ($('all_pause').style.display === 'none') throw new Error(T('Duraklatılacak bir iş yok.')); return press('all_pause'); },
-    durdur: () => { if (!A.isBusy() && !window.ACSTUDIO.isRunning()) throw new Error(T('Süren bir iş yok.')); ($('all_stop').offsetParent ? $('all_stop') : $('stop')).onclick(); }
+    duraklat: () => pauseTo(true),
+    devam: () => pauseTo(false),
+    durdur: () => { if (!A.isBusy() && !window.ACSTUDIO.isRunning() && !allOn()) throw new Error(T('Süren bir iş yok.')); stopNow(); }
   };
+  // Duraklatilmis Hepsini yap mesgul gorunmez ve dugmesi baska sekmede gizli olabilir: hangi dugmeye basilacagini dugmenin gorunurlugu degil isin kendisi soyler
+  function allOn() { return !!(window.ACALL && window.ACALL.isRunning()); }
+  function stopNow() { $(allOn() ? 'all_stop' : 'stop').onclick(); }
+  // Dugme ac/kapa calisir: istenen durumdaysa basilmaz, yoksa "devam et" suren isi duraklatirdi
+  function pauseTo(on) {
+    if (!allOn() || $('all_pause').style.display === 'none') throw new Error(T(on ? 'Duraklatılacak bir iş yok.' : 'Duraklatılmış bir iş yok.'));
+    if (window.ACALL.paused() === on) throw new Error(T(on ? 'Zaten duraklatıldı.' : 'Zaten sürüyor.'));
+    return press('all_pause');
+  }
   const IDLE_CHECK = 400;
   const idle = async (gone) => { while (A.isBusy() && !gone()) await new Promise((r) => setTimeout(r, IDLE_CHECK)); };
   const nameOf = (j) => { const c = coreOf(j.id), it = c ? null : j.it, v = clean(j.deger); return c ? `${T(c.name)}${c.arg && v ? `: ${v}` : ''}` : it ? (it.kind === 'button' ? it.name : `${it.name}: ${v}`) : j.id; };
@@ -296,5 +308,5 @@
     const stopped = A.isCancelled() && j.id !== 'durdur';
     return { ok: !stopped && !(bad.length && !good.length), text: stopped ? T('İptal edildi.') : (good.length ? good : bad).slice(-1).join('').replace(/^[✔⚠]\s*/, '') };
   }
-  window.ACBOTACTS = Object.assign(api, { collect, prepare, runOne });
+  window.ACBOTACTS = Object.assign(api, { stopNow, collect, prepare, runOne });
 })(typeof window !== 'undefined' ? window : globalThis);

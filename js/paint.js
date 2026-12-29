@@ -208,9 +208,11 @@ const near = writeRef(it.img, path.join(dir, `r${i}.jpg`), size, it.zoom || (it.
     const dir = path.join(A.outDir(), 'kapak_yazi'), id = Date.now().toString(36), inp = path.join(dir, `dilek_${id}.json`), out = path.join(dir, `dilek_${id}_sonuc.json`);
     fs.mkdirSync(dir, { recursive: true });
     try { fs.unlinkSync(out); } catch (e) { /* yok */ }
-    fs.writeFileSync(inp, JSON.stringify({ wish, text }), 'utf8');
-    await STUDIO().run(STUDIO().P.mainPy(), [STUDIO().P.script('cover_wish.py'), '--input', inp, '--out', out, '--llama', STUDIO().P.llama(), '--model', STUDIO().P.llm()], null, null);
-    return Object.assign(plain, JSON.parse(fs.readFileSync(out, 'utf8')));
+    try {
+      fs.writeFileSync(inp, JSON.stringify({ wish, text }), 'utf8');
+      await STUDIO().run(STUDIO().P.mainPy(), [STUDIO().P.script('cover_wish.py'), '--input', inp, '--out', out, '--llama', STUDIO().P.llama(), '--model', STUDIO().P.llm()], null, null);
+      return Object.assign(plain, JSON.parse(fs.readFileSync(out, 'utf8')));
+    } finally { for (const f of [inp, out]) try { fs.unlinkSync(f); } catch (e) { /* yok */ } }
   }
 
   // ---------- secili kapagin duzenleme satirlari (uzun video ve Shorts ayni kodu kullanir) ----------

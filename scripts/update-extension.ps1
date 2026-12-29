@@ -70,8 +70,11 @@ function Set-Bad([string]$Ver) {
 # robocopy: kaynak -> hedef, silmeden (kullanıcının modelleri vs. korunur)
 function Copy-Tree([string]$From, [string]$To, [string[]]$Extra) {
   New-Item -ItemType Directory -Force -Path $To | Out-Null
-  $argv = @($From, $To, '/E', '/R:2', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/XF', '.debug', '/XD', '.git') + $Extra
+  $argv = @($From, $To, '/E', '/R:2', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/XF', '.debug', 'manifest.xml', '/XD', '.git') + $Extra
   $code = Run $Robocopy $argv
+  if ($code -ge 8) { return $false }
+  # sürüm numarası (manifest) en son yazılır: kopya yarıda kesilirse eski sürüm görünür ve güncelleme yeniden denenir
+  $code = Run $Robocopy @((Join-Path $From 'CSXS'), (Join-Path $To 'CSXS'), 'manifest.xml', '/R:2', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
   return ($code -lt 8)
 }
 

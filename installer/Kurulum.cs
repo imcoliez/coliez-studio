@@ -1304,6 +1304,8 @@ namespace ColiezStudioSetup
 
     static class Program
     {
+        static System.Threading.Mutex Only;      // program acik kaldikca tutulur
+
         [STAThread]
         static void Main(string[] args)
         {
@@ -1323,6 +1325,15 @@ namespace ColiezStudioSetup
             {
                 try { MainForm.VerifyPackage(); File.WriteAllText(args[1], "OK"); }
                 catch (Exception ex) { File.WriteAllText(args[1], "FAIL " + ex.Message); }
+                return;
+            }
+#endif
+#if !PREVIEW
+            // iki kurulum penceresi ayni parcalari ayni dosyaya indirmesin
+            bool first; Only = new System.Threading.Mutex(true, @"Local\ColiezStudioKurulum", out first);
+            if (!first)
+            {
+                MessageBox.Show(Lang.T("Coliez Studio kurulumu zaten açık. Görev çubuğundan o pencereye geçebilirsin.", "Coliez Studio setup is already open. Switch to that window from the taskbar."), "Coliez Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 #endif

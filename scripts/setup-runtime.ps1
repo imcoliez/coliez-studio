@@ -169,6 +169,7 @@ function Install-Fw {
     $curNum = ($curVer -replace '^FWOK\s*', '').Trim()
     $pin = (Get-Core).faster_whisper.version
     if ($curNum -eq $pin) { Say "  ✔ güncel ($curNum)" "  ✔ up to date ($curNum)"; return $cur }
+    if ((Get-Bad 'python') -contains $pin) { Say "  ✔ $curNum kullanılıyor ($pin bu bilgisayarda sorun çıkarmıştı)" "  ✔ using $curNum ($pin caused problems on this PC)"; return $cur }
     Say "  Sabit sürüme geçiliyor: $pin (kurulu: $curNum)" "  Moving to the pinned version: $pin (installed: $curNum)"
   }
   $uv = Get-Uv
@@ -253,6 +254,7 @@ function Install-Ffmpeg {
   $dir = Join-Path $RT "ffmpeg-$($pin.version)"
   $exe = Join-Path $dir 'ffmpeg.exe'
   if ($curOk -and ($Mode -eq 'ensure' -or $cur -eq $exe)) { Say "  ✔ hazır ($($pin.version))" "  ✔ ready ($($pin.version))"; return $cur }
+  if ($curOk -and (Get-Bad 'ffmpeg') -contains $pin.version) { Say "  ✔ şimdiki ffmpeg kullanılıyor ($($pin.version) bu bilgisayarda sorun çıkarmıştı)" "  ✔ keeping the current ffmpeg ($($pin.version) caused problems on this PC)"; return $cur }
   Say "  ffmpeg $($pin.version) indiriliyor..." "  Downloading ffmpeg $($pin.version)..."
   $zip = Join-Path $RT $pin.dest
   $tmp = Join-Path $RT 'ffmpeg-tmp'
@@ -284,25 +286,15 @@ function Install-Ffmpeg {
 }
 
 # ---------------------------------------------------------------- 5) Premiere eklenti izni
-# Kurulu Premiere'lerin CEP (CSXS) sürümleri: CEPHtmlEngine.exe'nin ana sürümü; yoksa Premiere sürümünden tablo
+# Panelin çalıştığı CEP (CSXS) sürümleri: 11 ve 12, bir de kurulu Premiere'inki daha yeniyse o
 function Get-CepVersions {
-  $v = @()
-  $pfs = @($env:ProgramFiles, $env:ProgramW6432) | Where-Object { $_ } | Select-Object -Unique
-  foreach ($pf in $pfs) {
-    foreach ($d in @(Get-ChildItem (Join-Path $pf 'Adobe') -Directory -Filter 'Adobe Premiere Pro*' -ErrorAction SilentlyContinue)) {
-      $cep = Join-Path $d.FullName 'CEPHtmlEngine\CEPHtmlEngine.exe'
-      try {
-        if (Test-Path -LiteralPath $cep) { $m = (Get-Item -LiteralPath $cep).VersionInfo.FileMajorPart; if ($m -ge 6 -and $m -lt 100) { $v += $m }; continue }
-        $pp = Join-Path $d.FullName 'Adobe Premiere Pro.exe'
-        if (Test-Path -LiteralPath $pp) {
-          $maj = (Get-Item -LiteralPath $pp).VersionInfo.FileMajorPart
-          # Premiere 14 (2020) = CEP 9, 15 (2021) = CEP 10, 22-24 = CEP 11, 25+ = CEP 12
-          if ($maj -ge 25) { $v += 12 } elseif ($maj -ge 22) { $v += 11 } elseif ($maj -eq 15) { $v += 10 } elseif ($maj -ge 13) { $v += 9 }
-        }
-      } catch { }
-    }
+  $v = @(11, 12)   # Premiere 22-24 = CEP 11, 25+ = CEP 12: ikisi de hep açılır, Premiere sonradan yükseltilince panel kaybolmasın
+  foreach ($d in @(Get-PremiereDirs)) {
+    $cep = Join-Path $d.FullName 'CEPHtmlEngine\CEPHtmlEngine.exe'
+    try {
+      if (Test-Path -LiteralPath $cep) { $m = (Get-Item -LiteralPath $cep).VersionInfo.FileMajorPart; if ($m -ge 11 -and $m -lt 100) { $v += $m } }
+    } catch { }
   }
-  if ($v.Count -eq 0) { $v = @(9, 10, 11, 12) }   # Premiere bulunamadı (başka sürücüde ya da sonra kurulacak): 2020 ve sonrası hepsi açılır
   return @($v | Sort-Object -Unique)
 }
 function Read-CepRecord {

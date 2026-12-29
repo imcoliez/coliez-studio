@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -458,7 +459,7 @@ def main():
             if pic:
                 return L.progress(asama='tamam', metin=NO_EYES)
             chat = [{'role': x['role'], 'content': x['content']} for x in chat]
-        job = dict(job, messages=chat)
+        bare = job = dict(job, messages=chat)
         job = dict(job, system=system_text(job, m.cpu or m.tight or m.call, question))
         L.progress(asama='bot_dusunuyor')
         guide, fix = idea(job, '\n'.join([x['content'] for x in chat if x['role'] == 'user'][:-4:-1]))      # en yeni soz once: seri adi / numara az once soylenmis olabilir
@@ -490,32 +491,45 @@ def main():
             text += '\n\n(Bu bir sohbet. Panelden, sekmelerden, video kurgusundan söz etme; işe bağlama, yalnızca söylenene içten bir karşılık ver.)'
         if job.get('phone'):
             text += '\n\n(Telefondasınız, cevabın sesli söylenecek: en çok iki kısa cümle, liste ve yıldız yok. İlk cümle en çok beş kelimelik doğal bir karşılık olsun.)'
-        msgs = messages(dict(job, messages=chat[:-1] + [dict(chat[-1], content=text)]), ctx)
         temp = IDEA_TEMP if guide else 0.35
         most = 0 if guide else most_sentences(question, on_work, pic)
         if job.get('phone'):
             most = PHONE_MOST
-        if most:
-            msgs[-1] = dict(msgs[-1], content=msgs[-1]['content'] + '\n\n(En çok %d kısa cümleyle, gündelik ve düzgün Türkçeyle cevap ver. Bilmediğin sözcüğü uydurma.)' % (most - 1))
+
+        def pack(room):
+            """Istek, cevabi yazacak sunucunun hafizasina gore kisaltilir"""
+            job = dict(bare, system=system_text(bare, m.cpu or m.tight or m.call, question))
+            msgs = messages(dict(job, messages=chat[:-1] + [dict(chat[-1], content=text)]), room)
+            if most:
+                msgs[-1] = dict(msgs[-1], content=msgs[-1]['content'] + '\n\n(En çok %d kısa cümleyle, gündelik ve düzgün Türkçeyle cevap ver. Bilmediğin sözcüğü uydurma.)' % (most - 1))
+            return msgs
+
         def send(t):
             t = fix(t, False)
             if t:
                 L.progress(asama='bot', metin=t)
         try:
-            text = answer(m, msgs, send, stopped, L.LOCAL, temp, most)
-        except (OSError, http.client.HTTPException):
-            if pic and m.blind:
+            reply = answer(m, pack(ctx), send, stopped, L.LOCAL, temp, most)
+        except (OSError, http.client.HTTPException) as e:
+            refused = isinstance(e, urllib.error.HTTPError)
+            if pic and (m.blind or (m.shared and refused)):
                 return L.progress(asama='tamam', metin=NO_EYES)
-            # ortak sunucu kapandi ya da ekran karti bellegi yetmedi: kendi sunucusuyla bir kez daha
-            m.close()
-            os.environ.pop('COLIEZ_LLM_PORT', None)
-            m = L.Llm(a.llama, a.model)
+            shared = m.shared
+            if shared and not m._shared_gone():
+                room = m.context() // 2 if refused else m.context()      # ortak sunucu ayakta: yanina ikinci model acilmaz (kart tasar), istek kisaltilip ayni sunucuya yeniden sorulur
+            else:
+                if not shared:      # kendi sunucusu cevap veremedi (kart bellegi yetmedi): kapatilip yeniden acilir
+                    m.close()
+                    os.environ.pop('COLIEZ_LLM_PORT', None)
+                    m = L.Llm(a.llama, a.model)
+                room = m.context()
             try:
-                text = answer(m, msgs, send, stopped, L.LOCAL, temp, most)
+                reply = answer(m, pack(room), send, stopped, L.LOCAL, temp, most)
             except (OSError, http.client.HTTPException):
                 if not pic:
                     raise
                 return L.progress(asama='tamam', metin=NO_EYES)
+        text = reply
         if not fix(text) and not stopped():
             L.progress(asama='hata', mesaj='Cevap yazılamadı. Bir kez daha dene.')
             sys.exit(1)

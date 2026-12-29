@@ -25,6 +25,11 @@ test('old faster-whisper or ffmpeg asks for an update', () => {
   assert.ok(U.needsSetup(run(sandbox('1.2.1', '8.0'), ALL, true)));
   assert.ok(U.needsSetup(run(sandbox('1.2.1', '9.1'), ALL, false)));
 });
+test('a version that was rolled back on this PC is not offered again', () => {
+  const check = (bad) => U.check({ fs, path, rt: sandbox('1.1.0', '8.0'), core, status: { models: true }, ai: ALL, bad });
+  assert.ok(!U.needsSetup(check({ python: ['1.2.1'], ffmpeg: ['9.1'] })));
+  assert.ok(U.needsSetup(check({ python: ['1.2.0'], ffmpeg: ['9.1'] })) && U.needsSetup(check({})));
+});
 test('nothing installed: setup and the installer are both needed, cover AI alone is optional', () => {
   const empty = run(fs.mkdtempSync(path.join(os.tmpdir(), 'upd-')), {}, undefined);
   assert.ok(empty.every((p) => !p.ok) && U.needsSetup(empty) && U.needsExe(empty));

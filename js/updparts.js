@@ -2,20 +2,21 @@
 // Yayincilarin yeni surumlerine bilerek bakilmaz: denenmis ve SHA256'li surumler core.json'dadir, eklentiyle birlikte guncellenir.
 (function () {
   'use strict';
-  // o: { fs, path, rt (runtime klasoru), core (core.json), status (status.json), ai: { chat, paint, people, ytdlp, tts } }
+  // o: { fs, path, rt (runtime klasoru), core (core.json), status (status.json), bad (bad.json: sorun cikaran ve geri alinan surumler), ai: { chat, paint, people, ytdlp, tts } }
   // Donus: [{ ad, surum, ok, exe }]; exe: true ise panel degil kurulum programi tamamlar
   function check(o) {
-    const { fs, path, rt } = o, core = o.core || {}, st = o.status || {};
+    const { fs, path, rt } = o, core = o.core || {}, bad = o.bad || {}, st = o.status || {};
     const text = (f) => { try { return fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim(); } catch (e) { return ''; } };
     const exe = (name) => { const p = text(path.join(rt, name)), full = p && (path.isAbsolute(p) ? p : path.join(rt, p)); return full && fs.existsSync(full) ? full : ''; };
+    const undone = (kind, pin) => [].concat(bad[kind] || []).includes(pin);      // o surum kurulmaz: eldeki guncel sayilir
     const py = exe('python.txt'), env = py && path.dirname(path.dirname(py));
     const pyVer = env ? (text(path.join(env, 'pyvenv.cfg')).match(/^version(?:_info)?\s*=\s*([\d.]+)/m) || [])[1] || '' : '';
     const fwPin = (core.faster_whisper || {}).version || '', fw = py ? text(path.join(env, 'fw_version.txt')) || st.faster_whisper || '' : '';
     const ff = exe('ffmpeg.txt'), ffPin = (core.ffmpeg || {}).version || '', ffVer = ((ff || '').match(/ffmpeg-(\d[\d.]*)[\\/]/) || [])[1] || '';
     return [
       { ad: 'Python', surum: pyVer, ok: !!py },
-      { ad: 'Konuşma tanıma (faster-whisper)', surum: fw, ok: !!py && (!fwPin || fw === fwPin) },
-      { ad: 'ffmpeg', surum: ffVer, ok: !!ff && (!ffPin || !ffVer || ffVer === ffPin) },
+      { ad: 'Konuşma tanıma (faster-whisper)', surum: fw, ok: !!py && (!fwPin || fw === fwPin || undone('python', fwPin)) },
+      { ad: 'ffmpeg', surum: ffVer, ok: !!ff && (!ffPin || !ffVer || ffVer === ffPin || undone('ffmpeg', ffPin)) },
       { ad: 'Konuşma modelleri', surum: '', ok: st.models === true },
       { ad: 'Yazı yapay zekâsı (sohbet, başlık, anlar)', surum: '', ok: !!o.ai.chat, exe: true },
       { ad: 'Kapak çizen yapay zekâ', surum: '', ok: !!o.ai.paint, exe: true, istege: true },

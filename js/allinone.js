@@ -457,5 +457,5 @@
   function pauseText(s) { $('all_pause').textContent = $('bpause').textContent = T(s); }
   $('bpause').onclick = () => $('all_pause').onclick();
   $('all_go').onclick = () => runAll();
-  window.ACALL = { runAll, isRunning: () => running };
+  window.ACALL = { runAll, isRunning: () => running, paused: () => pauseReq || !!resumeFn };
 })();

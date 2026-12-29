@@ -176,7 +176,7 @@ test('genis liste: kufurler ve ifadeler yakalanir', () => {
 
 test('genis liste: normal kelimeler karismaz', () => {
   const r = S.parseRules(S.DEFAULT_LIST + '\n' + S.INSULT_LIST);
-  const ok = ['götür', 'götürdük', 'Göteborg', 'gotik', 'sikke', 'siklet', 'siklamen', 'siklon', 'sikinti', 'sıkıntı', 'sıkıcı',
+  const ok = ['götür', 'götürdük', 'Göteborg', 'gotik', 'sikke', 'siklet', 'Sikorsky', 'sikorskyler', 'siklamen', 'siklon', 'sikinti', 'sıkıntı', 'sıkıcı',
     'yaramaz', 'yaram', 'yarar', 'yarasa', 'yarattı', 'malzeme', 'mallar', 'mali', 'malum', 'amin', 'amca', 'amaç', 'amir',
     'amiral', 'amatör', 'ambulans', 'aminoasit', 'amonyak', 'ama', 'boks', 'bokser', 'salata', 'salça', 'cocktail', 'cockpit',
     'Dickens', 'aqua', 'taşa', 'taşıdı', 'ibni', 'enayiler'.slice(0, 3), 'yalaka', 'yalakalık', 'kahve', 'pickup', 'analiz',

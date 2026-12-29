@@ -98,7 +98,7 @@
     if (a.t === 'undo') {
       if (!s.past.length || (s.phase !== 'oyna' && s.phase !== 'tamam')) return null;
       const b = s.past[s.past.length - 1];
-      return { state: Object.assign({}, s, { pts: b.pts, left: b.left, last: b.last, phase: 'oyna', past: s.past.slice(0, -1) }), ev: [] };
+      return { state: Object.assign({}, s, { pts: b.pts, left: b.left, last: b.last, phase: 'oyna', past: s.past.slice(0, -1) }), ev: ['undo'] };
     }
     if (a.t !== 'move' || s.phase !== 'oyna') return null;
     const m = moves(s).find((x) => x.from === a.from && x.d === a.d);

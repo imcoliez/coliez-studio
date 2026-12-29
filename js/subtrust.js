@@ -7,7 +7,7 @@
   const ALONE = 0.1, SILENT = 0.35;                       // tek dinleyis; ikinci dinleyis o yeri tumden atlamis
   const SACRED_LOW = 0.45, SACRED_TOP = 0.6, SACRED_ALONE = 0.75;
   // Dini sozler: yanlis yazilirsa kisinin basini agritir, o yuzden daha siki kanit istenir
-  const SACRED = /^(v?allah|valla|billah|tallah|eyvallah|in[sş]allah|ma[sş]allah|bismillah|elhamd|estağfur|tövbe|yarab|rabb[iı]|resul|peygamber|hazreti|kur['’]?an(ı|da|dan|a|ın)?$|cami(?!a)|mescit|ezan|namaz|imam|cuma(ya|da)?$|secde|abdest|oruç|ramazan|kabe|haram$|helal|günah|cennet|cehennem|şeytan|melek(ler)?$|hristiyan|kilise|papaz|haç$|isa$|musa$|muhammed|tanrı|ayet|sure(si)?$|mübarek|kafir|gavur|müslüman)/;
+  const SACRED = /^(v?allah|valla|billah|tallah|eyvallah|in[sş]allah|ma[sş]allah|bismillah|elhamd|estağfur|tövbe|yarab|rabb[iı]|resul|peygamber|hazreti|kur['’]?an(ı|da|dan|a|ın)?$|cami(?!a)|mescit|ezan|namaz|imam|cuma(ya|da)?$|secde|abdest|oruç|ramazan|kabe|haram$|helal|günah|cennet|cehennem|şeytan|melek(ler)?$|hristiyan|kilise|papaz|haç$|isa$|musa$|muhammed|tanrı|ayet|sure(si)?$|mübarek|kafir|gavur|müslüman|[aâ]min$|dua(m|n|lar|ya|yı|sı)?$)/;
   const low = (t) => String(t || '').toLocaleLowerCase('tr').replace(/â/g, 'a').replace(/î/g, 'i').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   const sacred = (t) => String(t || '').split(/\s+/).some((w) => SACRED.test(low(w)));
   // Karsilastirma anahtari: uzatma ('yaaa'), agiz ('geliyor' / 'geliyo', 'bir' / 'bi') farki sayilmaz
@@ -75,10 +75,11 @@
     }, words);
   }
   // Turkce okunusuyla yazilmis Ingilizce sozler (Turkcede boyle kelime yok): dogru yazilisi
-  const SPOKEN = { nays: 'nice', gud: 'good', geym: 'game', hedşot: 'headshot', hetşot: 'headshot', headşot: 'headshot', letsgo: "let's go", ledsgo: "let's go", sori: 'sorry', tenkyu: 'thank you', tenkyuu: 'thank you', senkyu: 'thank you',
+  // __proto__: null -> "constructor" gibi sozler nesnenin hazir alanlarina denk gelmesin
+  const SPOKEN = { __proto__: null, nays: 'nice', gud: 'good', geym: 'game', hedşot: 'headshot', hetşot: 'headshot', headşot: 'headshot', letsgo: "let's go", ledsgo: "let's go", sori: 'sorry', tenkyu: 'thank you', tenkyuu: 'thank you', senkyu: 'thank you',
     pliz: 'please', helo: 'hello', gayz: 'guys', gays: 'guys', bradır: 'brother', brader: 'brother', apgreyd: 'upgrade', upgreyd: 'upgrade', apgreyt: 'upgrade', seyv: 'save', loding: 'loading', leving: 'leaving', mayngıraft: 'Minecraft', maynkraft: 'Minecraft', stim: 'Steam', diskort: 'Discord', insitagram: 'Instagram' };
   // Turkcesi yanlis yazilan sozler ve bitisik yazilan soru eki ("görürmüsün")
-  const TURKISH = { santranç: 'satranç', yanlız: 'yalnız', herkez: 'herkes', şöför: 'şoför', süpriz: 'sürpriz', orjinal: 'orijinal', birşey: 'bir şey', hiçbirşey: 'hiçbir şey', herşey: 'her şey', herşeyi: 'her şeyi', birşeyler: 'bir şeyler', olurmu: 'olur mu', şuan: 'şu an', şuanda: 'şu anda', yada: 'ya da' };
+  const TURKISH = { __proto__: null, santranç: 'satranç', yanlız: 'yalnız', herkez: 'herkes', şöför: 'şoför', süpriz: 'sürpriz', orjinal: 'orijinal', birşey: 'bir şey', hiçbirşey: 'hiçbir şey', herşey: 'her şey', herşeyi: 'her şeyi', birşeyler: 'bir şeyler', olurmu: 'olur mu', şuan: 'şu an', şuanda: 'şu anda', yada: 'ya da' };
   const ASK = /^(\p{L}*(?:[ıiuüae]r|yor|m[ıiuü]ş))(m[ıiuü]s[ıiuü]n(?:[ıiuü]z)?)$|^(\p{L}*yor|var|yok|değil)(m[ıiuü])$/iu;
   function turkish(word) {
     const m = String(word).match(/^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u);

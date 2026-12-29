@@ -100,12 +100,28 @@ class Mic:
         self.mm.waveInClose(self.h)
 
 
+DEAF_SEC = 3.0      # sn: mikrofon bu kadar hic ses vermezse (kablosu cikti, uyku) dinleme biter; sessiz oda bunu tetiklemez, sessizlik de ses verisidir
+
+
+class Fed:
+    """Mikrofondan en son ne zaman veri geldi"""
+
+    def __init__(self):
+        self.at = time.monotonic()
+
+    def dry(self, got):
+        if got:
+            self.at = time.monotonic()
+        return not got and time.monotonic() - self.at > DEAF_SEC
+
+
 def loudness(np, x):
     return round(20 * float(np.log10(max(1e-5, float(np.sqrt(np.mean(x * x)))))), 1) if len(x) else -100.0
 
 
 def wait_for_cut(mic, np, flag, speech, tell, nap=time.sleep):
     """Chat Coliez konusurken bekler. (dur dosyasi, o ana kadarki ses) ya da vazgecildiyse None"""
+    fed = Fed()
     raw, since, talking, look, back = b'', 0, False, int(WAIT_LOOK * SR) * 2, int(KEEP_BACK * SR) * 2
     while True:
         got = mic.read()
@@ -118,6 +134,8 @@ def wait_for_cut(mic, np, flag, speech, tell, nap=time.sleep):
                     return to, raw[-back:]
                 nap(0.01)
             return None
+        if fed.dry(got):
+            raise Failed(NO_MIC)
         if not got:
             nap(0.03)
             continue
@@ -267,9 +285,14 @@ def hear(a, flag, box):
         segs, _ = box['model'].transcribe(x, language=box['lang'], beam_size=5, without_timestamps=True, condition_on_previous_text=False, vad_filter=True)
         return kept(segs, a.loop)
     ahead = Ahead(write, lambda t: say(asama='ses_metin', metin=t))
+    fed = Fed()
     try:
         while len(raw) < MAX_SEC * SR * 2 and not (flag and os.path.exists(flag)) and 'error' not in box:
             got = mic.read()
+            if fed.dry(got):
+                if heard:
+                    break           # soylenen kisim yaziya dokulur
+                raise Failed(NO_MIC)
             if not got:
                 time.sleep(0.03)
                 continue
