@@ -22,7 +22,7 @@
 
   // ---------- kalite ve fps secimi ----------
   // Hazir ayar dosyasi (.epr) duz XML'dir. "Kaynakla ayni" kutulari tek sayinin bitleridir: boy, fps, alan, oran, standart, profil, seviye.
-  const TICKS = 254016000000, SIZE = 1, FPS = 2, LEVEL = 64;
+  const TICKS = 254016000000, SIZE = 1, FPS = 4, LEVEL = 64;
   const SIDES = [720, 1080, 1440, 2160], RATES = [30, 60];
   const MBIT = { 720: [8, 11], 1080: [14, 20], 1440: [24, 34], 2160: [45, 65] };   // [30, 60 fps]; YouTube'un tavsiyesinin biraz ustu
   const even = (n) => Math.round(n / 2) * 2;
@@ -31,6 +31,17 @@
     const short = Math.min(seq.w, seq.h), to = SIDES.indexOf(+side) >= 0 ? +side : 0, k = to ? to / short : 1, rate = RATES.indexOf(+fps) >= 0 ? +fps : 0;
     const sized = !!to && to !== short, timed = !!rate && Math.abs(rate - seq.fps) > 0.1, now = to || short, near = SIDES.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a));
     return { w: sized ? even(seq.w * k) : seq.w, h: sized ? even(seq.h * k) : seq.h, fps: timed ? rate : seq.fps, side: now, mbit: MBIT[near][(timed ? rate : seq.fps) > 40 ? 1 : 0], sized, timed };
+  }
+  // Premiere'in ikili alana koydugu dogrulama sayisi: her baytin CRC32'sinin son bayti yan yana. Uymazsa Premiere ayari hic kabul etmez
+  function checksum(bytes) {
+    let n = 0;
+    for (const b of bytes) {
+      let c = (b ^ 0xff) >>> 0;
+      c = (0xffffff00 | c) >>> 0;
+      for (let i = 0; i < 8; i++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+      n = n * 256 + ((~c >>> 0) & 255);
+    }
+    return n;
   }
   // Hazir ayarin metnine secimi yazar; beklenen satir bulunamazsa '' (o zaman Premiere'in kendi ayari oldugu gibi kullanilir)
   function patch(xml, p) {
@@ -52,6 +63,7 @@
       bits = bits.readInt32LE(0) & ~((p.sized ? SIZE : 0) | (p.timed ? FPS : 0) | (high ? LEVEL : 0));
       const out = Buffer.alloc(4); out.writeInt32LE(bits, 0);
       set('ADBEVideoMatchSource', 'ParamArbData', out.toString('base64'));
+      s = s.replace(/(<ParamArbData[^>]*Checksum=")\d+("[^>]*>)([^<]*)(?=<)/g, (m, a, b, v) => (v === out.toString('base64') ? a + checksum(out) + b + v : m));
       if (p.sized) { put('ADBEVideoWidth', p.w); put('ADBEVideoHeight', p.h); }
       if (p.timed) put('ADBEVideoFPS', Math.round(TICKS / p.fps));
       if (high) put('ADBEVideoMPEGProfileLevel', 52);
@@ -59,7 +71,9 @@
     return ok ? s : '';
   }
 
-  const api = { plan, patch, SIDES, RATES, choosePreset, parseLoud, parseBlack, badBlack };
+  // Cikan video istenen boyda ve fps'te mi (v: olculen {w, h, fps}); olculemeyen deger sorun sayilmaz
+  const asked = (v, p) => (!v.w || !v.h || (Math.abs(v.w - p.w) <= 2 && Math.abs(v.h - p.h) <= 2)) && (!v.fps || Math.abs(v.fps - p.fps) < 0.6);
+  const api = { asked, plan, patch, checksum, SIDES, RATES, choosePreset, parseLoud, parseBlack, badBlack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   const A = root.ACF, U = root.ACTOOLS_UI;
   if (!A || !U || typeof document === 'undefined') return;
@@ -129,7 +143,7 @@
     if ((await freeSpace(dir)) < need) throw new Error(`${T('Diskte yer yok: render için gereken yer yaklaşık')} ${Math.ceil(need / GB)} GB.`);
     const safe = String(name).replace(/[<>:"/\\|?*%\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'video', out = freeName(dir, safe), t0 = Date.now();
     log(`${T('Render alınıyor')}: ${path.basename(out)} (${fmt(info.end)})...`);
-    log(`${T('Kalite')}: ${want.w}x${want.h}, ${Math.round(want.fps * 100) / 100} fps, ${want.mbit} Mbit`);
+    log(`${T('Kalite')}: ${want.w}x${want.h}, ${Math.round(want.fps * 100) / 100} fps`);
     const preset = myPreset(base, want), tick = setInterval(() => { $('info').textContent = `${T('Render alınıyor')}: ${fmt((Date.now() - t0) / 1000)} ${T('geçti')}`; }, 1000);
     try {
       const go = async (file) => { const raw = String(await A.evalJSXTimeout('toolRender(' + JSON.stringify({ seqId: info.seqId, out, preset: file }) + ')', DAY)), q = raw.split('|'); return q[0] === 'OK' ? '' : q.slice(1).join(' ') || raw; };
@@ -141,6 +155,7 @@
     A.probeAgain(out);      // ayni adla daha once render alinmis olabilir
     const got = await A.probeMedia(out);
     if (!got.video || Math.abs(got.duration - info.end) > 2) throw new Error(`${T('Render yarım kaldı')}: ${fmt(got.duration || 0)} / ${fmt(info.end)}`);
+    if (!asked(got.video, want)) log('⚠ ' + T('Video çıktı ama seçtiğin kalitede değil: ') + `${got.video.w}x${got.video.h}, ${got.video.fps} fps`);
     const m = await master(out, got.duration);
     log(`✔ ${T('Render hazır')} (${fmt((Date.now() - t0) / 1000)}): ${out}`);
     return { file: out, dur: got.duration, black: m.black };

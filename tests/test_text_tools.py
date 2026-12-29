@@ -62,6 +62,24 @@ def test_address_words_are_people_only_when_declined():
     assert not st.address_as_person('Lanet babacan ustalık lansman', talk)
 
 
+class Slow:
+    def __init__(self, slots):
+        self.n = slots
+
+    def slots(self):
+        return self.n
+
+
+def test_one_at_a_time_stops_at_the_first_flawless_draft():
+    pts, seen = [2.0, 5.0, 9.0], []
+    draft = lambda i: seen.append(i) or i  # noqa: E731
+    assert st.best_draft(Slow(1), draft, 3, lambda i: pts[i], 4.5) == 1 and seen == [0, 1]
+    seen.clear()
+    assert st.best_draft(Slow(1), draft, 3, lambda i: pts[i], 99) == 1 and seen == [0, 1]         # kusurluysa ikincisi de yazilir, iyisi alinir
+    seen.clear()
+    assert st.best_draft(Slow(3), draft, 3, lambda i: pts[i], 4.5) == 2 and seen == [0, 1, 2]     # kart genis: hicbir sey degismez
+
+
 if __name__ == '__main__':
     n = 0
     for name, fn in sorted(globals().items()):

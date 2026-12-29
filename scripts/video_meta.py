@@ -45,6 +45,7 @@ HASHTAGS_MIN, HASHTAGS_MAX = 4, 7
 FUNNY_MIN = 2               # bu kadar komik an varsa 'komik oyun anları' etiketi dogrudur
 TEMP = 0.5
 DRAFTS = 3                  # ayni istek bu kadar kez yazdirilir, en iyisi secilir (draft_score)
+DRAFT_ENOUGH = 4.5          # bu puan: butun sozlerinden emin, 3 cumle, tekrarsiz, bos sozsuz ve en az 8 somut soz
 WORD_SURE = -2.5            # videoda gecmeyen bir kelimeyi model bundan az eminlikle yazdiysa uydurma / bozuk sayilir (moments.py TITLE_SURE)
 TREND_WAIT = 3.0            # sn: yazma bittiginde arama sozleri hala gelmediyse en cok bu kadar beklenir
 
@@ -1156,8 +1157,9 @@ def main():
             'N': TITLE_OPTIONS + 1, 'FIRST': first_line_start(a.channel, shown_name(a.game, aliases, speech))})
         progress(asama='yaziliyor')
         known = set(re.findall(r'[^\W\d_]+', low_tr(speech)))
-        drafts = text_tools.each(llm, lambda i: drop_shaky(*ask_words(llm, prompt, TEMP, 1500, META_SCHEMA, seed=i, repeat=1.0), known), range(DRAFTS))
-        raw = max(drafts, key=lambda x: draft_score(x, known, ' '.join(e['olay'] for e in strong)))[0]
+        titled = 0.3 * (TITLE_OPTIONS + 1)      # basliklarin puani metnin kusurunu ortmesin
+        raw = text_tools.best_draft(llm, lambda i: drop_shaky(*ask_words(llm, prompt, TEMP, 1500, META_SCHEMA, seed=i, repeat=1.0), known), DRAFTS,
+                                    lambda x: draft_score(x, known, ' '.join(e['olay'] for e in strong)), DRAFT_ENOUGH + titled)[0]
         took['yazma'] = round(time.time() - t0, 1)
         progress(asama='son_okuma')
         evidence = ' '.join([speech] + [e['olay'] for e in events])

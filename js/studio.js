@@ -72,6 +72,8 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   const cancelled = () => Object.assign(new Error(T('İptal edildi.')), { cancelled: true });   // cagiran bunu gorunce yeni is baslatmaz
   let painting = '', asked = 0;   // suren kapak ciziminin 'ara ver' dosyasi; model acilmadan sorulmus, sirada bekleyen sohbet sayisi
   let closing = false;   // panel yenilenirken baslatilan is sahipsiz kalir ve ekran kartini tutar
+  // Durdur'a basildi ama suren is henuz farkina varmadi (iki adimin arasi): yeni model isi baslatilmaz, karti bosuna doldurmaz
+  const stopping = () => A.isBusy() && A.isCancelled();
   function run(py, args, statId, barId, onEvent) {
     const name = path.basename(String(args[0] || '')), isPaint = HEAVY.includes(name) && args.includes('--work'), isLlm = LLM_SCRIPTS.indexOf(name) >= 0, isTalk = name === 'bot.py', at = stops;
     // Sohbet siradaki islerin bitmesini beklemez: model aciksa ayni modele sorar; kapak ciziliyorsa cizim birakilir, cevap yazilir, kalan kapaklar sonra surer
@@ -82,7 +84,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     if (late) asked++;
     const p = queues[q].then(async () => {
       if (late) asked--;
-      if (at !== stops) throw cancelled();
+      if (at !== stops || (!isTalk && q === 'llm' && stopping())) throw cancelled();
       if (isExam) {
         for (let t = null; t !== queues.talk;) { t = queues.talk; await t; }
         if (at !== stops) throw cancelled();

@@ -92,7 +92,7 @@ def write(llm, req):
         except (ValueError, TypeError):
             return '{}', False
     points = lambda x: vm.draft_score(x, known, rows) - 3 * len(HOLLOW.findall(vm.low_tr(str(json.loads(x[0]).get('aciklama') or ''))))  # noqa: E731
-    raw = max(text_tools.each(llm, draft, range(DRAFTS)), key=points)[0]
+    raw = text_tools.best_draft(llm, draft, DRAFTS, points, vm.DRAFT_ENOUGH)[0]
     return build(vm.no_slang(vm.spell_check(llm, raw)), req)
 
 

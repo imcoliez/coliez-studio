@@ -1469,7 +1469,7 @@
     if (f.type === 'ok' && window.ACREMIND && !document.body.classList.contains('allrun')) window.ACREMIND.check();   // Shorts / kapak hatirlatmasi
   }
   $('mclose').onclick = () => { M.open = false; $('modal').className = 'modal'; };
-  $('mstop').onclick = () => { cancel = true; M.note = 'Durduruluyor...'; killAll(); renderModal(); };
+  $('mstop').onclick = () => { M.note = 'Durduruluyor...'; $('stop').onclick(); renderModal(); };
   $('mreport').onclick = async () => { await evalJSX('openFolder(' + JSON.stringify(outDir()) + ')'); };
 
   // kesimden sonraki adimlar: ses gecisi, altyazi (seqId: son halini tasiyan sequence)

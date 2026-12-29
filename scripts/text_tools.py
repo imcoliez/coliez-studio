@@ -76,6 +76,23 @@ def each(llm, fn, items):
     return run(fn, items) if run else [fn(x) for x in items]
 
 
+SERIAL_DRAFTS = 2      # sirayla yazilirken her taslak dakikaya yakin surer (olcum: RX 7600, 3 GB bos)
+
+
+def best_draft(llm, draft, n, points, enough):
+    """n taslagin en iyisi. Sunucu ayni anda tek cevap yazabiliyorsa (kart dar ya da islemci) taslaklar sirayla yazilir ve
+    puani 'enough'a ulasan ilk taslak alinir, en cok SERIAL_DRAFTS taslak yazilir: kusursuz taslaktan sonra dakikalarca yenisi yazdirilmaz."""
+    slots = getattr(llm, 'slots', None)
+    if not slots or slots() > 1:
+        return max(each(llm, draft, range(n)), key=points)
+    done = []
+    for i in range(min(n, SERIAL_DRAFTS)):
+        done.append(draft(i))
+        if points(done[-1]) >= enough:
+            break
+    return max(done, key=points)
+
+
 def chunks(lines, limit=CHUNK_CHARS):
     """Satirlari model baglamina sigacak parcalara boler (satir bolunmez)."""
     out, cur, n = [], [], 0

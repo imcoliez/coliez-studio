@@ -301,6 +301,7 @@
     "Bu video için önerilen": "Recommended for this video",
     "Önerilen: videonun kendi boyu ve fps'i, YouTube'a uygun kalitede.": "Recommended: the video's own size and fps, in YouTube quality.",
     "Kalite ayarı bu Premiere sürümünde uygulanamadı, Premiere'in kendi yüksek kalite ayarı kullanılıyor.": "The quality setting could not be applied in this Premiere version, so Premiere's own high quality preset is used.",
+    "Video çıktı ama seçtiğin kalitede değil: ": "The video was exported, but not in the quality you chose: ",
     "Seçtiğin kalite kabul edilmedi, Premiere'in kendi ayarıyla deneniyor.": "The chosen quality was not accepted, trying Premiere's own preset.",
     "Ekran kartının belleği dolu. Açık oyunu ya da tarayıcıyı kapatıp kapağı yeniden dene.": "The graphics card memory is full. Close the open game or browser and try the cover again.",
     "Altyazı denetimi sonra yeniden denenecek: ": "The subtitle check will be tried again later: ",
