@@ -20,7 +20,30 @@
     seen.forEach((f) => { if (f(k) === false) seen.delete(f); });
   }
   // Calinacak ses ogesinin duzeyini ayarlar ve geri verir
-  const tune = (audio, k) => { audio.volume = level(k); return audio; };
+  const tune = (audio, k) => { audio.volume = level(k); return k === 'dinle' ? watch(audio) : audio; };
+  // Panelde dinlenen ses / Shorts, Premiere'e gecilince ya da timeline oynayinca susar: yoksa kisinin sesi videonun altinda calmaya devam ediyordu
+  const live = new Set(), known = new WeakSet(), POLL = 500, MOVED = 0.02;
+  let away = false, timer = null, head = null, asking = false;
+  const hush = () => { live.forEach((a) => { try { a.pause(); } catch (e) { /* kapanmis */ } }); live.clear(); };
+  function watch(a) {
+    if (!a || !a.addEventListener || known.has(a)) return a;
+    known.add(a);
+    a.addEventListener('play', () => { if (away) { a.pause(); return; } live.add(a); if (!timer) { head = null; timer = setInterval(poll, POLL); } });
+    ['pause', 'ended'].forEach((n) => a.addEventListener(n, () => live.delete(a)));
+    return a;
+  }
+  async function poll() {
+    live.forEach((a) => { if (a.isConnected && a.offsetParent === null) a.pause(); });   // baska sekmeye gecildi: gorunmeyen oynatici calmaz
+    if (!live.size) { clearInterval(timer); timer = null; return; }
+    if (asking || !root.ACF || !root.ACF.evalJSX) return;
+    asking = true;
+    try { const t = parseFloat(await root.ACF.evalJSX('getPlayheadSec()')); if (head !== null && Math.abs(t - head) > MOVED) hush(); if (t >= 0) head = t; } catch (e) { /* sonraki yoklamada */ }
+    asking = false;
+  }
+  if (root.addEventListener) {
+    root.addEventListener('blur', () => { away = true; hush(); });
+    ['focus', 'pointerdown', 'keydown'].forEach((n) => root.addEventListener(n, () => { away = false; }, true));
+  }
   function rows(box, kinds, T, onSet) {
     const doc = root.document;
     kinds.forEach((k) => {
@@ -36,7 +59,7 @@
   }
   // Birakinca o turden bir ses duyulur
   function sample(k) { const S = root.ACOSES; if (S && KINDS[k] && KINDS[k][2]) S.play(KINDS[k][2], { rival: k === 'rakip' }); }
-  const api = { KINDS, GAME, get, set, level, tune, rows, sample };
+  const api = { KINDS, GAME, get, set, level, tune, watch, hush, rows, sample };
   root.ACVOL = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   const box = root.document && root.document.getElementById && root.document.getElementById('ses_ayar');

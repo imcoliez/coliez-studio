@@ -9,7 +9,7 @@
   const path = require('path');
 
   const PREF_KEY = 'coliezautocut_all';
-  const PREF_IDS = ['all_cut', 'all_cens', 'all_tlsubs', 'all_srt', 'all_zoom', 'all_zoomamt', 'all_zoomfreq', 'all_teaser', 'all_teaserlen', 'all_teasersub', 'all_teaserflash', 'all_fade', 'all_even', 'all_check', 'all_shorts', 'all_thumb', 'all_meta',
+  const PREF_IDS = ['all_cut', 'all_cens', 'all_tlsubs', 'all_srt', 'all_zoom', 'all_zoomamt', 'all_zoomfreq', 'all_teaser', 'all_teaserlen', 'all_teasersub', 'all_teaserflash', 'all_fade', 'all_check', 'all_shorts', 'all_thumb', 'all_meta',
     'all_review', 'all_submask', 'all_calls', 's_min'];
   U.bindPrefs(PREF_KEY, PREF_IDS, () => showOpts());
   U.showVal('all_zoomamt', (v) => v + '%');
@@ -17,7 +17,7 @@
     $('all_zoomopts').style.display = $('all_zoom').checked ? '' : 'none';
     $('all_teaseropts').style.display = $('all_teaser').checked ? '' : 'none';
     $('all_shortsopts').style.display = $('all_shorts').checked ? '' : 'none';
-    const n = PREF_IDS.filter((id) => /^all_(cut|cens|tlsubs|srt|zoom|teaser|calls|fade|even|check|shorts|thumb|meta)$/.test(id) && $(id).checked).length;
+    const n = PREF_IDS.filter((id) => /^all_(cut|cens|tlsubs|srt|zoom|teaser|calls|fade|check|shorts|thumb|meta)$/.test(id) && $(id).checked).length;
     $('all_go').disabled = !n;
     $('all_go').textContent = n ? `${T('Hepsini yap')} (${n} ${T('adım')})` : T('Adım seç');
   }
@@ -55,7 +55,7 @@
 
   // Adim listesinde canli durum (yalnizca gorunum): 'now' calisiyor, 'ok' bitti, 'bad' sorunlu
   const STEP_KEYS = [['Kesim', 'cut'], ['Küfürler aranıyor', 'cens'], ['Sansür', 'cens'], ['Altyazı (timeline)', 'tlsubs'], ['Zoom', 'zoom'], ['Başa fragman', 'teaser'], ['Abone paneli', 'calls'],
-    ['Karartma', 'fade'], ['Ses dengeleme', 'even'], ['Yayın öncesi kontrol', 'check'], ['Tam altyazı', 'srt'], ['Shorts', 'shorts'], ['Kapak', 'thumb'], ['Başlık ve açıklama', 'meta']];
+    ['Karartma', 'fade'], ['Yayın öncesi kontrol', 'check'], ['Tam altyazı', 'srt'], ['Shorts', 'shorts'], ['Kapak', 'thumb'], ['Başlık ve açıklama', 'meta']];
   const keyOf = (name) => (STEP_KEYS.find((x) => T(x[0]) === name) || [])[1];
   function mark(key, state) {
     const i = key && $('all_' + key), row = i && i.closest('.stepx');
@@ -147,7 +147,7 @@
     running = true;
     if (window.ACFOCUS) window.ACFOCUS.start();
     const want = {};
-    for (const k of ['cut', 'cens', 'tlsubs', 'srt', 'zoom', 'teaser', 'calls', 'fade', 'even', 'check', 'shorts', 'thumb', 'meta']) want[k] = $('all_' + k).checked;
+    for (const k of ['cut', 'cens', 'tlsubs', 'srt', 'zoom', 'teaser', 'calls', 'fade', 'check', 'shorts', 'thumb', 'meta']) want[k] = $('all_' + k).checked;
     const review = $('all_review').checked && !batch;   // toplu iste kimse basinda beklemez
     let fatal = '', lastSeq = '';
     const rep = [], t0 = Date.now();
@@ -273,7 +273,7 @@
         // kesimden sonra secim kalmaz: sonraki adimlar A1'in tamamini dinler
         if (!srcHeld && $('src').value === 'sel') { hold({ src: 'a1' }); srcHeld = true; }
       }
-      if (!cutRan && $('backup').checked && (want.cens || want.zoom || want.teaser || want.calls || want.fade || want.even || want.check)) {
+      if (!cutRan && $('backup').checked && (want.cens || want.zoom || want.teaser || want.calls || want.fade || want.check)) {
         // kesim yoksa timeline'i degistiren adimlardan once TEK yedek (her adim ayri yedek alip aktif sequence'i karistirmasin)
         const info = await workInfo();
         const r = await A.backupOnce(info.seqId);
@@ -301,12 +301,6 @@
           const r = await U.punchZoom(f, { track: 0, zoom: +$('all_zoomamt').value, fx: 0.5, fy: 0.5, freq: +$('all_zoomfreq').value, backup: false });
           return `${r.n} ${T('zoom eklendi')}`;
         });
-        await gate();
-      }
-
-      // 2a0) ses dengeleme: fragman da bu kliplerden kuruldugu icin ondan once
-      if (want.even && window.ACLOUD) {
-        await step(rep, T('Ses dengeleme'), (f) => window.ACLOUD.apply(f, {}));
         await gate();
       }
 
@@ -339,7 +333,7 @@
 
       // 2c) yayin oncesi kontrol: bosluk kapanirsa yerler kayar, o yuzden altyazi ve Shorts'tan once
       if (want.check && window.ACFINAL) {
-        await step(rep, T('Yayın öncesi kontrol'), (f) => window.ACFINAL.run(f, { curse: want.cens, balance: false }));
+        await step(rep, T('Yayın öncesi kontrol'), (f) => window.ACFINAL.run(f, { curse: want.cens }));
         await gate();
       }
 

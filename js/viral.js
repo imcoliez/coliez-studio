@@ -186,6 +186,7 @@
     const v = $('vr_prev');
     v.src = A.fileUrlOf(file) + '?' + Date.now();
     v.style.display = 'block';
+    if (window.ACVOL) window.ACVOL.watch(v);
     v.play().catch(() => { /* kullanici oynatir */ });
     v.scrollIntoView({ block: 'nearest' });
   }

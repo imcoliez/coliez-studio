@@ -60,13 +60,12 @@ Asıl kaydına hiç dokunulmaz. Kesmeden önce timeline'ının yedeği alınır,
 | Sessizlikleri kes | Boş yerler gider, söylediğin hiçbir kelime kesilmez |
 | Küfürleri sansürle | Küfür susar, üstüne ördek sesi gelir |
 | Zoom ve karartma | Ses patlamalarında kısa yakınlaşma, başta ve sonda yumuşak geçiş |
-| Sesi dengele | Kısık konuşma duyulur, bağırma kulak tırmalamaz |
 | Başa fragman | Videonun en iyi anları 15-25 saniyede, en başta |
 | Abone paneli | "Abone olun" dediğin anda ve heyecanlı yerlerde alttan çıkar |
 | Shorts | En iyi anlar dikey, altyazılı video olur |
 | Kapak | 10 kapak seçeneği çizilir |
 | Başlık ve açıklama | Açıklama, bölümler ve etiketler hazır yazılır |
-| Yayın öncesi kontrol | Açık kalan küfür, siyah boşluk ve ses patlaması bulunur, düzeltilir |
+| Yayın öncesi kontrol | Açık kalan küfür ve siyah boşluk bulunur, düzeltilir |
 
 Örnek: 20 dakikalık bir oyun kaydında 204 kesim 40 saniyede yapıldı, video 16 dakika 26 saniyeye indi. Konuşma önceden yazıya dökülmüştü; bu adım ilk seferde RX 7600 ekran kartıyla yaklaşık 4 dakika sürüyor.
 
@@ -224,7 +223,7 @@ Kanalının adını yaz ya da bağlantısını yapıştır. Giriş yapılmaz, ya
 | **Shorts / Reels'e çevir** | Sequence'inin dikey ya da kare kopyasını yapar |
 | **Konuşana göre kamera** | Çok kameralı çekimde konuşanın kamerasını açar |
 | **Kesimlere video geçişi** | Seçtiğin geçişi bütün kesimlere ekler |
-| **Yayın öncesi kontrol** | Açık kalan küfrü, siyah boşluğu ve ses patlamasını düzeltir |
+| **Yayın öncesi kontrol** | Açık kalan küfrü ve siyah boşluğu düzeltir |
 | **Başta ve sonda karartma** | Görüntüyü ve sesi yumuşakça açar, kapatır |
 | **Efekt kütüphanem** | Kendi ses, video ve görsel klasörünü bağlar, tek tıkla koyar |
 

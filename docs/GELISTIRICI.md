@@ -57,7 +57,7 @@ js/
   botpic.js              Sohbete görsel ekleme (seç / yapıştır / bırak); küçültülür, bot klasöründe resim_*.jpg olarak durur, bot.py modele gösterir (llm.py EYES, manifest gemma-eyes)
   botcall.js             Sesli arama ekranı; hazır sözler sounds/tel, serbest cevap scripts/call_voice.py
   cursefix.js            Yanlış duyulan küfürlerin ses karşılaştırmasıyla düzeltilmesi
-  finalcheck.js, loudness.js, textfit.js   Yayın öncesi kontrol, ses dengesi, Shorts yazılarının kenara taşmaması
+  finalcheck.js, textfit.js   Yayın öncesi kontrol, Shorts yazılarının kenara taşmaması
   batch.js, render.js, shutdown.js   Toplu iş, render alma ve denetleme, iş bitince kapatma
   callecho.js            Telefonda laf kesme: Chat Coliez'in kendi sesini mikrofondan ayırır
   botnudge.js            Kendiliğinden yazılan mesajlar (iş bitince, günün ilk açılışında); model çalıştırmaz

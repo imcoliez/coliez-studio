@@ -1,4 +1,4 @@
-// Yayin oncesi kontrol: acik kalan kufur, siyah bosluk ve ses patlamasi aranir, bulunan sey kendiliginden duzeltilir.
+// Yayin oncesi kontrol: acik kalan kufur ve siyah bosluk aranir, bulunan sey kendiliginden duzeltilir.
 (function (root) {
   'use strict';
   const FILL_MAX = 0.5;       // goruntusu bu kadar kisa eksik kalan yer, onceki klip uzatilarak doldurulur (sn)
@@ -74,16 +74,11 @@
     return { closed, left, kept: keep ? g.empty.length : 0, filled, dark: g.dark.length - filled };
   }
 
-  // o: {curse, even}. even: sesler bu calismada zaten dengelendi. Donus: rapor yazisi
+  // o: {curse}. Ses ayarlarina dokunulmaz (ses dengeleme 2026-12-29'da kullanici istegiyle kaldirildi). Donus: rapor yazisi
   async function run(f, o) {
     const said = [], bad = [];
     const part = async (name, fn) => { try { await fn(); } catch (e) { if (A.isCancelled()) throw e; bad.push(`${name}: ${e.message}`); log(`⚠ ${name}: ${e.message}`); } };
     if (!o || o.curse !== false) await part(T('Açık kalan küfür'), async () => { const n = await curses(f); if (n) said.push(`${n} ${T('açık kalan küfür kapatıldı')}`); });
-    await part(T('Ses patlaması'), async () => {
-      if (!root.ACLOUD || (await root.ACLOUD.isDone(f.info.seqId, !!(o && o.balance)))) return;
-      const r = await root.ACLOUD.apply(f, { even: !!(o && o.balance) });
-      if (r) said.push(r);
-    });
     await part(T('Siyah boşluk'), async () => {
       const b = await blanks(f);
       if (b.closed + b.filled) said.push(`${b.closed + b.filled} ${T('siyah boşluk kapatıldı')}`);
@@ -98,6 +93,6 @@
   const go = $('fc_go');
   if (go) go.onclick = () => A.sourceJob(async (f) => {
     await U.backupIfWanted(f.info.seqId);
-    return run(f, { curse: true, balance: $('fc_even').checked });
+    return run(f, { curse: true });
   }, 'fc_stat', null, T('Yayın öncesi kontrol'));
 })(typeof window !== 'undefined' ? window : globalThis);

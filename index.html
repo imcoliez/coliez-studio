@@ -940,7 +940,6 @@
 <script defer src="js/subpanel.js"></script>
 <script defer src="js/calls.js"></script>
 <script defer src="js/meta.js"></script>
-<script defer src="js/loudness.js"></script>
 <script defer src="js/finalcheck.js"></script>
 <script defer src="js/allinone.js"></script>
 <script defer src="js/render.js"></script>
@@ -1076,8 +1075,7 @@
         <div class="row"><label>Sıklık</label><select id="all_zoomfreq"><option value="20" selected>Az (dakikada ~1)</option><option value="10">Normal (dakikada ~2)</option><option value="5">Çok (dakikada ~4)</option></select></div>
       </details></div>
       <label class="stepx" title="Siyahtan açılır, siyaha kapanır; ses de yumuşar"><input id="all_fade" type="checkbox" checked><span><b>Başta ve sonda karartma</b></span></label>
-      <label class="stepx" title="Kısık konuşma duyulur, bağırma kulak tırmalamaz; ses YouTube seviyesine gelir"><input id="all_even" type="checkbox" checked><span><b>Sesi dengele</b></span></label>
-      <label class="stepx" title="Açık kalan küfür, siyah boşluk ve ses patlaması aranır, bulunan kendiliğinden düzeltilir"><input id="all_check" type="checkbox" checked><span><b>Yayın öncesi kontrol</b></span></label>
+      <label class="stepx" title="Açık kalan küfür ve siyah boşluk aranır, bulunan kendiliğinden düzeltilir"><input id="all_check" type="checkbox" checked><span><b>Yayın öncesi kontrol</b></span></label>
       <label class="stepx" title="Videodaki en komik birkaç an art arda, altyazılı, en başta oynar"><input id="all_teaser" type="checkbox" checked><span><b>Başa fragman</b></span></label>
       <div id="all_teaseropts" class="subopts"><details class="ayr"><summary>Fragman ayarı</summary>
         <div class="row"><label>Süre</label><select id="all_teaserlen"><option value="15">15 sn</option><option value="20" selected>20 sn</option><option value="25">25 sn</option></select></div>
@@ -1642,8 +1640,7 @@
     </details>
 
     <details class="tool" id="tl_even"><summary>Yayın öncesi kontrol</summary>
-      <div class="hint">Açık kalan küfrü kapatır, siyah boşlukları doldurur, ses patlamalarını kısar.</div>
-      <label class="chk"><input id="fc_even" type="checkbox" checked> Sesi de dengele</label>
+      <div class="hint">Açık kalan küfrü kapatır, siyah boşlukları doldurur.</div>
       <button id="fc_go" class="sec">Kontrol et ve düzelt</button>
       <div id="fc_stat" class="jobstat"></div>
     </details>

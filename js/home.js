@@ -2,7 +2,7 @@
 // Kartlar yalnizca alttaki adim kutularini isaretler: isi yine js/allinone.js yapar.
 (function () {
   'use strict';
-  const LONG = ['cut', 'cens', 'zoom', 'fade', 'even', 'check', 'teaser', 'calls', 'srt', 'thumb', 'meta'];
+  const LONG = ['cut', 'cens', 'zoom', 'fade', 'check', 'teaser', 'calls', 'srt', 'thumb', 'meta'];
   const SETS = { hepsi: LONG.concat('shorts'), uzun: LONG, shorts: ['shorts'] };
   const STEPS = LONG.concat('shorts', 'tlsubs');
   // Isaretli adimlar -> hangi kart yanar; hicbirine uymuyorsa 'kendim'
