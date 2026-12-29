@@ -49,10 +49,11 @@
   const idle = async () => { while (A.isBusy()) await new Promise((r) => setTimeout(r, WAIT_MS)); };
   // Kaynak isi gibi panel mesgul gorunur: render sirasinda baska is baslamaz
   async function renderOne(seqId) {
-    let out = null, err = null;
+    let out = null, err = null; const t0 = Date.now();
     await A.sourceJob(async () => { try { out = await root.ACRENDER.render(seqId); } catch (e) { err = e; throw e; } return T('Render hazır'); }, 'ba_stat', null, T('Render alınıyor'), true);
     if (err) throw err;
     if (!out) throw new Error(T('Kaynak okunamadı ya da başka bir iş sürüyordu.'));
+    if (root.ACOYUN) root.ACOYUN.did('render', [`${out.file} ${t0}`], { rsn: (Date.now() - t0) / 1000 });
     return out;
   }
   async function one(x, rows) {

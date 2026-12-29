@@ -892,6 +892,7 @@
     const encRef = await pickEncoder();
     if ($('vr_panel').checked && window.ACSTUDIO && !window.ACSTUDIO.subSettings().name) log('ℹ ' + T('Shorts abone paneli eklenmedi: Kanal sekmesinden kanalını bağla.'));
     const conc = HW_ENC[encRef.enc] ? Math.min(HW_PARALLEL, items.length) : 1;
+    const made = [];
     let next = 0, done = 0, firstErr = null, gateP = null;
     const fails = [];
     // duraklatma noktasi tek: iki isci ayni anda beklerse ikisi de ayni "Devam et"i bekler
@@ -921,7 +922,7 @@
           await makeCover(items[i], dir, items[i].base);
         } catch (e) { log('⚠ ' + T('Shorts kapağı yapılamadı: ') + e.message); }
         noteShort(items[i], dir);
-        done++;
+        done++; made.push(out);
         log(`✔ Shorts ${k + 1} (${items[i].score}/100, ${ytTime(items[i].s)}): ${out}`);
         renderVr();
       }
@@ -930,6 +931,7 @@
     await Promise.all(Array.from({ length: conc }, () => worker().catch((e) => { if (!firstErr) firstErr = e; })));
     if (firstErr) throw firstErr;
     if ($('vr_cover').checked && window.ACSHCOVER) await window.ACSHCOVER.paintAll(game);
+    if (done && window.ACOYUN) window.ACOYUN.did('shorts', made);
     if (done) await describeShorts(dir, game);
     A.setProgress(1);
     vrState.dir = dir;

@@ -2,7 +2,7 @@
 // Gercek para yoktur: cay yalnizca oynayarak kazanilir, disariya cikmaz, satin alinmaz.
 (function (root) {
   'use strict';
-  const V = root.ACSEVIYE || (typeof require === 'function' ? require('./seviye.js') : null);
+  const V = root.ACSEVIYE || (typeof require === 'function' ? require('./seviye.js') : null), A = root.ACAYOZET || (typeof require === 'function' ? require('./ayozet.js') : null);
   const FIRST = 200, REFILL = 50, CONSOLE = 10, STREAK_STEP = 0.1, STREAK_MAX = 1;
   const GAMES = ['pisti', 'b21', 'okey', 'tavla', 'satranc', 'dama'];
   // [kimlik, oyun ('' = ortak), sayac, hedef, odul, [ad tr, en], [aciklama tr, en]]
@@ -61,7 +61,7 @@
     // eski kayitta level yok: kazanilmis maclar ve basarimlar sayilir
     const past = GAMES.reduce((n, g) => n + (stat[g].win || 0) * (g === 'b21' ? 8 : 120), 0) + (Array.isArray(o.got) ? o.got.length : 0) * GOT_XP, x2 = o.xp && typeof o.xp === 'object' ? o.xp : { oyun: past };
     return { xp: { oyun: V.num(x2.oyun), is: V.num(x2.is) }, tea: num(o.tea, num(chips, FIRST)), streak: counts(o.streak), best: counts(o.best), stat, got: (Array.isArray(o.got) ? o.got : []).filter((id) => LIST.some((a) => a.id === id)),
-      own: Array.from(new Set((Array.isArray(o.own) ? o.own : []).filter((x) => typeof x === 'string'))), on: words(o.on), ikram: counts(o.ikram) };   // dukkan: alinanlar, takili olanlar, ismarlananlar (js/oyun-dukkan.js)
+      own: Array.from(new Set((Array.isArray(o.own) ? o.own : []).filter((x) => typeof x === 'string'))), on: words(o.on), ikram: counts(o.ikram), ay: A.load(o.ay) };   // dukkan: alinanlar, takili olanlar, ismarlananlar (js/oyun-dukkan.js)
   }
 
   // Bir hamlenin sayaclara katkisi. Olay adlari oyunlarin kendi olaylaridir; 'matchLost' Chat Coliez kaybetti demektir
@@ -129,7 +129,7 @@
     const got = LIST.filter((a) => n.got.indexOf(a.id) < 0 && progress(n, a) >= a.n);
     if (got.length) n = Object.assign({}, n, { got: n.got.concat(got.map((a) => a.id)), tea: n.tea + got.reduce((t, a) => t + a.prize, 0) });
     const lv = V.gain(n, 'oyun', points(game, ev, res, now) + got.length * GOT_XP);
-    return { w: lv.w, gain: base + bonus, bonus, got, run: res > 0 ? run : 0, up: lv.up };
+    return { w: lv.w, res, gain: base + bonus, bonus, got, run: res > 0 ? run : 0, up: lv.up };
   }
   const api = { load, after, progress, LIST, GAMES, FIRST, REFILL };
   root.ACOCUZDAN = api;

@@ -240,3 +240,10 @@ Kurulu panel yeni adresi en geç bir gün içinde, internet varken kendisi alır
 - Hiçbir özellik bir hesaba, API anahtarına ya da ücretli servise bağlı olmamalı.
 - Yeni özellik eklerken: arka plan işi düşük öncelikli çalışmalı ve `js/power.js` modunu miras almalı (alt süreci panel başlatırsa mod otomatik uygulanır).
 - Tek dış risk Adobe'nin panel altyapısıdır; CEP kaldırılırsa UXP'ye taşıma gerekir (`jsx/` mantığı korunur, köprü yeniden yazılır).
+
+## Google ile giriş ve ayarların saklanması
+- `google-giris.json`: `kimlik` (Google Cloud > Desktop app istemci kimliği; gizli anahtar gerekmez) ve `zorunlu`. Kimlik boşken giriş ekranı hiç çıkmaz. Panel bu dosyayı GitHub'dan günde bir okur: Google girişi bir gün çalışmazsa `zorunlu` alanını `false` yapmak herkesin kapısını açar, yeni sürüm gerekmez.
+- İzinler: `drive.appdata` (yalnızca uygulamanın kendi gizli klasörü) ve `youtube.readonly` (kanalın adı). `youtube.readonly` Google incelemesi ister; inceleme bitmeden projeye ömür boyu en çok 100 kişi girebilir. Yayın durumu "In production" olmalı, "Testing" kalırsa giriş 7 günde düşer.
+- `js/google.js` giriş (PKCE, 127.0.0.1) ve Drive; `js/paket.js` saklanan paket ve eşleme kararı; `js/hesap.js` ekran, zamanlama, ikinci hesaplar; `js/ayar.js arrive()` inen ayarları panel açılırken yerine koyar. Giriş anahtarı `%LOCALAPPDATA%\ColiezAutoCut\ayar\google.json` içinde Windows'un kişiye özel kilidiyle (DPAPI) durur.
+- İki bilgisayarda da değişiklik varsa kişiye sorulur; üstüne yazılan kopya `ayar` klasöründe kalır.
+- `js/ayozet.js` aylık özetin sayıları, `js/ayresim.js` resmi.

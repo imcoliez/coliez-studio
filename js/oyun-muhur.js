@@ -23,7 +23,7 @@
     const p = data.purse && typeof data.purse === 'object' ? data.purse : {}; let left = OLD_TOP;
     const own = (Array.isArray(p.own) ? p.own : []).filter((k) => { const n = priceOf(k); if (!(n > 0) || n > left) return false; left -= n; return true; });
     const purse = Object.assign({}, p, { own, tea: Math.min(left, Math.max(0, Math.floor(+p.tea) || 0)) });
-    delete purse.xp; delete purse.stat; delete purse.got;
+    delete purse.ay; delete purse.xp; delete purse.stat; delete purse.got;
     return Object.assign({}, data, { purse: Object.assign(purse, { stat: p.stat, got: p.got, xp: { oyun: 0, is: 0 } }) });
   }
   function load(store, key, priceOf) {

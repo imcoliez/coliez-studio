@@ -211,7 +211,9 @@ Hepsi kopyala düğmesiyle alınır, videonun klasörüne ayrı metin dosyaları
 
 ### Kanal
 
-Kanalının adını yaz ya da bağlantısını yapıştır. Giriş yapılmaz, yalnızca herkese açık bilgi okunur. Abone, izlenme, son videolar, en çok izlenenler ve hangi oyunun daha çok izlendiği tek ekranda görünür. Birden fazla kanal bağlayabilirsin; her kanalın sohbeti, şablonu, etiketi ve ayarı ayrı durur.
+Google ile giriş yapınca kanalın kendiliğinden eklenir; birden fazla hesap ve kanal bağlayabilirsin. Abone, izlenme, son videolar, en çok izlenenler ve hangi oyunun daha çok izlendiği tek ekranda görünür. Her kanalın sohbetleri, şablonu, etiketleri ve ayarları ayrı durur.
+
+**Ayarların kaybolmaz.** Ayarların, sohbetlerin, kanalların ve oyun kaydın kendi Google Drive'ında saklanır. Bilgisayar değiştirince ya da format atınca bağladığın hesaplardan biriyle giriş yapman yeter.
 
 ### Araçlar
 
@@ -269,6 +271,7 @@ macOS, Premiere Elements ve Premiere Rush desteklenmiyor.
 ## Gizlilik ve güvenlik
 
 - **Videon, sesin, yazıların ve kapakların hiçbir yere gönderilmez.** Konuşma tanıma ve yapay zekâ bilgisayarında çalışır. Kullanım takibi yoktur.
+- **Google ile giriş:** şifreni eklenti görmez, giriş kendi tarayıcında yapılır. Ayarların, sohbetlerin ve oyun kaydın yalnızca kendi Google Drive'ındaki uygulama klasörüne yazılır; yapımcı dahil başka kimse göremez. İstediğin an **Kanal** sayfasından silebilirsin.
 - **İnternet yalnızca** kurulum, güncelleme kontrolü, herkese açık kanal bilgisi, oyunun logosu ve etiketler için kullanılır. Etiket hazırlanırken yalnızca oyunun adı YouTube ve Steam'e (açılmazsa Dailymotion, Wikidata ya da Vikipedi'ye) sorulur; videon ve konuşman gönderilmez. Chat Coliez'e güncel bir şey sorarsan yalnızca kısa bir arama sözü Vikipedi, Steam, YouTube ya da GDELT haber arşivine gider; sohbetin kendisi bilgisayarında kalır. Kurulumdan sonra internetsiz de çalışır.
 - **Güncellemeler imzalıdır.** İmzası tutmayan ya da eski bir sürüm kurulmaz.
 - **İndirilen dosyalar SHA256 ile doğrulanır** ve sürümleri sabittir. Önce resmi kaynağından iner; oraya ulaşılamazsa aynı dosya bu deponun kendi yedeğinden alınır.
@@ -319,7 +322,7 @@ Buna göre tasarlandı: bütün parçaların sürümü sabit ve yedeği bu depod
 | "ffmpeg yok" ya da "Motor yok" yazıyor | Kurulumu tekrar çalıştır, eksikleri tamamlar |
 | Çok fazla ya da çok az kesiyor | Başka bir **Tempo** seç ya da **İnce ayar**'dan eşiği değiştir |
 | Mikrofon yerine oyun sesi analiz ediliyor | **Ayarlar > Gelişmiş analiz > Ses akışı**'nı mikrofon kanalına ayarla |
-| Kanal bulunamıyor | Kanalın `@ad` adresini ya da linkini yapıştır |
+| Kanal eklenmiyor | **Kanal > Kanal ekle**'ye bas, YouTube kanalının olduğu Google hesabını seç ve izin kutularını işaretle |
 | Kapaklar çizilmiyor, videodaki kareyle geliyor | Ekran kartının belleği 4 GB ya da daha fazlaysa kurulumu tekrar çalıştır, yalnızca eksik parça iner |
 | Bilgisayar yavaşlıyor | Sağ üstten **Nazik** modunu seç |
 | Güncellemeden sonra sorun çıktı | **Ayarlar > Önceki sürüme dön** |

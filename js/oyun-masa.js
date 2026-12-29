@@ -2,7 +2,7 @@
 // Bosta zamanlayici ya da surekli animasyon yok: yalnizca rakibin sirasinda tek bir bekleme calisir, masa gizlenince durur.
 (function () {
   'use strict';
-  const L = window.ACOLAF, D = window.ACOCIZIM, GAMES = { pisti: window.ACOPISTI, b21: window.ACO21, okey: window.ACOOKEY, tavla: window.ACOTAVLA, satranc: window.ACOSATRANC, dama: window.ACODAMA }, W = window.ACOCUZDAN, S = window.ACODUKKAN, V = window.ACOVITRIN, LV = window.ACSEVIYE, SES = window.ACOSES;
+  const L = window.ACOLAF, D = window.ACOCIZIM, GAMES = { pisti: window.ACOPISTI, b21: window.ACO21, okey: window.ACOOKEY, tavla: window.ACOTAVLA, satranc: window.ACOSATRANC, dama: window.ACODAMA }, W = window.ACOCUZDAN, S = window.ACODUKKAN, V = window.ACOVITRIN, LV = window.ACSEVIYE, AY = window.ACAYOZET, SES = window.ACOSES;
   if (!L || !GAMES.pisti || typeof document === 'undefined') return;
   const $ = (id) => document.getElementById(id);
   const STORE = 'ac_oyun', SLOTS = 24, ROW = 12, THINK_MIN = 600, THINK_SPAN = 900, TABLE_MIN = 350, TABLE_SPAN = 450, LONG_MS = 25000, DRAG_PX = 6;
@@ -41,7 +41,7 @@
   let data = load();
   const save = () => { try { window.ACMUHUR.save(localStorage, STORE, data, Date.now()); } catch (e) { /* depo dolu: oyun yine surer */ } };
 
-  let box = null, ui = null, open = false, game = '', timer = 0, nag = 0, said = '', picked = null, seen = new Set(), fresh = new Set(), wasBusy = false, watcher = null, back = null, drag = null, swallow = false, gate = false, dealing = false, badges = false, lvPage = false, shop = '', wish = '', pul = -1;
+  let box = null, ui = null, open = false, game = '', timer = 0, nag = 0, said = '', picked = null, seen = new Set(), fresh = new Set(), wasBusy = false, watcher = null, back = null, drag = null, swallow = false, gate = false, dealing = false, badges = false, lvPage = false, ozet = false, shop = '', wish = '', pul = -1;
   const state = () => data.games[game];
 
   // ---------- laflar ----------
@@ -77,7 +77,7 @@
     if (!res) return false;
     data.games[game] = res.state;
     const paid = W.after(data.purse, game, counted(who, before, res), before, res.state, who);
-    data.purse = res.ev.indexOf('restart') >= 0 ? Object.assign({}, data.purse, { tea: W.REFILL }) : paid.w;
+    data.purse = res.ev.indexOf('restart') >= 0 ? Object.assign({}, data.purse, { tea: W.REFILL }) : paid.res > 0 ? AY.won(paid.w, new Date()) : paid.w;
     syncTea();
     const w = data.wins[game] || (data.wins[game] = [0, 0]);
     if (res.ev.indexOf('matchLost') >= 0) w[0]++;
@@ -116,6 +116,55 @@
     data.purse = r.w; save();
     if (open && ui) { render(); if (r.up) { earned({ gain: 0, got: [], up: r.up }); speak('level'); } }
     return r.up;
+  }
+  // Panelde biten is aylik ozete yazilir. kind: 'video' | 'shorts' | 'kapak' | 'render'; names: ciktilarin adlari; more: {dk, kes, rsn}
+  function did(kind, names, more) {
+    data.purse = AY.add(data.purse, kind, names, more, new Date()); save();
+    if (open && ui && ozet) render();
+  }
+  // ---------- aylik ozet ----------
+  const MONTH = { tr: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+  const monthName = (key) => `${MONTH[lang() === 'en' ? 'en' : 'tr'][+key.slice(5) - 1]} ${key.slice(0, 4)}`;
+  const thisMonth = () => AY.monthOf(new Date()), hours = (m) => (m < 60 ? `${m} ${t('mins')}` : `${String(Math.round(m / 6) / 10).replace('.', lang() === 'en' ? '.' : ',')} ${t('hours')}`);
+  // Premiere acikken gecen sure (ay -> saniye); bilgisayar uyurken sayilmaz
+  const TIME_KEY = 'coliez_sure', TICK_MS = 60000;
+  const spent = () => { try { const o = JSON.parse(localStorage.getItem(TIME_KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  const spentIn = (key) => Math.max(0, Math.floor(+spent()[key]) || 0);
+  let ticked = Date.now();
+  setInterval(() => {
+    const now = Date.now(), add = now - ticked; ticked = now;
+    if (add <= 0 || add > TICK_MS * 3) return;
+    const o = spent(), key = thisMonth(), last = Object.keys(o).filter((k) => /^\d{4}-\d\d$/.test(k)).sort().slice(-13);
+    try { localStorage.setItem(TIME_KEY, JSON.stringify(Object.assign(last.reduce((r, k) => Object.assign(r, { [k]: o[k] }), {}), { [key]: spentIn(key) + Math.round(add / 1000) }))); } catch (e) { /* depo dolu */ }
+  }, TICK_MS);
+  let ozetAy = '';
+  function monthPic(key) {
+    const c = window.ACSTUDIO && window.ACSTUDIO.channelInfo && window.ACSTUDIO.channelInfo(), s = AY.summary(data.purse, key); let photo = '';
+    try { if (c && c.resim) photo = 'data:image/jpeg;base64,' + require('fs').readFileSync(c.resim).toString('base64'); } catch (e) { /* resim silinmis: cizim yuz konur */ }
+    return window.ACAYRESIM.month({ name: (c && (c.ad || c.kulp)) || t('you'), photo, frame: S.worn(data.purse, 'cerceve'), month: monthName(key), head: t('monthHead'),
+      nums: [[num(s.video), t('mVideo')], [num(s.shorts), t('mShorts')], [num(s.kapak), t('mCover')], [num(s.render), t('mRender')], [hours(s.dk), t('mTime')], [hours(Math.round(s.kes / 60)), t('mCut')], [hours(Math.round(s.rsn / 60)), t('mRenderTime')], [hours(Math.round(spentIn(key) / 60)), t('mPremiere')]], foot: footOf(s, AY.summary(data.purse, AY.before(key))) });
+  }
+  // Alttaki iki satir: gecen ayla karsilastirma ve atilan bosluk orani / galibiyet
+  function footOf(s, was) {
+    if (!s.any) return [t('monthNone')];
+    const diff = (k, name) => { const d = s[k] - was[k]; return `${d > 0 ? '+' : ''}${num(d).replace('-', '\u2212')} ${t(name)}`; }, part = s.dk ? Math.round(s.kes / 60 / s.dk * 100) : 0;
+    return [was.any ? `${t('mVs')}: ${diff('video', 'mVideo')}, ${diff('shorts', 'mShorts')}` : t('monthFoot'), [part ? `${t('mPart')}: ${lang() === 'en' ? part + '%' : '%' + part}` : '', s.win ? `${t('mWins')}: ${num(s.win)}` : ''].filter(Boolean).join('  ·  ')].filter(Boolean);
+  }
+  async function keepMonth(key, b) {
+    const A = window.ACF, was = b.textContent; b.disabled = true;
+    try {
+      const path = require('path'), dir = A.rootDir(t('monthly')), file = path.join(dir, `${monthName(key)}.png`);
+      require('fs').writeFileSync(file, Buffer.from(window.ACAYRESIM.bytes(await monthPic(key)), 'base64'));
+      A.log(`✔ ${t('picSaved')}: ${file}`); b.textContent = t('picSaved');
+      A.evalJSX('openFolder(' + JSON.stringify(dir) + ')');
+    } catch (e) { A.log('⚠ ' + t('picFail') + ': ' + e.message); b.textContent = t('picFail'); }
+    setTimeout(() => { b.textContent = was; b.disabled = false; }, 2500);
+  }
+  function drawOzet() {
+    const now = thisMonth(), key = ozetAy || now, tab = (k) => { const b = btn(k === key ? 'on' : '', monthName(k), () => { ozetAy = k; render(); }, 'ay' + k); b.setAttribute('aria-pressed', k === key); return b; };
+    const pic = el('div', 'oz-resim'), b = btn('oz-kaydet', t('savePic'), () => keepMonth(key, b), 'ozkaydet');
+    monthPic(key).then((c) => { c.setAttribute('role', 'img'); c.setAttribute('aria-label', monthName(key)); pic.textContent = ''; pic.append(c); }).catch((e) => { pic.textContent = t('picFail'); window.ACF.log('⚠ ' + e.message); });
+    ui.table.append(row('oz-sayfa', row('oz-aylar', tab(AY.before(now)), tab(now)), pic, b, el('small', '', t('monthNote'))));
   }
   // Parmak masadayken masa yeniden cizilmez: dokunulan tas degisirse dokunma bosa gider
   let held = 0;
@@ -607,16 +656,19 @@
     ui.table.append(x);
   }
   // Oyun secme ekraninin ustu: solda basarimlar, sagda cay dukkani
+  const TAKVIM = '<rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="#ffd36b" stroke-width="2"/><path d="M3 10h18M8 2.500v4M16 2.500v4" stroke="#ffd36b" stroke-width="2" stroke-linecap="round"/><path d="M8 17v-3M12 17v-4.500M16 17v-2" stroke="#7fb0ff" stroke-width="2.200" stroke-linecap="round"/>';
   function runs() {
     const w = data.purse, n = S.count(w), who = window.ACSTUDIO && window.ACSTUDIO.channelInfo && window.ACSTUDIO.channelInfo();
     const b = btn('oy-ozet', undefined, () => { badges = true; render(); box.scrollTop = 0; }, 'rozetler'), d = btn('oy-ozet', undefined, () => openShop('masa'), 'dukkan'), cup = row('oy-ozkupa', D.cup());
     b.append(cup, row('oy-byazi', el('b', '', t('badges')), el('small', '', `${w.got.length}\u00a0/\u00a0${W.LIST.length}`)));
     d.append(D.tea(), row('oy-byazi', el('b', '', t('shop')), el('small', '', `${t('collection')}: ${n.n}\u00a0/\u00a0${n.all}`)));
-    return row('oy-ust', V.card(w, { t, num, row, btn, en: lang() === 'en', name: who && (who.ad || who.kulp), badges: W.LIST.length, levels: () => { lvPage = true; render(); box.scrollTop = 0; } }), row('oy-ikili', b, d));
+    const o = btn('oy-ozet oz-dugme', undefined, () => { ozet = true; ozetAy = ''; render(); box.scrollTop = 0; }, 'ozet');
+    o.append(D.art('oz-simge', '0 0 24 24', TAKVIM), row('oy-byazi', el('b', '', t('monthly')), el('small', '', monthName(thisMonth()))));
+    return row('oy-ust', V.card(w, { t, num, row, btn, en: lang() === 'en', name: who && (who.ad || who.kulp), badges: W.LIST.length, levels: () => { lvPage = true; render(); box.scrollTop = 0; } }), row('oy-ikili', b, d, o));
   }
 
   // ---------- cay dukkani ----------
-  function openShop(page) { const fromMenu = !shop; shop = page; wish = ''; badges = lvPage = false; clearTimeout(timer); clearTimeout(nag); render(); box.scrollTop = 0; if (fromMenu) speak('dukkan'); }
+  function openShop(page) { const fromMenu = !shop; shop = page; wish = ''; badges = lvPage = ozet = false; clearTimeout(timer); clearTimeout(nag); render(); box.scrollTop = 0; if (fromMenu) speak('dukkan'); }
   // next: yeni cuzdan (olmadiysa null); ev: soylenecek laf
   // slot: ses ya da kutlama takildi, hemen denenir
   function bought(next, ev, slot) {
@@ -694,12 +746,12 @@
     const at = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : '';
     ui.table.textContent = ''; ui.mine.textContent = ''; ui.acts.textContent = ''; ui.score.textContent = '';
     fresh = new Set();
-    ui.title.textContent = game ? t(game) : t(shop ? 'shop' : badges ? 'badges' : lvPage ? 'levels' : 'title');
+    ui.title.textContent = game ? t(game) : t(shop ? 'shop' : badges ? 'badges' : ozet ? 'monthly' : lvPage ? 'levels' : 'title');
     ui.tea.textContent = ''; ui.tea.append(D.tea(), el('b', '', num(data.purse.tea))); ui.tea.setAttribute('aria-label', `${num(data.purse.tea)} ${t('tea')}`);
-    ui.menu.textContent = t('menu'); ui.menu.hidden = !game && !badges && !shop && !lvPage; ui.sound.classList.toggle('kapali', !data.ses); ui.sound.title = t(data.ses ? 'soundOn' : 'soundOff'); ui.sound.setAttribute('aria-label', ui.sound.title); ui.sound.setAttribute('aria-pressed', data.ses); SES.use(S.worn(data.purse, 'ses')); ui.ask.hidden = !game || gate; ui.ask.title = t('how'); ui.ask.setAttribute('aria-label', t('how')); ui.close.textContent = t('close');
+    ui.menu.textContent = t('menu'); ui.menu.hidden = !game && !badges && !shop && !lvPage && !ozet; ui.sound.classList.toggle('kapali', !data.ses); ui.sound.title = t(data.ses ? 'soundOn' : 'soundOff'); ui.sound.setAttribute('aria-label', ui.sound.title); ui.sound.setAttribute('aria-pressed', data.ses); SES.use(S.worn(data.purse, 'ses')); ui.ask.hidden = !game || gate; ui.ask.title = t('how'); ui.ask.setAttribute('aria-label', t('how')); ui.close.textContent = t('close');
     box.dataset.game = game || 'menu'; box.classList.toggle('kapida', !game || gate);
     V.skins(box, data.purse); V.dress(data.purse); box.classList.toggle('dukkanda', !!shop && !game);
-    if (!game && shop) drawShop(); else if (!game && lvPage) ui.table.append(V.levels({ purse: data.purse, go: openShop, t, en: lang() === 'en', num, btn, row, make: MAKE })); else if (!game && badges) drawBadges(); else if (!game) menu(); else if (gate) drawGate(state()); else ({ pisti: drawPisti, b21: draw21, okey: drawOkey, satranc: drawSatranc, tavla: drawTavla, dama: drawDama })[game](state());
+    if (!game && shop) drawShop(); else if (!game && ozet) drawOzet(); else if (!game && lvPage) ui.table.append(V.levels({ purse: data.purse, go: openShop, t, en: lang() === 'en', num, btn, row, make: MAKE })); else if (!game && badges) drawBadges(); else if (!game) menu(); else if (gate) drawGate(state()); else ({ pisti: drawPisti, b21: draw21, okey: drawOkey, satranc: drawSatranc, tavla: drawTavla, dama: drawDama })[game](state());
     seen = fresh;
     // oyuna girerken kartlar / taslar sirayla dagitilir
     if (dealing) box.querySelectorAll('.gir').forEach((n, i) => { n.style.animationDelay = Math.min(i * 35, 700) + 'ms'; });
@@ -709,7 +761,7 @@
   }
   function build() {
     box = el('div', 'oyun'); box.id = 'oyun'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chat Coliez');
-    ui = { menu: btn('oy-back', '', () => { ui.help.hidden = true; game = ''; gate = badges = lvPage = false; shop = wish = ''; pul = -1; clearTimeout(timer); clearTimeout(nag); render(); speak('opened'); }), title: el('b'), score: el('span', 'oy-score'), tea: btn('oy-caylar', undefined, () => { if (gate || !game) { clearTimeout(timer); clearTimeout(nag); game = ''; gate = false; openShop('masa'); } }), paid: el('div', 'oy-odeme'), sound: btn('oy-soru oy-sesac', undefined, () => { data.ses = !data.ses; SES.turn(data.ses); save(); render(); SES.play('tas'); }, 'ses'), ask: btn('oy-soru', '?', () => help(true)), help: el('div', 'oy-yardim'), close: btn('oy-x', '', () => show(false)),
+    ui = { menu: btn('oy-back', '', () => { ui.help.hidden = true; game = ''; gate = badges = lvPage = ozet = false; shop = wish = ''; pul = -1; clearTimeout(timer); clearTimeout(nag); render(); speak('opened'); }), title: el('b'), score: el('span', 'oy-score'), tea: btn('oy-caylar', undefined, () => { if (gate || !game) { clearTimeout(timer); clearTimeout(nag); game = ''; gate = false; openShop('masa'); } }), paid: el('div', 'oy-odeme'), sound: btn('oy-soru oy-sesac', undefined, () => { data.ses = !data.ses; SES.turn(data.ses); save(); render(); SES.play('tas'); }, 'ses'), ask: btn('oy-soru', '?', () => help(true)), help: el('div', 'oy-yardim'), close: btn('oy-x', '', () => show(false)),
       strip: btn('oy-strip', ''), face: el('div', 'oy-face'), say: el('p', 'oy-say'), table: el('div', 'oy-table'), mine: el('div', 'oy-mine'), acts: el('div', 'oy-acts') };
     ui.sound.append(D.art('oy-sesim', '0 0 24 24', '<path d="M3 9h4l5-4.500v15L7 15H3z" fill="currentColor"/><path class="dalga" d="M15 9q2.500 3 0 6M17.800 6.500q5 5.500 0 11" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/><path class="carpi" d="M15.500 9.500l5 5M20.500 9.500l-5 5" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/>'));
     SES.turn(data.ses);
@@ -745,7 +797,7 @@
     ui.strip.hidden = !text; ui.strip.textContent = text; ui.strip.dataset.asks = asks ? '1' : '';
   }
   function start(k) {
-    game = k; badges = lvPage = false; shop = wish = ''; pul = -1; syncTea(); picked = null; picks = -1; promo = null; arm = false; seen = new Set(); said = '';
+    game = k; badges = lvPage = ozet = false; shop = wish = ''; pul = -1; syncTea(); picked = null; picks = -1; promo = null; arm = false; seen = new Set(); said = '';
     const first = !data.games[k];
     if (first) { data.games[k] = GAMES[k].create(newSeed()); if (k === 'okey') data.rack = []; save(); }
     syncTea(); gate = true; render(); speak('gir');
@@ -770,12 +822,13 @@
     }
     check(); V.pace(box, () => job().busy);
     if (which && GAMES[which]) { start(which); return; }
-    if (which === 'menu') { game = ''; gate = badges = lvPage = false; shop = wish = ''; }
+    if (which === 'menu' || which === 'ozet') { game = ''; gate = badges = lvPage = false; shop = wish = ''; ozet = which === 'ozet'; ozetAy = ''; }
+    if (ozet && !AY.summary(data.purse, thisMonth()).any && AY.summary(data.purse, AY.before(thisMonth())).any) ozetAy = AY.before(thisMonth());   // ay yeni basladi: biten ay gosterilir
     render(); if (!game) speak('opened'); schedule();
   }
   document.addEventListener('visibilitychange', () => { if (open) schedule(); });
   [['bot_oyun', 'menu'], ['boyun', 'menu']].forEach(([id, which]) => { if ($(id)) $(id).onclick = () => show(true, which); });
   V.dress(data.purse);   // kiyafet panel acilir acilmaz, oyunlar acilmadan da gorunur
-  window.ACOYUN = { work, open: (which) => show(true, which || 'menu'), close: () => show(false), isOpen: () => open,
+  window.ACOYUN = { work, did, lastMonth: () => { const k = AY.before(thisMonth()); return Object.assign(AY.summary(data.purse, k), { name: monthName(k) }); }, open: (which) => show(true, which || 'menu'), close: () => show(false), isOpen: () => open,
     me: () => ({ purse: data.purse, title: V.titleEl(data.purse, lang() === 'en'), frame: S.worn(data.purse, 'cerceve'), meters: LV.KINDS.map((k) => V.meter(data.purse, k, { t, num })) }) };
 })();

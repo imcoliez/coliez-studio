@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const DAY = 86400, AVG_OF = 10, GOOD = 1.2, WEAK = 0.6, GAP_DAYS = 5, FIRST_MS = 25000;
-  const DO = { baslik: 'Bu videoya başlık öner', kapak: '10 kapak yap', shorts: '5 Shorts çıkar', fikir: 'Yeni video fikri araştır', kanal: 'Kanalıma bakıp fikir ver' };
+  const DO = { baslik: 'Bu videoya başlık öner', kapak: '10 kapak yap', shorts: '5 Shorts çıkar', fikir: 'Yeni video fikri araştır', kanal: 'Kanalıma bakıp fikir ver', ozet: 'Aylık özetimi aç' };
   const DONE = {
     kesim: { t: ['Kesim bitti, eline sağlık! Sırada ne var?', 'Kesimi tamamladım. Hazır elim değmişken gerisini de yapayım mı?', 'Boşlukları attım, video toparlandı. Devam edelim mi?'], o: ['baslik', 'kapak', 'shorts'] },
     hepsi: { t: ['Hepsi bitti! Bir göz at, beğenmediğin yer olursa bana yaz, düzeltelim.', 'Bütün adımları tamamladım. Videoya bir başlık da bulalım mı?'], o: ['baslik', 'kapak'] },
@@ -52,6 +52,15 @@
     localStorage.setItem(DAY_KEY, today);
     write(put(T(NEWS[n.key]), n.fill), n.offers);
   }
-  setTimeout(morning, FIRST_MS);
+  // Yeni ayin ilk acilisi: gecen ayin ozeti hazir
+  const MONTH_KEY = 'coliez_ay_ozet', MONTHLY = '{V} özetin hazır: {N} video, {A} Shorts, {D} kapak. Resim yaptım, istersen paylaş!';
+  function monthly() {
+    const s = root.ACOYUN && root.ACOYUN.lastMonth && root.ACOYUN.lastMonth();
+    if (!s || !s.any || localStorage.getItem(MONTH_KEY) === s.key || quiet() || A.isBusy() || root.ACBOT.running()) return false;
+    localStorage.setItem(MONTH_KEY, s.key);
+    write(put(T(MONTHLY), { V: s.name, N: s.video, A: s.shorts, D: s.kapak }), ['ozet']);
+    return true;
+  }
+  setTimeout(() => monthly() || morning(), FIRST_MS);
   root.ACNUDGE = { done, morning };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -63,7 +63,7 @@
   function menu(e) {
     const r = e.currentTarget.getBoundingClientRect(), off = busy();
     root.ACCTX.open(r.left, r.bottom + 4, C.list().map((x) => ({ t: nameOf(x), raw: true, on: x.on, pic: face(x), sub: subOf(x), off: x.on || off, f: () => attempt(() => go(x.id)) }))
-      .concat({ t: 'Kanal ekle', pic: plus(), sub: T('Başka bir YouTube kanalı bağla'), off, f: () => { if (root.ACBOT) root.ACBOT.show(false); document.querySelector('.tab[data-tab="chan"]').click(); st.addChannel(); } }));
+      .concat({ t: 'Kanal ekle', pic: plus(), sub: T('Başka bir YouTube kanalı bağla'), off, f: () => { if (root.ACBOT) root.ACBOT.show(false); document.querySelector('.tab[data-tab="chan"]').click(); root.ACHESAP.addChannel(); } }));
   }
   function draw() {
     const all = C.list(), on = all.find((x) => x.on), box = $('ch2_all');

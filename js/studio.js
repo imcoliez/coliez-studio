@@ -3,7 +3,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
 (function () {
   'use strict';
   const A = window.ACF, C = window.ACSTUDIOCORE;
-  if (!A || !C || !document.getElementById('ch2_find')) return;
+  if (!A || !C || !document.getElementById('ch2_first')) return;
   const { $, T, log } = A;
   const fs = require('fs');
   const os = require('os');
@@ -273,8 +273,8 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, alone, killTree, stop, warm, hold, room, phone, phoneOff, pyEnv, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || !!net, channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
     hasChannel: () => !!channelArg(), channelName: () => { const c = chInfo(); return c ? (c.ad || c.kulp || '') : ''; } };
 
-  // ---------- Kanalim: ara, sec, bagla (yalnizca herkese acik bilgi) ----------
-  const CHDIR = path.join(DATA, 'ara'), REFRESH_MS = 24 * 3600 * 1000;
+  // ---------- Kanalim: Google girisinden gelen kanal (yalnizca herkese acik bilgi okunur) ----------
+  const REFRESH_MS = 24 * 3600 * 1000;
   // 1150 -> "1.150", 12400 -> "12,4 B", 1200000 -> "1,2 Mn" (Ingilizcede 1,150 / 12.4K / 1.2M)
   const fmtSubs = (n) => {
     if (n == null) return '';
@@ -294,18 +294,10 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     el.querySelector('b').textContent = c.ad || c.kulp || c.id;
     el.querySelector('small').textContent = [c.kulp, fmtSubs(c.abone)].filter(Boolean).join(' · ');
   }
-  let adding = false;   // baska bir kanal eklenirken bagli kanalin karti acik kalir
-  function addChannel(on) {
-    adding = on !== false && !!chInfo();
-    $('v_channel').value = ''; $('ch2_list').innerHTML = ''; $('ch2_stat').textContent = '';
-    showChannel();
-    if (adding) $('v_channel').focus();
-  }
   function showChannel() {
     const c = chInfo();
     $('ch2_card').style.display = c ? 'flex' : 'none';
-    $('ch2_form').style.display = c && !adding ? 'none' : '';
-    $('ch2_change').textContent = T(adding ? 'Vazgeç' : 'Kanal ekle');
+    $('ch2_form').style.display = c ? 'none' : '';
     $('ch2_box').style.display = CH && CH.list().length ? '' : 'none';
     if (window.ACCHANBAR) window.ACCHANBAR.draw();
     if (c) card(c, $('ch2_card'));
@@ -320,7 +312,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   // Ikinci, ucuncu kanal: kendi bos sohbeti ve sablonuyla kaydedilir, sonra ona gecilir. Zaten bagliysa yalnizca gecilir
   function bindMore(c, ch) {
     const old = CH.find(c);
-    if (old && old.on) { addChannel(false); $('ch2_stat').textContent = T('Zaten bu kanaldasın.'); return; }
+    if (old && old.on) { $('ch2_stat').textContent = T('Zaten bu kanaldasın.'); return; }
     window.ACCHANBAR.free();   // is surerken gecilemez: yarim eklenmis kanal da kalmasin
     window.ACCHANBAR.go(old ? old.id : CH.add(c, ch, (dir) => Object.assign({}, keepPicture(c, dir), { t: 0 })));
   }
@@ -328,7 +320,6 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     const ch = c.kulp || ('https://www.youtube.com/channel/' + c.id);
     if (CH && chInfo()) { try { bindMore(c, ch); } catch (e) { fail('ch2_stat', e); } return; }
     c = keepPicture(c, DATA);
-    $('v_channel').value = '';
     let changed = false;
     try {
       changed = localStorage.getItem('coliez_channel') !== ch;
@@ -343,7 +334,6 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     if (c.ad) $('s_name').value = c.ad;
     if (c.resim) $('s_avatar').value = c.resim; else if (changed) $('s_avatar').value = '';
     subSave();
-    $('ch2_list').innerHTML = '';
     $('ch2_stat').className = 'jobstat'; $('ch2_stat').textContent = T('Kanal bağlandı');
     showChannel();
     if (window.ACSTATS) window.ACSTATS.refresh(true);
@@ -367,40 +357,8 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
       showChannel();
     } catch (e) { /* internet yok: kayitli bilgiyle devam */ }
   }
-  $('ch2_find').onclick = async () => {
-    const q = $('v_channel').value.trim();
-    if (!q) return fail('ch2_stat', new Error(T('Kanal adını yaz.')));
-    $('ch2_find').disabled = true;
-    $('ch2_list').innerHTML = '';
-    $('ch2_stat').className = 'jobstat'; $('ch2_stat').textContent = T('Kanal aranıyor');
-    try {
-      const direct = /^@|^https?:\/\//i.test(q) ? C.normalizeChannel(q) : '';
-      if (direct) {
-        const r = await fetchChannel(direct, 'ch2_stat', CHDIR);
-        if (!r || !r.ad) throw new Error(T('Kanal bulunamadı. Kanal ya da video linkini yapıştır.'));
-        bind({ id: r.id || '', ad: r.ad, kulp: r.kulp || (r.id ? '' : direct), abone: r.abone, resim: r.resim || '', son: r.son || '' });
-      } else {
-        const r = await run(P.mainPy(), [P.script('channel_info.py'), '--search', q, '--ytdlp', P.ytdlp(), '--out', CHDIR], 'ch2_stat', null);
-        const list = (r && r.kanallar) || [];
-        if (!list.length) throw new Error(T('Kanal bulunamadı. Kanal ya da video linkini yapıştır.'));
-        list.forEach((c) => {
-          const el = document.createElement('div');
-          el.className = 'chcard';
-          el.innerHTML = '<img alt=""><div><b></b><small></small></div>';
-          card(c, el);
-          el.tabIndex = 0;
-          el.onclick = () => bind(c);
-          el.onkeydown = (ev) => { if (ev.key === 'Enter') bind(c); };
-          $('ch2_list').appendChild(el);
-        });
-        $('ch2_stat').textContent = T('Kendi kanalını seç');
-      }
-    } catch (e) { fail('ch2_stat', e); }
-    $('ch2_find').disabled = false;
-  };
-  $('v_channel').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('ch2_find').click(); });
-  $('ch2_change').onclick = () => addChannel(!adding);
-  window.ACSTUDIO.addChannel = addChannel;
+  // Kanal yalnizca Google girisiyle eklenir (js/hesap.js)
+  window.ACSTUDIO.bind = bind;
 
   try {
     const was = localStorage.getItem('coliez_channel') || '';

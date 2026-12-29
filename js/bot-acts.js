@@ -22,7 +22,7 @@
     { id: 'baslik', name: 'Açıklama ve etiketler', d: 'açıklama, bölümler ve etiketleri yazar' },
     { id: 'oyun_adi', name: 'Oyunun adı', d: 'bu videoda oynanan oyunun adını kaydeder (başlık, etiket ve kapakta kullanılır)', arg: 'oyunun tam adı' },
     { id: 'videomu_oku', name: 'Videonu okuma', d: 'timeline\'daki konuşmayı okur' },
-    { id: 'kanal_bagla', name: 'Kanal bağlama', d: 'YouTube kanalını arar', arg: 'kanal adı ya da bağlantısı' },
+    { id: 'kanal_bagla', name: 'Kanal bağlama', d: 'Google ile giriş açar, hesabın YouTube kanalını ekler', arg: '' },
     { id: 'kanal_gec', name: 'Kanala geç', d: 'bağlı kanallardan başka birine geçer', arg: 'kanal adı ya da "diğer"' },
     { id: 'metni_sese', name: 'Metni sese çevir', d: 'verilen yazıyı kadın ya da erkek sesiyle okuyup ses dosyası yapar', arg: 'okunacak yazının tamamı' },
     { id: 'sekme_ac', name: 'Sekme aç', d: 'bir sekmeyi açar', arg: 'sekme adı' },
@@ -65,7 +65,7 @@
   // "kanalimi bagla: Ben Coliez" / "Ben Coliez kanalini bagla"
   function link(text) {
     const m = /^(?:kanalım[ıi]?|kanalı)\s+bağla[\s:,]*(?:(?:adı|ismi)\s+)?(.*)$/i.exec(text.trim()) || /^(.+?)\s+kanalını\s+bağla\W*$/i.exec(text.trim());
-    return m ? { id: 'kanal_bagla', deger: m[1].trim() } : null;
+    return m ? { id: 'kanal_bagla', deger: '' } : null;
   }
   // "diğer kanala geç" / "Ben Coliez kanalına geç"
   function hop(text) {
@@ -139,7 +139,7 @@
 
   // ---------- paneldeki ayarlar ----------
   // all_shcover: Shorts sekmesindeki vr_cover'in ana sekmedeki esi, ayar bir kez sunulur
-  const SKIP = /^(?:all_go|all_game|all_shcover|th_game|all_stop|all_pause|stop|m(?:stop|report|close)|bstop|bpause|viewall|censfilein|th_go|vr_auto|vr_find|oneclick|analyze|subonly|m_go|th_save|th_wishgo|vr_cwishgo|th_wish|vr_cwish|v_channel|ch2_find|ch2_change|th_n|vr_n|m_desc|m_tags|diagsave2|censfind|censapply)$/;
+  const SKIP = /^(?:all_go|all_game|all_shcover|th_game|all_stop|all_pause|stop|m(?:stop|report|close)|bstop|bpause|viewall|censfilein|th_go|vr_auto|vr_find|oneclick|analyze|subonly|m_go|th_save|th_wishgo|vr_cwishgo|th_wish|vr_cwish|ch2_first|ch2_change|g_in|g_gir|g_kaydet|g_al|g_sil|g_cik|th_n|vr_n|m_desc|m_tags|diagsave2|censfind|censapply)$/;
   // Ekranda yan yana duran, tek basina adi belli olmayan ayarlar
   const NAMES = { vr_cl1: 'Birinci satırın yazısı', vr_cl2: 'İkinci satırın yazısı', th_l1: 'Birinci satırın yazısı', th_l2: 'İkinci satırın yazısı', vr_csize: 'Kapak yazısının boyutu', th_size: 'Kapak yazısının boyutu', vr_clogosize: 'Oyun logosunun boyutu', vr_barcol: 'İlerleme çubuğunun rengi', vr_hooktxt: 'Üst başlık metni', vr_hookdur: 'Üst başlığın süresi', vr_hookcol: 'Üst başlığın rengi', vr_endpre: 'Hazır bitiş yazısı', vr_end: 'Bitiş yazısının metni', vr_endsec: 'Bitiş yazısının süresi', vr_endcol: 'Bitiş yazısının rengi', vr_endstyle: 'Bitiş yazısının görünümü', vr_endboxcol: 'Bitiş yazısının kutu rengi', th_owncol: 'Kapak yazısının kendi rengi', th_glowcol: 'Karakter ışığının rengi', th_mark: 'İşaretin şekli', th_mcol: 'İşaretin rengi', th_eppos: 'Bölüm numarasının köşesi', subcolor: 'Altyazı vurgu rengi', subsize: 'Altyazı boyutu', subpreset: 'Altyazı stili', vr_len: 'Shorts klip uzunluğu (süre)' };
   const area = (id, tab) => (/^th_/.test(id) ? 'Kapak' : /^vr_c(?!over|lean)/.test(id) ? 'Shorts kapağı' : /^vr_/.test(id) ? 'Shorts' : tab);
@@ -257,7 +257,7 @@
     sequence_ac: (v) => window.ACPRE.open(v),
     proje_kaydet: () => window.ACPRE.save(),
     videomu_oku: () => window.ACBOT.read(),
-    kanal_bagla: async (v) => { if (!v) throw new Error(T('Kanalın adını yaz.')); window.ACSTUDIO.addChannel(true); setText('v_channel', v); return press('ch2_find'); },
+    kanal_bagla: async () => { openTab($('ch2_change')); return window.ACHESAP.addChannel(); },
     kanal_gec: (v) => window.ACCHANBAR.byName(v),
     metni_sese: (v, j) => { openTab($('tts_go')); return window.ACTTS.say(v, j.ses, j.tarz); },
     sekme_ac: (v) => { const w = fold(v), t = [...document.querySelectorAll('.tab')].find((x) => { const n = fold(x.textContent); return n.includes(w) || w.includes(n.split(' ')[0]); }); if (!w || !t) throw new Error(T('Böyle bir sekme yok.')); t.click(); window.ACBOT.show(false); },

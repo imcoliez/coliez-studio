@@ -144,3 +144,9 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - Tam altyazı dosyasının başına fragmanın yazıları girer.
 - Yeni testler: seviye, oyun-ses, oyun-muhur, oyun-cerceve, render-ayar, test_cpu_tune; viral testine üç sansür testi.
 - Denenmedi: kalite / fps seçimiyle gerçek Premiere render'ı.
+
+## 2026-12-29 Aylık özet ve Google ile giriş (Claude)
+- Aylık özet: video, Shorts, kapak, render, kurgulanan kayıt, atılan boşluk, render süresi, Premiere'de geçen süre; resim olarak kaydedilir. Günlük görev ve kart paylaşma yazılıp kullanıcı isteğiyle çıkarıldı.
+- Kanal yalnızca Google girişiyle eklenir (ad/bağlantı kutusu kalktı). Ayarlar kişinin kendi Drive'ında, bağlı bütün hesaplarda durur.
+- Test: tests/hesap.test.js (sahte Google), tests/ayozet.test.js. Gerçek Google ile denenmedi: istemci kimliği yok, `google-giris.json` boş, kapı kapalı değil.
+- Risk: kimlik girilmeden yayınlanırsa yeni kullanıcı kanal ekleyemez.
