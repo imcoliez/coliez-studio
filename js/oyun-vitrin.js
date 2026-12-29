@@ -235,7 +235,7 @@
           const y = have ? S.use(c.purse, slot, x.id) : S.buy(c.purse, slot, x.id);
           c.set(y, !y ? 'yetmez' : have ? '' : c.page === 'coliez' ? 'giydi' : 'aldin', y && (slot === 'ses' || slot === 'kutlama') ? slot : '');
         }, key);
-        const foot = here || have ? el('span', 'dk-durum', c.t(here ? 'inUse' : 'useIt')) : x.lock ? need(x, c) : asks ? el('span', 'dk-durum', c.t('buyIt')) : price(x.price, w.tea < x.price);
+        const foot = here || have ? el('span', 'dk-durum', c.t(here ? 'inUse' : 'useIt')) : x.lock ? need(x, c) : asks ? el('span', 'dk-durum', `${c.t('buyIt')} (${c.t('remain')}: ${c.num(w.tea - x.price)})`) : price(x.price, w.tea < x.price);
         b.append(...tag(x, c), sample(slot, x.id, c), el('b', '', name), foot);
         b.setAttribute('aria-label', `${name}, ${here || have ? c.t(here ? 'inUse' : 'useIt') : x.lock ? foot.textContent : `${c.num(x.price)} ${c.t('tea')}${asks ? ', ' + c.t('buyIt') : ''}`}`);
         if (here) b.setAttribute('aria-pressed', 'true');

@@ -28,6 +28,10 @@ import vram  # noqa: E402
 from job_object import watch_panel  # noqa: E402
 
 VOICE, SEED = 'erkek', 1
+SEEDS = (SEED, 5000)          # tonu tutmayan cumle ikinci tohumla bir kez daha okunur
+TONE = (115.0, 165.0)        # Hz: ornek sesin tonu 140 dolayinda; ayni ses bazi cumlelerde 180-210'a cikip baska biri gibi duyuluyordu
+TONE_LOOK = 0.7              # sn: ton bu kadar seste olculur, o ana kadar calinmaz
+MARGIN = 1.15                # uretim hizina pay: yazi modeli ya da Premiere araya girince ses kopmasin
 REF_SEC = 3.05               # ses orneginin basi (cumle arasinda kesilir): her cumlede bastan islenir, kisa olan daha cabuk
 TOGETHER = 11000             # MiB: bundan buyuk kart iki modeli rahat alir
 SHARED = 7500                # MiB: bundan buyuk kart ikisini, ses parcasinin kucuk kopyasi ve yazi modelinin sigan katmanlariyla alir
@@ -55,6 +59,21 @@ def say_as(text):
     for pattern, sound in SOUNDS:
         text = pattern.sub(sound, str(text))
     return text
+
+
+def tone(x):
+    """Konusma sesinin orta tonu (Hz); bulunamazsa 0"""
+    x = x[:len(x) // 6 * 6].reshape(-1, 6).mean(1)      # 8 kHz yeter
+    rate, n, got = tts.RATE // 6, 320, []
+    for i in range(0, len(x) - 2 * n, n // 2):
+        w = x[i:i + 2 * n] - x[i:i + 2 * n].mean()
+        if float(np.sqrt((w ** 2).mean())) < START_LEVEL:
+            continue
+        a = np.fft.irfft(np.abs(np.fft.rfft(w, 4 * n)) ** 2)[:n]
+        k = rate // 300 + int(np.argmax(a[rate // 300:rate // 65]))
+        if a[k] > 0.5 * a[0]:
+            got.append(rate / k)
+    return float(np.median(got)) if len(got) >= 6 else 0.0
 
 
 class Smooth:
@@ -147,7 +166,7 @@ class Reader(tts.Reader):
         self.cpu, self.port, self.speed = cpu, llm.free_port(), 2.8 if cpu else 1.0
         small = None if cpu or self.both else self._small()
         cmd = [llm.cpu_server(self.exe) if cpu else self.exe, '-m', os.path.join(self.root, tts.MODEL), '-mm', small or os.path.join(self.root, tts.MMPROJ),
-               '--host', '127.0.0.1', '--port', str(self.port), '-c', '1024', '-b', '256', '-ub', '128', '-np', '1', '--no-webui', '--no-warmup',
+               '--host', '127.0.0.1', '--port', str(self.port), '-c', '1024', '-b', '256', '-ub', '128', '-np', '1', '--no-webui', '--no-warmup', '--prio', '1',
                '-ngl', '99' if self.both and not cpu else '0'] + (['--no-mmproj-offload'] if cpu else [])
         self._launch(cmd, cpu)
 
@@ -165,9 +184,9 @@ class Reader(tts.Reader):
             print('kucuk kopya olmadi:', e, file=sys.stderr, flush=True)
             return None
 
-    def flow(self, text, voice):
+    def flow(self, text, voice, seed=SEED):
         """Ses parcalari (float32) uretildikce. Bozulursa model kartta bir kez, yine olmazsa islemcide yeniden acilir; hic ses gelmediyse cumle de bastan okunur"""
-        body = json.dumps({'input': text, 'speaker_ref_b64': voice, 'seed': SEED, 'response_format': 'pcm', 'stream': True}).encode('utf-8')
+        body = json.dumps({'input': text, 'speaker_ref_b64': voice, 'seed': seed, 'response_format': 'pcm', 'stream': True}).encode('utf-8')
         while True:
             some, left = False, b''
             try:
@@ -199,26 +218,52 @@ def hold_for(text, speed):
 
 
 def speak(mouth, key, text, voice):
-    smooth, wait, held, made, sent, first = Smooth(getattr(mouth, 'usual', 0.0)), hold_for(text, mouth.speed), [], 0, False, None
+    for last, seed in enumerate(SEEDS, 1 - len(SEEDS)):
+        if once(mouth, key, text, voice, seed, not last):
+            return
+
+
+def once(mouth, key, text, voice, seed, last):
+    """Bir okuma. Ton tutmazsa (ve baska hak varsa) hic calinmadan False doner"""
+    smooth, held, raw, made, sent, first = Smooth(getattr(mouth, 'usual', 0.0)), [], [], 0, False, None
+    checked = last or mouth.speed > 2      # yavas bilgisayarda ikinci okuma cok bekletir
 
     def send(x):
         nonlocal sent
         if len(x):
             sent = True
             tts.progress(asama='tel_parca', id=key, ses=base64.b64encode((x * 32767).astype('<i2').tobytes()).decode('ascii'))
-    for part in mouth.flow(text, voice):
-        first = first or time.monotonic()
+
+    def strange():
+        hz = tone(np.concatenate(raw)) if raw else 0
+        return hz and not TONE[0] <= hz <= TONE[1]
+    flow = mouth.flow(text, voice, seed)
+    for part in flow:
+        now = time.monotonic()
+        first = first or now
         made += len(part)
         held.append(smooth.feed(part))
-        if sent or sum(map(len, held)) >= wait * tts.RATE:
+        if not checked:
+            raw.append(part)
+        ready = sum(map(len, held)) / tts.RATE
+        if not checked and ready >= TONE_LOOK:
+            checked = True
+            if strange():
+                flow.close()
+                return False
+        pace = max(mouth.speed, (now - first) / (made / tts.RATE)) * MARGIN      # o anki hiz da sayilir: yuk sonradan binmis olabilir
+        if checked and (sent or ready >= hold_for(text, pace)):
             send(np.concatenate(held))
             held = []
+    if not checked and strange():
+        return False
     send(np.concatenate(held + [smooth.end()]))
     if not sent:
         raise RuntimeError('ses bos')
     mouth.usual = smooth.raw() or smooth.usual
     if made > tts.RATE:
         mouth.speed = 0.5 * mouth.speed + 0.5 * (time.monotonic() - first) / (made / tts.RATE)
+    return True
 
 
 def serve(lines, voice, make):

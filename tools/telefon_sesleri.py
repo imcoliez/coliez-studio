@@ -16,13 +16,14 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+import numpy as np  # noqa: E402
 import call_voice  # noqa: E402
 import tts  # noqa: E402
 
 OUT = os.path.join(ROOT, 'sounds', 'tel')
 RUNTIME = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'ColiezAutoCut', 'runtime')
 CHUNK, GAP = 200, 0.28
-SEEDS = (1, 5000, 9000, 13000)   # tutmayan soz baska tohumlarla yeniden denenir
+SEEDS = (1, 5000, 9000, 13000, 21000, 33000, 47000)   # tutmayan soz baska tohumlarla yeniden denenir
 
 
 def pointer(name):
@@ -74,21 +75,31 @@ def fine(text, miss):
     return miss == 0 or (miss == 1 and len(text.split()) >= 10)
 
 
+def steady(ffmpeg, path):
+    """Ton canli sesle ayni aralikta mi: degilse telefonda iki ayri kisi konusuyor gibi duyuluyor"""
+    r = subprocess.run([ffmpeg, '-loglevel', 'error', '-i', path, '-f', 'f32le', '-ac', '1', '-ar', str(tts.RATE), '-'], capture_output=True, stdin=subprocess.DEVNULL, check=True)
+    return call_voice.TONE[0] <= call_voice.tone(np.frombuffer(r.stdout, np.float32)) <= call_voice.TONE[1]
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument('--node', required=True)
+    a.add_argument('--cpu', action='store_true', help='ekran kartina dokunmaz (yavas)')
     a.add_argument('--work', default=os.path.join(tempfile.gettempdir(), 'coliez_tel'))
     o = a.parse_args()
     llama, root, ffmpeg = pointer('llama.txt'), os.path.join(RUNTIME, 'tts'), pointer('ffmpeg.txt')
     with open(os.path.join(ROOT, 'sounds', 'ses_%s.wav' % call_voice.VOICE), 'rb') as f:
         voice = base64.b64encode(f.read()).decode('ascii')
     want = texts(o.node)
+    if o.cpu:
+        import gpu_encoder
+        gpu_encoder.ready = lambda *_: None
     os.makedirs(OUT, exist_ok=True)
     index = os.path.join(OUT, 'liste.json')
     have = {}
     if os.path.isfile(index):
         with open(index, encoding='utf-8') as f:
-            have = {t: n for t, n in json.load(f).items() if t in want and os.path.isfile(os.path.join(OUT, n))}
+            have = {t: n for t, n in json.load(f).items() if t in want and os.path.isfile(os.path.join(OUT, n)) and steady(ffmpeg, os.path.join(OUT, n))}
 
     def save():
         with open(index, 'w', encoding='utf-8', newline='\n') as f:
@@ -109,12 +120,15 @@ def main():
             for c in chunks(t):
                 parts.setdefault(t, []).append(len(items))
                 items.append({'i': len(items), 's': tts.spoken(call_voice.say_as(c)), 'tohum': seed, 'okundu': False})
-        best = tts.run(items, voice, work, lambda: tts.Reader(llama, root), lambda: Ear(llama))
+        best = tts.run(items, voice, work, lambda: call_voice.Reader(llama, root, True) if o.cpu else tts.Reader(llama, root), lambda: Ear(llama))
         for t in todo:
             if not all(fine(items[i]['s'], best.get(i, 9)) for i in parts[t]):
                 continue
             wav = os.path.join(work, 'soz.wav')
             tts.join([{'f': 'c%d.wav' % i, 'bosluk': GAP} for i in parts[t]], wav, work)
+            if not steady(ffmpeg, wav):
+                print('ton tutmadi (tohum %d): %s' % (seed, t), flush=True)
+                continue
             name = hashlib.sha1(t.encode('utf-8')).hexdigest()[:12] + '.mp3'
             subprocess.run([ffmpeg, '-y', '-loglevel', 'error', '-i', wav, '-ac', '1', '-ar', '32000', '-codec:a', 'libmp3lame', '-b:a', '48k', os.path.join(OUT, name)], check=True)
             have[t] = name

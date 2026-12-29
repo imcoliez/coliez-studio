@@ -25,7 +25,7 @@ class Mouth:
     def __init__(self):
         self.said, self.closed, self.speed = [], False, 1.0
 
-    def flow(self, text, voice):
+    def flow(self, text, voice, seed=1):
         self.said.append(text)
         if 'patla' in text:
             raise RuntimeError('ses modeli')
@@ -74,6 +74,42 @@ class Call(unittest.TestCase):
         mouth.speed = 50.0
         _, _, events = self.serve([json.dumps({'id': 'a1', 'metin': 'uzun bir cümle ' * 6})], mouth)
         self.assertEqual([e['asama'] for e in events], ['tel_parca', 'tel_ses'])
+
+    def test_a_voice_that_drifts_is_read_again_before_it_is_heard(self):
+        def voice(hz, sec=1.2):
+            t = np.arange(int(RATE * sec)) / RATE
+            return (0.15 * sum(np.sin(2 * np.pi * hz * k * t) / k for k in (1, 2, 3, 4))).astype(np.float32)
+        for hz in (90, 140, 200):
+            self.assertAlmostEqual(C.tone(voice(hz)), hz, delta=4)
+        self.assertEqual(C.tone(np.zeros(RATE, np.float32)), 0.0)
+        for tones, seeds in (((140, 140), [1]), ((200, 140), [1, 5000]), ((200, 210), [1, 5000])):
+            class Drift(Mouth):
+                asked = []
+
+                def flow(self, text, voice_, seed=1):
+                    self.asked.append(seed)
+                    yield from np.array_split(voice(tones[len(self.asked) - 1]), 4)
+            m = Drift()
+            m.asked = []
+            _, _, events = self.serve(['{"id":"a1","metin":"Bir söz"}\n'], m)
+            self.assertEqual((m.asked, events[-1]['asama']), (seeds, 'tel_ses'))
+            self.assertLess(len(sound(events, 'a1')) / RATE, 1.4)       # iki okuma ust uste calinmaz
+
+    def test_a_reading_that_slows_down_waits_longer_before_it_starts(self):
+        now = [0.0]
+
+        class Slow(Mouth):
+            def flow(self, text, voice, seed=1):
+                for _ in range(12):
+                    now[0] += 0.5
+                    yield tone(0.25)
+        old, C.time.monotonic = C.time.monotonic, lambda: now[0]
+        try:
+            _, _, events = self.serve([json.dumps({'id': 'a1', 'metin': 'a' * 42})], Slow())
+        finally:
+            C.time.monotonic = old
+        first = len(base64.b64decode(events[0]['ses'])) / 2 / RATE
+        self.assertGreater(first, 1.2)      # hiz 2 kat dusmus: 3 sn'lik soz icin yaklasik yarisi birikir
 
     def test_quiet_first_syllable_is_not_blown_up(self):
         def ratio(usual):

@@ -17,7 +17,7 @@
   const ABOUT_ASKS = ['kimsin', 'seni kim yaptı', 'seni neden yaptı'];
   const START = /^(?:(?:hadi|aga|kanka|reis|chat coliez|coliez)\s+)*(?:seni (?:arayayım|arıyorum|arayabilir miyim)|seni arasam(?: mı)?|(?:bi )?telefonla (?:konuşalım|görüşelim)|(?:beni )?(?:bi )?ara(?: beni)?|sesli (?:konuşalım|arama yap|ara)|call me|let'?s talk|can i call you)(?:\s+(?:aga|kanka|reis|ya|mı))*$/;
   const END = /^(?:(?:hadi|tamam|neyse|aga|kanka)\s+)*(?:(?:telefonu|aramayı) kapat(?:abilirsin|ıyorum)?|kapatıyorum|görüşürüz|bay bay|hoşça ?kal|bye|hang up)(?:\s+(?:aga|kanka|reis))?$/;
-  const MAX_CHARS = 400, TINY = 12, ECHO_WORDS = 40, ECHO_SAME = 0.75;
+  const MAX_CHARS = 400, TINY = 12, PIECE = 60, ECHO_WORDS = 40, ECHO_SAME = 0.75;
   const tidy = (q) => String(q || '').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const wants = (q) => { const s = tidy(q); return s !== 'ara' && START.test(s); };
   const wantsEnd = (q) => END.test(tidy(q));
@@ -39,7 +39,7 @@
     return out;
   }
   // Cumleler sirayla okunur, yazilan her sey soylenir; MAX_CHARS yalnizca model durmak bilmezse devreye girer.
-  // Cok kisa cumle sonrakiyle birlesir. Metin uzadikca bastaki parcalar degismez: okunan parca bir daha okunmaz
+  // Cok kisa cumle sonrakiyle birlesir; ilk parcadan sonrakiler toplu okunur (her okuma sesi biraz degistirir: az parca, tek kisi). Metin uzadikca bastaki parcalar degismez: okunan parca bir daha okunmaz
   function group(list, last) {
     const out = [];
     let hold = '', size = 0;
@@ -48,7 +48,7 @@
       if (t.length > MAX_CHARS) { const head = t.slice(0, MAX_CHARS), at = head.lastIndexOf(', ') > 0 ? head.lastIndexOf(', ') : head.lastIndexOf(' '); t = head.slice(0, at > 0 ? at : MAX_CHARS).replace(/[,;:]$/, '') + '.'; }
       size += t.length;
       hold = hold ? `${hold} ${t}` : t;
-      if (hold.replace(/[^\p{L}]/gu, '').length >= TINY) { out.push(hold); hold = ''; }
+      if (hold.replace(/[^\p{L}]/gu, '').length >= (out.length ? PIECE : TINY)) { out.push(hold); hold = ''; }
     }
     if (hold && last) out.push(hold);
     return out;
@@ -94,7 +94,7 @@
 
   // ---------- arama ekrani ----------
   const { $, T, log } = A, E = root.ACECHO, st = root.ACSTUDIO, fs = require('fs'), path = require('path');
-  const STEP = 40, FILL_AFTER = 4500, FILL_AGAIN = 15000, FILL_REST = 90000, EAR_TAKES = 850, LOST = 3000, VOICE_MAX = 90000, THERE_AFTER = 45000, FALLS_MAX = 2, GONE_AFTER = 15000, GONE_KEEP = 120000, RENDER_EVERY = 240000, DEAF_REST = 20000, FALL_REST = 60000, BACK_SEC = 0.3, MIC_GAP = 600, SETTLE_MAX = 25000, PLACE_MAX = 5000, QUIET_SEC = '0.8', LEAD = 0.03;
+  const STEP = 40, FILL_AFTER = 4500, FILL_AGAIN = 15000, FILL_REST = 90000, EAR_TAKES = 850, LOST = 3000, VOICE_MAX = 90000, THERE_AFTER = 45000, FALLS_MAX = 2, GONE_AFTER = 15000, GONE_KEEP = 120000, RENDER_EVERY = 240000, DEAF_REST = 20000, FALL_REST = 60000, BACK_SEC = 0.3, MIC_GAP = 600, SETTLE_MAX = 25000, PLACE_MAX = 5000, QUIET_SEC = '0.8', LEAD = 0.03, REFILL = 0.5;
   const RATE = 48000, FILES = ['voxcpm2-q8.gguf', 'voxcpm2-ses.gguf'];
   let call = null, ids = 0;
   const lang = () => (root.ACI18N ? root.ACI18N.lang : 'tr');
@@ -238,7 +238,7 @@
         const part = s.parts.shift(), raw = Buffer.from(part, 'base64'), n = raw.length >> 1, b = x.createBuffer(1, n, RATE), ch = b.getChannelData(0), node = x.createBufferSource();
         for (let i = 0; i < n; i++) ch[i] = raw.readInt16LE(i * 2) / 32768;
         node.buffer = b; node.connect(out || x.destination);
-        end = Math.max(end, x.currentTime + LEAD);
+        end = Math.max(end, x.currentTime + (nodes.length && end < x.currentTime ? REFILL : LEAD));   // ses yetismediyse bir kez biriktirilir: hece hece kopmaz
         c.spk.play(Date.now() + (end - x.currentTime) * 1000, softer(E.envelope(ch, RATE)));
         node.start(end); end += n / RATE; nodes.push({ node, raw: part, to: end }); s.played = true;
       }

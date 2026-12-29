@@ -31,6 +31,7 @@ test('serbest cevap cümle cümle okunur; çok kısa ilk cümle ikinciyle birle�
   assert.deepEqual(C.pieces('Bugün render iyi gidiyor. Sen de bir çay koy.'), ['Bugün render iyi gidiyor.', 'Sen de bir çay koy.']);
   assert.deepEqual(C.pieces('Olur aga. Hemen bakalım şuna.'), ['Olur aga. Hemen bakalım şuna.']);
   assert.deepEqual(C.pieces(''), []);
+  assert.equal(C.pieces('Birinci cümle burada. Ikinci cümle de burada. Üçüncü cümle de burada. Dördüncü burada.').length, 2);   // az parça: ses cümleden cümleye değişmez
   assert.deepEqual(C.pieces('Serinin 2. bölümünü bugün çekelim, örn. akşam olur... sonra bakarız. Kapağı da ben yaparım.'), ['Serinin 2. bölümünü bugün çekelim, örn. akşam olur... sonra bakarız.', 'Kapağı da ben yaparım.']);
   assert.deepEqual(C.pieces('- Birinci fikir burada\n- İkinci fikir burada'), ['Birinci fikir burada', 'İkinci fikir burada']);
   const full = 'Olur aga. Hemen bakalım şuna. Kes sekmesini aç. Tamam. Sonra gerisini birlikte yaparız.', all = C.pieces(full);
@@ -231,6 +232,13 @@ test('laf kesme: kendi yankısı kişi sanılmaz; kişi konuşunca yarım saniye
   for (const gain of [-60, -40, -25, -12]) assert.equal(scene(gain, 0), -1, 'yankı ' + gain);
   for (const gain of [-60, -40, -30]) { const at = scene(gain, -22); assert.ok(at >= 82 && at <= 88, gain + ': ' + at); }
   assert.equal(scene(-60, -22, { speech: false }), -1, 'klavye sesi laf kesmez');
+});
+test('laf kesme: ses bittikten hemen sonra odada kalan yankı kişi sanılmaz', () => {
+  const s = E.speaker(), w = E.watcher();
+  s.play(0, new Array(30).fill(-20));
+  let hit = false;
+  for (let t = 0; t < 4000; t += 100) hit = w(t < 3600 ? -32 : -60, s.level(t), true) || hit;
+  assert.equal(hit, false);
 });
 test('laf kesme: çalınan sesin zaman çizelgesi', () => {
   const s = E.speaker(), x = new Float32Array(4800).fill(0.1);

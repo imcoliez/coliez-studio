@@ -2,8 +2,8 @@
 // Yankinin siddeti, calinan sesin siddetini sabit bir farkla izler; bu fark ogrenilir, belirgin asan ve konusma olan ses kisinindir.
 (function (root) {
   'use strict';
-  const STEP = 100, BACK = 450, AHEAD = 50, SILENT = -100;
-  const LOUD = -45, LEARN = 8, KEEP = 100, OVER = 8, FLOOR_LOW = -52, FLOOR_HIGH = -38, NOISE_UP = 10, NEED = 4, OF = 5;
+  const STEP = 100, BACK = 800, AHEAD = 50, SILENT = -100;
+  const LOUD = -45, LEARN = 8, KEEP = 100, OVER = 8, FLOOR_LOW = -52, FLOOR_HIGH = -38, NOISE_UP = 10, NEED = 5, OF = 6;
   const at = (list, q) => { const s = list.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; };
   // Ses orneklerinden 0,1 sn'lik siddetler (dB)
   function envelope(x, rate) {
