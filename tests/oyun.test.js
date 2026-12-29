@@ -298,6 +298,24 @@ test('21: sigorta bahsin yarisi, 2:1 oder; ipucu temel stratejiye uyar ve hep ge
     for (let i = 0; x.phase === 'play'; i++) { const r = B.act(x, 0, { t: B.hint(x) }); assert.ok(r && i < 30, `ipucu ${seed}`); x = r.state; }
   }
 });
+test('pisti: kagit saymayan siradan oyuncu maclarin yaklasik yarisini kazanir', () => {
+  const plain = (v, r) => {
+    const m = v.hand.find((c) => v.top && K.rank(c) === K.rank(v.top)), J = v.hand.find((c) => K.rank(c) === 11), soft = v.hand.filter((c) => K.rank(c) !== 11), pool = soft.length ? soft : v.hand;
+    return m || (J && v.size >= 3 ? J : pool[Math.floor(r() * pool.length)]);
+  };
+  for (const goal of [51, 101]) {
+    let won = 0; const N = 800;
+    for (let g = 0; g < N; g++) {
+      const r = K.rng(g * 7 + 3); let s = P.create(g * 1013 + 17, goal);
+      while (s.phase !== 'match') {
+        const w = P.turn(s);
+        s = (s.phase === 'hand' ? P.act(s, 0, { t: 'next' }) : P.act(s, w, w === 0 ? { t: 'play', c: plain(P.view(s, 0), r) } : P.bot(P.view(s, 1), r))).state;
+      }
+      if (s.result.winner === 0) won++;
+    }
+    assert.ok(won / N > 0.43 && won / N < 0.57, `${goal}: %${(100 * won / N).toFixed(1)}`);
+  }
+});
 test('pisti: bitis puani 51 / 101 / 151 yalnizca mac basinda secilir, sonraki el ve macta korunur', () => {
   const P = require('../js/oyun-pisti.js');
   let s = P.act(P.create(3), 0, { t: 'goal', v: 51 }).state;

@@ -866,10 +866,9 @@
     } finally { times.forEach((t, i) => { for (const x of ['', '_s']) rmQuiet(path.join(dir, `${tmp}_kare${i}${x}.jpg`)); }); }
   }
   // Cikan butun Shorts'lara ortak tek aciklama; yazilamazsa Shorts'lar yine teslim edilir
-  async function describeShorts(dir, game) {
+  async function describeShorts(dir, game, items) {
     if (!window.ACMETA) return;
-    $('info').textContent = T('Dikey video açıklaması yazılıyor');
-    const list = vrState.items.filter((it) => it.base && fs.existsSync(path.join(dir, it.base + '.mp4'))).map((it) => ({ olay: it.event || '', text: clipWords(it).ws.map((w) => w.text).join(' ') }));
+    const list = items.map((it) => ({ olay: it.event || '', text: clipWords(it).ws.map((w) => w.text).join(' ') }));
     try { await window.ACMETA.shortsDesc(list, game, dir); } catch (e) { if (A.isCancelled()) throw e; log('⚠ ' + T('Dikey video açıklaması yazılamadı') + ': ' + e.message); }
   }
   const MAX_FAILS = 3, LEFTOVER = /^viral_\d+(_ust\.ass|\.ass|_filtre\.txt|_kare\d+(_s)?\.jpg|\.tmp\.mp4)$/i;
@@ -893,6 +892,11 @@
       const map = await window.ACCOVERTEXT.write(vrState, items.map((it, i) => ({ id: i, s: it.range[0], e: it.range[1], it })), game);
       items.forEach((it, i) => { it.coverOpts = map ? map.get(String(i)) || null : null; });
     }
+    // Dikey aciklama uzun videonunkinden once siraya girer: sona birakilinca kendisi 20 sn surdugu halde otekini 6-7 dakika bekliyordu.
+    // Islemcide calisan model kodlamayi yavaslatir: orada eskisi gibi sonda yazilir
+    const st = window.ACSTUDIO, slowAi = () => !window.ACMETA || !st || !st.P || /[\\/]cpu[\\/]/i.test(st.P.llama());
+    let tallErr = null;
+    const tall = slowAi() ? null : describeShorts(dir, game, items).catch((e) => { tallErr = e; });
     if (hooks && hooks.ready) hooks.ready();   // yazi modeli bosta: baska yazi isi Shorts kodlanirken yurur
     // ekran karti kodlayicisinda 2 Shorts ayni anda, libx264'te tek tek (x264 zaten tum cekirdekleri kullanir)
     const encRef = await pickEncoder();
@@ -939,7 +943,13 @@
     if (firstErr) throw firstErr;
     if (A.isCancelled()) throw new Error(T('İptal edildi.'));
     if ($('vr_cover').checked && window.ACSHCOVER) await window.ACSHCOVER.paintAll(game);
-    if (done) await describeShorts(dir, game);
+    if (done) {
+      $('info').textContent = T('Dikey video açıklaması yazılıyor');
+      if (tall) await tall;
+      if (tallErr) throw tallErr;
+      // cikmayan Shorts varsa aciklama yalnizca cikanlarla yeniden yazilir
+      if (!tall || fails.length) await describeShorts(dir, game, vrState.items.filter((it) => it.base && fs.existsSync(path.join(dir, it.base + '.mp4'))));
+    }
     A.setProgress(1);
     vrState.dir = dir;
     if (fails.length) throw new Error(`${done}/${items.length} ${T('dikey Shorts çıkarıldı')}. ${T('Çıkarılamayan')}: ${fails.join(' · ')}${aiNote()}`);

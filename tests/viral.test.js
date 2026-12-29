@@ -56,6 +56,16 @@ test('subtitles deleted by the user stay deleted', async (t) => {
   assert.ok(!/merhaba/i.test(p.runs[0].ass));
 });
 const three = { clips: [clip(0, 200, 0)], words: [word(2, 'bir'), word(52, 'iki'), word(102, 'üç')], moments: [{ s: 0, e: 20, score: 90 }, { s: 50, e: 70, score: 80 }, { s: 100, e: 120, score: 70 }] };
+// uzun videonun aciklamasi (6-7 dakika) dikeyinkinden once siraya girince Shorts adimi onu bekliyordu
+test('the vertical description is queued before the long one, written once, and rewritten only when a Short failed', async (t) => {
+  for (const [llama, fail, want] of [['C:\\llm\\bin\\x.exe', false, ['dikey 3', 'uzun']], ['C:\\llm\\cpu\\x.exe', false, ['uzun', 'dikey 3']], ['C:\\llm\\bin\\x.exe', true, ['dikey 3', 'uzun', 'dikey 2']]]) {
+    const order = [], p = panel(t, Object.assign({ fail: (o) => fail && /viral_1\./.test(o), win: { ACSTUDIO: { P: { llama: () => llama }, subSettings: () => ({ name: 'x' }) },
+      ACMETA: { shortsDesc: async (l) => { order.push('dikey ' + l.length); } } } }, three));
+    const run = p.U.exportList(await p.find(), undefined, { ready: () => order.push('uzun') });
+    if (fail) await assert.rejects(run, /2\/3/); else await run;
+    assert.deepStrictEqual(order, want);
+  }
+});
 test('one failing Short does not stop the others, and the result says so', async (t) => {
   let painted = 0;
   const p = panel(t, Object.assign({ fail: (o) => /viral_1\./.test(o), set: ($) => { $('vr_cover').checked = true; },

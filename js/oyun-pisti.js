@@ -62,14 +62,17 @@
   function view(s, p) {
     return { me: p, hand: s.hands[p].slice(), top: s.table.length ? s.table[s.table.length - 1] : null, size: s.table.length, seen: s.seen.slice(), oppCount: s.hands[1 - p].length, left: s.deck.length, score: s.score.slice(), phase: s.phase };
   }
-  // Orta seviye rakip: pisti > deger tasiyan yeri al > en guvenli karti at; ara sira insan gibi sasirir
+  // MISS: alabilecegi kagidi gozden kacirma, LUCK: saymadan rastgele atma ihtimali. Olcum: kagit saymayan oyuncu maclarin ~%50'sini kazanir
+  // (0 ve 0.12 iken %27'ydi: oyuncular "kazanmak imkansiz" dedi)
+  const MISS = 0.12, LUCK = 0.7;
+  // Rakip: pisti > deger tasiyan yeri al > en guvenli karti at; ara sira insan gibi sasirir
   function bot(v, r) {
     const same = (c) => v.top && K.rank(c) === K.rank(v.top), jack = (c) => K.rank(c) === JACK;
-    const match = v.hand.find(same), J = v.hand.find(jack);
+    const blink = r() < MISS, match = !blink && v.hand.find(same), J = !blink && v.hand.find(jack);
     if (match && !(jack(match) && v.size > 1 && !value(v.top) && v.size < 3)) return { t: 'play', c: match };
     if (J && v.size && (v.size >= 4 || value(v.top) >= 1)) return { t: 'play', c: J };
     const soft = v.hand.filter((c) => !jack(c)), pool = soft.length ? soft : v.hand;
-    if (r() < 0.12) return { t: 'play', c: pool[Math.floor(r() * pool.length)] };
+    if (r() < LUCK) return { t: 'play', c: pool[Math.floor(r() * pool.length)] };
     const known = v.seen.concat(v.hand);
     const risk = (c) => (4 - known.filter((x) => K.rank(x) === K.rank(c)).length) * (v.size ? 1 : 3) + value(c) * 2;   // rakipte esi kalmis olma ihtimali
     return { t: 'play', c: pool.slice().sort((a, b) => risk(a) - risk(b))[0] };
