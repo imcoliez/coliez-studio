@@ -61,6 +61,45 @@ def test_fill_template_placeholders_and_dash_style():
     assert '0:00 Giriş' in lines and 'RAM: 32 GB' in lines and lines[-1] == 'pubg, savaş'
 
 
+def filled(tpl, first="Ben Ali! PUBG'de kaçtık.", ch='0:00 Giriş\n1:00 Kaçış\n2:00 Son', tags='#pubg #ali\npubg, ali'):
+    return vm.whole_text(tpl, first, ch, tags, 'BAŞLIK YAZISI')
+
+
+def test_every_template_style_gets_the_text():
+    line = '-' * 30
+    for tpl in ('', '   \n', '{ACIKLAMA}\r\n{BOLUMLER}\r\n{ETIKETLER}', '{Açıklama}\n{BÖLÜMLER}\n{etiketler}', '{ aciklama }\n{ Bölüm }\n{ Etiket }',
+                '{DESCRIPTION}\n{CHAPTERS}\n{TAGS}', 'Instagram: https://instagram.com/x', '{Discord grubum}\n-\nBÖLÜMLER\n-\nETİKETLER\n-',
+                'Ben Ali! -\n%s\nBÖLÜMLER\n%s\n-\n%s\nETİKETLERİM\n-' % (line, line, line)):
+        t = filled(tpl)
+        assert t.count("PUBG'de kaçtık.") == 1 and t.count('Ben Ali!') == 1 and '1:00 Kaçış' in t and '#pubg #ali' in t, (tpl, t)
+        assert '{' not in t.replace('{Discord grubum}', '') and '\r' not in t, (tpl, t)
+
+
+def test_title_has_no_empty_bracket_word():
+    a = SimpleNamespace(channel='Ali', game='Minecraft')
+    raw = json.dumps({'basliklar': ['Portalı açtık (Macera)', 'Portalı açtık (üç can kaldı)'], 'aciklama': 'Portalı açtık.'}, ensure_ascii=False)
+    chosen, talk = [{'t': 0, 'olay': 'Giriş'}, {'t': 60, 'olay': 'Portalı açtık.'}], 'portalı açtık üç can kaldı macera'
+    plain = vm.build(raw, chosen, a, None, [], talk)['basliklar']
+    assert plain and not [t for t in plain if '(' in t], plain
+    mine = vm.build(raw, chosen, a, None, ['MINECRAFT: EVİ YAKTIK (tek başıma)'], talk)['basliklar']
+    assert [t for t in mine if 'kaldı' in vm.low_tr(t)] and not [t for t in mine if 'macera' in vm.low_tr(t)], mine
+
+
+def test_template_greeting_is_not_doubled():
+    for tpl in ('Ben Alican! {ACIKLAMA}', 'Ben Alican! -', 'Selam, ben Alican! {Açıklama}'):
+        t = filled(tpl)
+        assert 'Ben Ali!' not in t and "Alican! PUBG'de kaçtık." in t, t
+    assert filled('{ACIKLAMA}\nBen kimim? Oyuncu!').startswith('Ben Ali! ')
+
+
+def test_youtube_never_refuses_the_description():
+    t = filled('{ACIKLAMA}\n<3 sevgiler >> kanal')
+    assert '<' not in t and '>' not in t
+    chapters = '\n'.join('%d:00 Bölüm adı burada %d' % (i, i) for i in range(40))
+    t = filled('{ACIKLAMA}\n' + 'Uzun satır metni burada durur.\n' * 140 + '{BOLUMLER}\n{ETIKETLER}', ch=chapters, tags='#pubg #ali\n' + 'etiket, ' * 55)
+    assert len(t) <= vm.TEXT_MAX and t.rstrip().endswith('#pubg #ali') and '2:00 Bölüm adı' in t
+
+
 def test_fill_template_single_pass():
     out = vm.fill_template('{BASLIK}\n{BOLUMLER}', '-', '0:00 Giriş', '', title='{BOLUMLER} dedik')
     assert out == '{BOLUMLER} dedik\n0:00 Giriş'

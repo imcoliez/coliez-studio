@@ -75,9 +75,11 @@
   // Oyunun en cok aranan kisa adi ('Grand Theft Auto V' -> '#gta5'); oyun bilinmiyorsa bos
   function gameTag(game, shortNames) {
     const plain = (s) => String(s || '').toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]/gu, ''), g = plain((shortNames || []).find((s) => plain(s).length >= 3) || game);
-    return g && g.length <= TAG_MAX && !/^\d+$/.test(g) ? '#' + g : '';
+    if (/^\d+$/.test(g)) return '#' + g + 'oyunu';   // yalnizca rakamdan etiket olmaz ('1984')
+    const head = g.length > TAG_LONG ? plain(String(game || '').split(/\s*[:|]\s|\s[-–—]\s/)[0]) : g;   // cok uzunsa alt baslik atilir
+    return head && head.length <= TAG_MAX && !/^\d+$/.test(head) ? '#' + head : '';
   }
-  const TAG_MAX = 22;
+  const TAG_MAX = 28, TAG_LONG = 22;
   // Baslikta tek etiket: oyunun adi. Oyun bilinmiyorsa #shorts
   const tagsOf = (game, tag) => [tag || gameTag(game) || '#shorts'];
   // Anin en vurucu TAM cumlesi (yapay zeka baslik yazamadiysa). words: [{text, s, e, p, seg}], bad(w): kufur / argo

@@ -45,6 +45,20 @@ def test_short_and_clear():
         assert len(first) <= m.SHORT_MAX and first[-1] in '.!?' and len(d[k]) <= 330 and len(call.split('\n')) == 2, d[k]
 
 
+def test_a_cooking_channel_gets_no_game_tags():
+    items = [{'olay': 'Kek fırında çöktü.', 'text': 'kek çöktü kabartma tozunu unutmuşum'}, {'olay': 'Krema duvara sıçradı.', 'text': 'mikseri açtım krema duvara sıçradı'}]
+    raw = json.dumps({'aciklama': 'Kekin çöküşünü izliyor, kremanın sıçradığını görüyoruz.', 'etiketler': ['kek', 'krema'], 'turler': ['kek oyunu'], 'soru': 'Kek neden çöker?'}, ensure_ascii=False)
+    d = m.build(raw, req(game='', channel='Mutfakta Ayşe', handle='@mutfakta.ayse', items=items))
+    assert 'oyun' not in (d['aciklama'] + d['reels'] + d['etiket_metni']).lower() and '#kek' in d['aciklama'].split(), d
+    assert 'Kek fırında çöktü.' in d['aciklama'] and 'görüyoruz' not in d['aciklama'], d
+
+
+def test_handle_with_dots_is_one_whole_hashtag():
+    for h, tag in (('@ali.veli', '#aliveli'), ('@a-b_c', '#ab_c'), ('@İsim', '#isim')):
+        d = m.build(RAW, req(handle=h))
+        assert tag in d['aciklama'].split() and tag in d['reels'].split(), d
+
+
 def test_broken_answer_uses_the_moments():
     t = m.build('', req())['aciklama']
     assert 'nehre düştü' in t and 'hangisiydi?' in t

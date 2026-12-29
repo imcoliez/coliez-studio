@@ -534,7 +534,16 @@ def own_names(channel, handle=''):
     return list({n.replace(' ', ''): n for n in reversed(out) if n}.values())[::-1]
 
 
-def make_tags(raw, game, aliases, evidence_text, channel, ep=None, funny=False, kinds=(), seen=None, handle=''):
+GAMING = re.compile(r'(?<!\w)(?:oyun(?!cak)|oyna|level|leveli|boss|spawn|respawn|skor|raunt|round|lobi|server|sunucu|bölüm sonu|canım kaldı|can kaldı|mermi|düşman|silah|görev|karakter|zombi|gamepad|konsol|steam|fps|craft)')
+GAME_TITLES = re.compile(r'(?<!\w)(?:gta|minecraft|roblox|valorant|pubg|cs ?2|cs ?go|counter|league of|fortnite|warband|bannerlord|simulator|zomboid|euro truck|ets ?2|rust|zula|fifa|gameplay|horror|metin2|knight online)(?!\w)')   # kanalin eski basliklarinda gecen
+
+
+def is_gaming(game, text):
+    """Oyunun adi bilinmese de konusma oyundan mi soz ediyor? Yemek ya da gezi videosuna 'türkçe oyun' etiketi yazilmaz."""
+    return bool(game) or bool(GAMING.search(low_tr(text)))
+
+
+def make_tags(raw, game, aliases, evidence_text, channel, ep=None, funny=False, kinds=(), seen=None, handle='', titles=()):
     """Etiketler, en cok aranan basta: oyunun adlari ve arama kaliplari, videoda GERCEKTEN gecen guclu seyler, genel aramalar, kanal."""
     full, short, names = search_names(game, aliases)
     trend = seen or {'sozler': [], 'turler': []}
@@ -549,9 +558,10 @@ def make_tags(raw, game, aliases, evidence_text, channel, ep=None, funny=False, 
         head += ['%s bölüm %d' % (short, ep['siradaki'])] if ep else []
     # aranan sozler ancak bu videoda gercekten konusulduysa (event_tags denetler) ve oyunun turu
     raw = list(raw) + [x for x in trend['sozler'] if x not in FORMAT_WORDS]
-    kinds = list(trend['turler'][:1]) + kind_tags(kinds, evidence_text)
+    gaming = is_gaming(short, evidence_text + ' ' + channel) or bool(GAME_TITLES.search(low_tr(' '.join(titles))))
+    kinds = (list(trend['turler'][:1]) + kind_tags(kinds, evidence_text)) if gaming else []
     events = [(short + ' ' + t).strip() for t in event_tags(raw, {fold(w) for n in names for w in n.split()}, evidence_text)]
-    tail = kinds[:KIND_TAGS] + [GENERAL[0]] + (['komik oyun anları'] if funny and not short else []) + [GENERAL[1]] * (not short)
+    tail = kinds[:KIND_TAGS] + ([GENERAL[0]] + (['komik oyun anları'] if funny and not short else []) + [GENERAL[1]] * (not short) if gaming else [])
     own = own_names(channel, handle)        # yeri once ayrilir: hicbir kisaltma kanalin adini ve kulpunu atamaz
     full_up = lambda *lists: len(sum(lists, own)) > TAGS_MAX or tag_cost(sum(lists, own)) > TAGS_MAX_CHARS  # noqa: E731
     while events and full_up(head, events, tail):
@@ -572,12 +582,13 @@ def make_hashtags(game, aliases, channel, tags=(), handle=''):
     full, short, _ = search_names(game, aliases)
     own = [re.sub(r'[^\w]', '', n) for n in own_names(channel, handle)]
     out, room = [], HASHTAGS_MAX - len(own)
+    fill = FILL_HASHTAGS if full or GENERAL[0] in tags or not tags else [t for t in tags if re.sub(r'[^\w]', '', t) not in own and len(t) <= 20][:3]   # oyun degilse videoda gecen seyler
     wide = [t for t in tags if short and t in (short + ' online', short + ' türkçe', short + ' ' + FUNNY)]     # yalnizca dogrulanmis etiketlerden
     for h in [short, *[t for t in wide if t.endswith('online')], *own, *[t for t in wide if t.endswith('türkçe')],
-              *[FUNNY for t in wide if t.endswith(FUNNY)], full if len(full) <= 22 else '', *FILL_HASHTAGS]:
-        h = h.replace(' ', '')
+              *[FUNNY for t in wide if t.endswith(FUNNY)], full if len(full) <= 22 else '', *fill]:
+        h = re.sub(r'[^\w]', '', h)
         room_left = h in own or len([x for x in out if x not in own]) < room
-        if h and room_left and not h.isdigit() and h not in out and (len(out) < HASHTAGS_MIN or h not in FILL_HASHTAGS):
+        if h and room_left and not h.isdigit() and h not in out and (len(out) < HASHTAGS_MIN or h not in [f.replace(' ', '') for f in fill]):
             out.append(h)
     return ['#' + h for h in out]
 
@@ -615,13 +626,52 @@ def tag_text(hashtags, tags):
 EMPTY_CHAPTERS = re.compile(r'^(?:[-=_*]{3,}[ \t]*\n)?[^\n{}]*B[ÖO]L[ÜU]M[^\n{}]*\n(?:[-=_*]{3,}[ \t]*\n)?(?:\{BOLUMLER\}|-)[ \t]*(?:\n|$)', re.M | re.I)
 
 
+SLOT = re.compile(r'\{\s*([^\W\d_]+)\s*\}')
+SLOT_NAMES = {'aciklama': 'ACIKLAMA', 'description': 'ACIKLAMA', 'bolumler': 'BOLUMLER', 'bolum': 'BOLUMLER', 'chapters': 'BOLUMLER',
+              'etiketler': 'ETIKETLER', 'etiket': 'ETIKETLER', 'tags': 'ETIKETLER', 'baslik': 'BASLIK', 'title': 'BASLIK'}
+PLAIN_LETTERS = str.maketrans('çğıöşü', 'cgiosu')
+GREETING = re.compile(r'\bben [^!?\n]{1,40}![ \t]*(?=\{ACIKLAMA\}|-[ \t]*$)', re.I | re.M)
+TEXT_MAX = 5000             # YouTube aciklama siniri
+
+
+def slots(tpl):
+    """Elle yazilan yer tutucular da taninir: '{Açıklama}', '{ BÖLÜMLER }', '{tags}'."""
+    def name(m):
+        k = low_tr(m.group(1)).translate(PLAIN_LETTERS)
+        return '{%s}' % SLOT_NAMES[k] if k in SLOT_NAMES else m.group(0)
+    return SLOT.sub(name, tpl)
+
+
+def safe_marks(text):
+    """YouTube aciklamada ve baslikta < > kabul etmez, kaydetmeyi reddeder: ayni gorunen isaret konur."""
+    return str(text).replace('<3', '\u2665').replace('<', '\u2039').replace('>', '\u203a')
+
+
+def whole_text(tpl, first_line, chapters, tags, title=''):
+    """Yapistirmaya hazir aciklama. Sinira sigmazsa once virgullu etiketler (kendi kutulari var), sonra son bolumler kisalir."""
+    make = lambda c, t: safe_marks(link_up(fill_template(tpl, first_line, c, t, title)))  # noqa: E731
+    rows, block = chapters.split('\n') if chapters else [], tags
+    text = make(chapters, block)
+    if len(text) > TEXT_MAX and '\n' in block:
+        block = block.split('\n')[0]
+        text = make(chapters, block)
+    while len(text) > TEXT_MAX and len(rows) > 3:
+        rows = rows[:-1]
+        text = make('\n'.join(rows), block)
+    return text if len(text) <= TEXT_MAX else text[:TEXT_MAX + 1].rsplit('\n', 1)[0][:TEXT_MAX]
+
+
 def fill_template(tpl, first_line, chapters, tags_block, title=''):
     """Sablonu doldur. {ACIKLAMA} {BOLUMLER} {ETIKETLER} {BASLIK} yer tutuculari; kullanicinin eski '-' tarzi
     sablonunda ilk '-' satiri aciklama, BOLUMLER basligindan sonraki ilk '-' bolumler, ETIKET basligindan sonraki '-' etiketler."""
-    tpl = tpl or DEFAULT_TEMPLATE
+    tpl = slots((tpl if str(tpl or '').strip() else DEFAULT_TEMPLATE).replace('\r', ''))
+    if GREETING.search(tpl):    # sablon zaten 'Ben Ali!' diyor: iki kez selam verilmez
+        first_line = re.sub(r'^Ben [^!\n]{1,60}! ', '', first_line)
+    if not re.search(r'\{(?:ACIKLAMA|BOLUMLER|ETIKETLER|BASLIK)\}|^\s*-\s*$| -[ \t]*$', tpl, re.M):
+        tpl = '{ACIKLAMA}\n\n' + ('{BOLUMLER}\n\n' if chapters else '') + tpl.strip() + '\n\n{ETIKETLER}'      # yeri belirtilmemis: yazi yine de kaybolmaz
     if not chapters:    # bolum yoksa bos 'BÖLÜMLER' basligi kalmaz
-        tpl = EMPTY_CHAPTERS.sub('', tpl.replace('\r', ''))
-    if '{' in tpl:
+        tpl = EMPTY_CHAPTERS.sub('', tpl)
+    if re.search(r'\{(?:ACIKLAMA|BOLUMLER|ETIKETLER|BASLIK)\}', tpl):
         # tek geciste: baslik/aciklama icinde '{BOLUMLER}' gibi yazi gecse de yeniden degistirilmez
         return text_tools.fill(tpl, {'ACIKLAMA': first_line, 'BOLUMLER': chapters, 'ETIKETLER': tags_block,
                                      'BASLIK': title})
@@ -1056,6 +1106,8 @@ def build(raw, chosen, a, ep, titles, evidence='', every=None, speech='', funny=
     past = {low_tr(only_event(strip_episode(t), a.game)).strip(' !?.') for t in titles}
     place = name_place(every or titles, a.game, aliases, titles)
     raw = [only_event(clean_line(t, TITLE_MAX), a.game) for t in [t for t in raw if not garbled_game(t, a.game)] or raw]
+    paren = any('(' in t for t in titles)       # '(İnşaat)', '(Macera)': tur adi baslik degildir; kanal parantez kullanmiyorsa hic konmaz
+    raw = [' '.join(re.sub(r'\([^)]*\)' if not paren else r'\(\s*[^\s)]*\s*\)', ' ', t).split()) or t for t in raw]
     raw = [t for t in raw if guard.label(t) and not guard.invented(t)]
     raw = raw or [c['olay'].rstrip('.') for c in chosen[1:] if guard.clean(c['olay']) and not guard.invented(c['olay'])]
     for t in rank_titles(raw, a.game):
@@ -1065,7 +1117,7 @@ def build(raw, chosen, a, ep, titles, evidence='', every=None, speech='', funny=
         if t and t not in tl and t not in titles:
             tl.append(t)
     tags = make_tags([t for t in map(str, d.get('etiketler') or []) if guard.clean(t)], a.game, aliases, evidence, a.channel, ep, funny,
-                     [t for t in map(str, d.get('turler') or []) if guard.clean(t) and not guard.invented(t)], seen, getattr(a, 'handle', ''))
+                     [t for t in map(str, d.get('turler') or []) if guard.clean(t) and not guard.invented(t)], seen, getattr(a, 'handle', ''), every or titles)
     fixed = series_title(titles, ep, a.game)
     if fixed:
         tl = [fixed] + [t for t in tl if t != fixed]
@@ -1170,8 +1222,8 @@ def main():
     if not valid_chapters(meta['bolumler'], duration):
         meta['bolumler'] = []
     tags_block = tag_text(meta['hashtagler'], meta['etiketler'])
-    meta['aciklama'] = link_up(fill_template(tpl, meta['ilk_satir'], chapter_text(meta['bolumler']), tags_block,
-                                     meta['basliklar'][0] if meta['basliklar'] else ''))
+    meta['basliklar'] = [safe_marks(t) for t in meta['basliklar']]
+    meta['aciklama'] = whole_text(tpl, meta['ilk_satir'], chapter_text(meta['bolumler']), tags_block, meta['basliklar'][0] if meta['basliklar'] else '')
     meta.update(bolum_metni=chapter_text(meta['bolumler']), etiket_metni=tag_line(meta['etiketler']), bolum_no=ep, sure_sn=round(time.time() - t0, 1), olaylar=events)
     json.dump(meta, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     progress(asama='tamam', sure_sn=meta['sure_sn'], sureler=took)

@@ -19,15 +19,16 @@ import video_meta as vm  # noqa: E402
 ITEM_CHARS = 350
 EVENTS_MAX = 12
 SENTENCES = 3
+WATCHING = re.compile(r'(?:izli|görü|şahit|tanık)\w*yor|şahit ol')      # olani anlatmaz, seyreder: cumle bozuk cikar
 DRAFTS = 3                  # en somut ve bos sozsuz olan secilir
-HOLLOW = re.compile(r'karşınıza|sizlerle|sizi bekliyor|diyalog|tartışma|macera|bu videoda|bu shorts|izle|şahit|tanık|yaşıyoruz|yaşanan|gerçekleş')
-PROMPT = """Sen Türk oyun YouTube kanalı{CHANNEL} için Shorts açıklaması yazan editörsün. {GAME}
+HOLLOW = re.compile(r'karşınıza|sizlerle|sizi bekliyor|diyalog|tartışma|macera|bu videoda|bu shorts|izle|izliyor|görüyor|şahit|tanık|yaşıyoruz|yaşanan|gerçekleş')
+PROMPT = """Sen Türk {KIND}YouTube kanalı{CHANNEL} için Shorts açıklaması yazan editörsün. {GAME}
 Aynı videodan çıkan kısa videolar (Shorts) ve içlerinde olanlar:
 {EVENTS}
 
 Bu açıklama yukarıdaki BÜTÜN kısa videoların altına aynen yapıştırılacak: tek bir kısa videoyu değil, hepsini birlikte anlatsın. "Bu Shorts'ta", "bu videoda" deme.
 Şunları yaz:
-1) "aciklama": TEK kısa cümle (en çok 110 harf), "{FIRST}" diye başla. Yaşanan en eğlenceli bir iki şeyi somut söylesin; fiiller çekimli olsun ("-dik, -du, -yoruz"), adları yan yana dizme ("atlayışına, düşüşe şahit oluyoruz" KÖTÜ; "balık tutarken kayığı devirdik, sandviç suya gitti" İYİ). Yazımı kusursuz olsun. "Ben/biz" diliyle, şimdiki zamanla, arkadaşına anlatır gibi. Yukarıda olmayan şeyi yazma; "aksiyon dolu", "macera", "heyecan", "karşınızda", "komik diyaloglar" gibi boş söz yok, ne olduğunu söyle; beğeni/abone isteme (onu biz ekleriz).
+1) "aciklama": TEK kısa cümle (en çok 110 harf), "{FIRST}" diye başla. Yaşanan en eğlenceli bir iki şeyi somut söylesin; fiiller çekimli olsun ("-dik, -du, -yoruz"), adları yan yana dizme ("atlayışına, düşüşe şahit oluyoruz" KÖTÜ; "balık tutarken kayığı devirdik, sandviç suya gitti" İYİ). Yazımı kusursuz olsun. "Ben/biz" diliyle, şimdiki zamanla, arkadaşına anlatır gibi. Yukarıda olmayan şeyi yazma; "izliyoruz", "görüyoruz" deme, yapan sizsiniz; "aksiyon dolu", "macera", "heyecan", "karşınızda", "komik diyaloglar" gibi boş söz yok, ne olduğunu söyle; beğeni/abone isteme (onu biz ekleriz).
 2) "etiketler": 6 etiket: yukarıda geçen somut şeyler; 1-2 kelimelik, birinin arayacağı İSİM. Kişi adı ve oyun adı YAZMA (oyun adını biz ekleriz).
 3) "turler": oyunun adını bilmeyen birinin arayacağı, "oyunu" ile biten 2 kısa arama. Yalnızca yukarıdaki sözcüklerle.
 4) "soru": izleyiciye bu anlarla ilgili TEK kısa, doğal soru (en fazla 7 kelime), soru işaretiyle bitir. Bir arkadaşı küçük düşüren soru sorma.
@@ -68,7 +69,7 @@ def call_text(question, seed, where, links):
 
 def marks(own, names, where):
     """Oyun, kanalin adi ve kulpu her zaman; kalan yere yerin kendi etiketi ve videodan bir etiket"""
-    mine = ['#' + n.replace(' ', '') for n in names]
+    mine = ['#' + h for h in (re.sub(r'[^\w]', '', n) for n in names) if h and not h.isdigit()]     # '@ali.veli' -> '#aliveli': nokta etiketi keser
     out = [t for t in own if t not in mine][:1] + mine + FORMATS[where] + [t for t in own if t not in mine][1:]
     return list(dict.fromkeys(out))[:MARKS_MAX]
 
@@ -88,6 +89,7 @@ def build(raw, req):
     good = lambda t: guard.clean(t) and not guard.invented(t)  # noqa: E731
     # ayni metin baska videolarin altina da yapisir: 'bu videoda' denmez
     said = re.sub(r'\s*\bbu (?:videoda|shorts\w*)\b[,]?', '', str(d.get('aciklama') or ''), flags=re.I)
+    said = '' if WATCHING.search(vm.low_tr(said)) and any(events) else said
     text = vm.describe(said, vm.first_line_start(channel, vm.shown_name(game, aliases, speech)), game, [{'olay': ''}] + [{'olay': e} for e in events if e][:SENTENCES], guard)
     text = re.sub(r'(^|! )Bu videoda (\w)', lambda m: m.group(1) + vm.upper_tr(m.group(2)), text)
     text = brief(text)
@@ -97,6 +99,7 @@ def build(raw, req):
     own = vm.make_hashtags(game, aliases, channel, tags, handle)
     names, links = vm.own_names(channel, handle), bool(HAS_LINK.search(req.get('template') or ''))
     whole = {w: text + '\n\n' + call_text(ask if good(ask) else '', text, w, links) + '\n\n' + ' '.join(marks(own, names, w)) for w in SUPPORT}
+    whole = {w: vm.safe_marks(t) for w, t in whole.items()}
     return {'aciklama': whole['shorts'], 'reels': whole['reels'], 'etiket_metni': vm.tag_line(tags), 'hashtagler': marks(own, names, 'shorts')}
 
 
@@ -104,7 +107,7 @@ def write(llm, req):
     name = text_tools.creator_name(req.get('channel') or '')
     speech = ' '.join(str(x.get('text') or '') for x in req['items'])
     rows = '\n'.join('- %s Konuşma: %s' % (x.get('olay') or '', vm.clean_speech(x.get('text'))[:ITEM_CHARS]) for x in req['items'][:EVENTS_MAX])
-    prompt = text_tools.fill(PROMPT, {'CHANNEL': (' "%s"' % name) if name else '', 'GAME': text_tools.game_line(req['game']), 'EVENTS': rows, 'ADDRESS': text_tools.ADDRESS_NOTE,
+    prompt = text_tools.fill(PROMPT, {'KIND': 'oyun ' if vm.is_gaming(req['game'], ' '.join((speech, rows, name))) else '', 'CHANNEL': (' "%s"' % name) if name else '', 'GAME': text_tools.game_line(req['game']), 'EVENTS': rows, 'ADDRESS': text_tools.ADDRESS_NOTE,
                                       'FIRST': vm.first_line_start(req.get('channel') or '', vm.shown_name(req['game'], req.get('aliases') or [], speech)).replace('Bu videoda', '')})
     known = set(re.findall(r'[^\W\d_]+', vm.low_tr(speech + ' ' + rows)))
 

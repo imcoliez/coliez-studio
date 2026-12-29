@@ -51,6 +51,7 @@ test('Shorts title: the line plus only the game tag', () => {
   assert.strictEqual(N.fileBase('BU ÇOK BÜYÜK LAN!', 'C:\\a', 1, '#gta5'), 'BU ÇOK BÜYÜK LAN! #gta5');
   assert.deepStrictEqual(N.tagsOf('Grand Theft Auto V', '#gta5'), ['#gta5']);
   assert.deepStrictEqual(N.tagsOf('Minecraft', ''), ['#minecraft']);
+  for (const [g, t] of [['1984', '#1984oyunu'], ['S.T.A.L.K.E.R. 2: Heart of Chornobyl', '#stalker2'], ['Tom Clancy’s Rainbow Six® Siege', '#tomclancysrainbowsixsiege'], ['Warhammer 40,000: Space Marine 2', '#warhammer40000'], ['', '#shorts']]) assert.deepStrictEqual(N.tagsOf(g, ''), [t]);
 });
 test('names and tags of an English video are English', () => {
   assert.deepStrictEqual(N.tagsOf('', ''), ['#shorts']);
