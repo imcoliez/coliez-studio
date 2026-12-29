@@ -36,7 +36,7 @@ You don't need to know how to edit. This is the first thing you see (the panel i
 1. **Pick your video.** Show it your recording and it goes into Premiere by itself.
 2. **Choose what you want.** Everything, only the long video, or only Shorts.
 3. **Press Do everything.** Cuts, censoring, subtitles, thumbnails and the rest run one after another. Play a game with Chat Coliez meanwhile.
-4. **Save the video.** You get one MP4 file to upload to YouTube.
+4. **Save the video.** You get one MP4 file to upload to YouTube. Leave quality and fps on "Recommended" or pick your own.
 
 If you do know how to edit, **Let me choose** turns every step on or off, and all the fine settings are on the **More** page.
 
@@ -112,12 +112,15 @@ The AI can be wrong, so check important facts.
 
 - **How to play:** every game has a short summary, also available during play.
 - **Tea money:** all games share one purse. There is no real money and it never asks for any.
-- **Tea Shop:** spend your tea on table cloths, card backs, piece sets, dice, glasses, titles and frames. Dress up Chat Coliez with hats, glasses and outfits, or buy a tea or a doner. 50 items, yours to keep.
+- **Tea Shop:** spend your tea on table cloths, card backs, piece sets, dice, glasses, titles and frames. Dress up Chat Coliez with hats, glasses and outfits, or buy a tea or a doner. 132 items, all of them animated and yours to keep.
+- **Two levels:** one grows as you play, the other as you work with the extension, both up to 10,000. The most striking items are not for sale: only levels unlock them.
+- **Your player card:** your frame, title and levels also show on your channel page.
+- **Sounds:** every game has its own, and one button turns them off.
 - **Achievements:** each game has its own, plus win streaks. 42 in total.
 - Unfinished games are kept, and no internet is needed.
 
 <p align="center">
-  <img src="docs/img/dukkan.png" alt="Tea Shop: table sets, outfits for Chat Coliez and chess with the gold set">
+  <img src="docs/img/dukkan.png" alt="Player card, Tea Shop and okey on the Galaxy table">
 </p>
 
 ## Features one by one
@@ -232,7 +235,7 @@ If Windows shows "Windows protected your PC", choose *More info > Run anyway*. T
 | | |
 |---|---|
 | **System** | Windows 10 or 11 (64-bit) |
-| **Premiere Pro** | 2020 (14.0) or later. Tested on 2025 |
+| **Premiere Pro** | 2022 (22.0) or later. Tested on 2025 |
 | **Memory** | 8 GB is enough; 16 GB is recommended for titles, thumbnail text and moment selection |
 | **Graphics card** | AMD, NVIDIA and Intel Arc cards speed things up. Without one it runs on the CPU, more slowly. The thumbnail AI needs 4 GB of graphics memory or more |
 | **Disk and download** | With a 4 GB or larger graphics card, about 23 GB to download and 25 GB once installed; keep 32 GB free during setup. Cards with 12 GB or more also get a larger writing model: about 25 GB to download, 37 GB free. Without such a card, about 16 GB to download and 25 GB free. |

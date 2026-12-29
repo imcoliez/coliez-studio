@@ -35,6 +35,7 @@
   async function start() {
     if (!st || !st.P.mainPy() || !free()) return;
     going = true;
+    let stopped = false;
     const list = Object.keys(NAMES).map((id) => ({ id, st: '' }));
     draw(list);
     try {
@@ -45,8 +46,9 @@
         else if (ev.asama === 'sinav') Object.assign(r, { st: ev.sonuc, sec: ev.sn, why: ev.neden || '' });
         draw(list);
       });
-    } catch (e) { if (!broken(list).length && e && e.message) log('⚠ ' + T('Deneme yarıda kaldı') + ': ' + e.message); }      // bozuk varken cikis kodu 1'dir
+    } catch (e) { stopped = !!(e && e.cancelled); if (!stopped && !broken(list).length && e && e.message) log('⚠ ' + T('Deneme yarıda kaldı') + ': ' + e.message); }      // bozuk varken cikis kodu 1'dir
     going = false;
+    if (stopped) { draw(rows(saved())); return; }      // kisi durdurdu: denenmeyen parca bozuk sayilmaz
     list.forEach((r) => { if (r.st === '' || r.st === 'now') r.st = 'bozuk'; });
     draw(list);
     list.filter((r) => r.st === 'bozuk').forEach((r) => log(`⚠ ${T(NAMES[r.id])}: ${T('çalışmadı')}${r.why ? ' · ' + r.why : ''}`));
@@ -55,7 +57,7 @@
     if (!free()) return;
     going = true;
     box.textContent = ''; box.appendChild(el('div', 'now')).append(el('i'), el('b', '', T('Onarılıyor, bozuk dosyalar yeniden iniyor')));
-    try { await A.runPs('setup-ai.ps1', ['-Panel']); } catch (e) { log('⚠ ' + e.message); }
+    try { await st.alone(() => A.runPs('setup-ai.ps1', ['-Panel'])); } catch (e) { log('⚠ ' + e.message); }
     going = false;
     draw(rows(saved()));
   }

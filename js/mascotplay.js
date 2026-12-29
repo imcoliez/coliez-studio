@@ -47,6 +47,8 @@
     hapsir: '<g class="mk-hapsu" fill="#bfe3ff"><circle cx="30" cy="50" r="1.6"/><circle cx="24" cy="54" r="1.3"/><circle cx="37" cy="55" r="1.4"/><circle cx="31" cy="58" r="1"/><circle cx="41" cy="50" r="1.1"/></g>',
   };
   PROPS.dans = PROPS.muzik;
+  PROPS.simit = '<g class="mk-isir"><circle cx="46" cy="48" r="6" fill="none" stroke="#c9813a" stroke-width="5"/><circle cx="46" cy="48" r="6" fill="none" stroke="#e3a55a" stroke-width="2" stroke-dasharray="3 2"/><g fill="#fff0cf"><circle cx="46" cy="41" r=".8"/><circle cx="52" cy="45" r=".8"/><circle cx="51" cy="52" r=".8"/><circle cx="41" cy="52" r=".8"/><circle cx="40" cy="45" r=".8"/></g></g>';
+  PROPS.baklava = '<g class="mk-isir"><path d="M46 41l9 5-9 5-9-5z" fill="#f0b24a"/><path d="M37 46l9 5v5l-9-5z" fill="#c9813a"/><path d="M55 46l-9 5v5l9-5z" fill="#a8652a"/><path d="M43.500 45.700l2.500-1.400 2.500 1.400-2.500 1.500z" fill="#5fae4e"/></g>';
   // Is penceresinde yapilan ise gore elindeki alet; yoksa dizustu (is)
   PROPS.is_ciz = '<rect x="38" y="40" width="22" height="17" rx="1.500" fill="#f4f7fd" stroke="#b98a4e" stroke-width="2"/><path d="M42 58l-2 5M56 58l2 5" stroke="#b98a4e" stroke-width="2" stroke-linecap="round"/><circle cx="45" cy="47" r="2.500" fill="#ffd23f"/><path d="M41 54l6-5 4 3 4-5 3 7z" fill="#3fbf83"/><g class="mk-el"><path d="M28 57l11-6" stroke="#b98a4e" stroke-width="2.200" stroke-linecap="round"/><path d="M39 51l3-1.500" stroke="#e5483c" stroke-width="3.400" stroke-linecap="round"/><circle cx="28" cy="57" r="3.200" fill="#5c8bf0"/></g>';
   PROPS.is_kes = '<rect x="10" y="54" width="44" height="8" rx="2" fill="#3d6fdf" stroke="#14213f" stroke-width="1.200"/><path d="M17 54v8M24 54v8M31 54v8M38 54v8M45 54v8" stroke="#14213f" stroke-width="1"/><g class="mk-el"><path d="M36 58l10-11M46 58L36 47" stroke="#dfe9ff" stroke-width="2.200" stroke-linecap="round"/><circle cx="35" cy="45" r="2.600" fill="none" stroke="#e5483c" stroke-width="2"/><circle cx="47" cy="45" r="2.600" fill="none" stroke="#e5483c" stroke-width="2"/></g>';
@@ -85,7 +87,7 @@
     s.querySelectorAll('.mk-ikram').forEach((x) => x.remove());
     if (kind) {
       const x = document.createElementNS(NS, 'g'); x.setAttribute('class', 'mk-ikram');
-      x.innerHTML = kind === 'doner' ? PROPS.doner : EXTRA.replace('mk-cay', 'mk-elde');
+      x.innerHTML = PROPS[kind] || EXTRA.replace('mk-cay', 'mk-elde');
       if (kind === 'cay' && cupArt) x.querySelector('.mk-kap').innerHTML = cupArt;
       s.appendChild(x); setTimeout(() => x.remove(), TREAT_MS);
     }

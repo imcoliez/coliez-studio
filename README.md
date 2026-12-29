@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://github.com/imcoliez/coliez-studio/releases/latest"><img src="https://img.shields.io/github/v/release/imcoliez/coliez-studio?label=s%C3%BCr%C3%BCm&color=2F6BE6" alt="Son sürüm"></a>
-  <img src="https://img.shields.io/badge/Premiere%20Pro-2020%20ve%20sonras%C4%B1-1B2A4A" alt="Premiere Pro 2020 ve sonrası">
+  <img src="https://img.shields.io/badge/Premiere%20Pro-2022%20ve%20sonras%C4%B1-1B2A4A" alt="Premiere Pro 2022 ve sonrası">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1B2A4A" alt="Windows 10 ve 11">
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-MIT-1B2A4A" alt="MIT lisansı"></a>
 </p>
@@ -44,7 +44,7 @@ Kurgu bilmene gerek yok. Paneli açınca seni bu ekran karşılar:
 1. **Videonu seç.** Kaydını gösterirsin, Premiere'e kendisi koyar.
 2. **Ne istediğini seç.** Her şey, yalnızca uzun video ya da yalnızca Shorts.
 3. **Hepsini yap'a bas.** Kesim, sansür, altyazı, kapak ve gerisi sırayla yapılır. İstersen o sırada Chat Coliez ile oyun oynarsın.
-4. **Videoyu kaydet.** Tek bir MP4 dosyası çıkar, YouTube'a onu yüklersin.
+4. **Videoyu kaydet.** Tek bir MP4 dosyası çıkar, YouTube'a onu yüklersin. Kalite ve fps "Önerilen"de kalabilir ya da kendin seçersin.
 
 Kurgu biliyorsan **Kendim seçeyim** ile her adımı tek tek açıp kapatır, bütün ince ayarlara **Diğer** sayfasından ulaşırsın.
 
@@ -120,13 +120,16 @@ Yapay zekâ yanılabilir, önemli bilgileri kontrol et.
 
 - **Nasıl oynanır:** her oyunun kısa bir özeti vardır, oyun sürerken de soru işaretinden açılır.
 - **Çay parası:** bütün oyunların kesesi ortaktır. Kazandıkça çayın birikir. Gerçek para yoktur ve hiçbir zaman istenmez.
-- **Çay Dükkânı:** biriken çayla masa kumaşı, kart arkası, taş takımı, zar, bardak, unvan ve çerçeve alırsın. Chat Coliez'e şapka, gözlük ve kıyafet giydirir, çay ya da döner ısmarlarsın. Toplam 50 ürün; aldığın hep senindir.
+- **Çay Dükkânı:** biriken çayla masa kumaşı, kart arkası, taş takımı, zar, bardak, unvan ve çerçeve alırsın. Chat Coliez'e şapka, gözlük ve kıyafet giydirir, çay ya da döner ısmarlarsın. Toplam 132 ürün var, hepsi hareketli; aldığın hep senindir.
+- **İki ayrı level:** biri oynadıkça, biri eklentiyle iş yaptıkça artar, 10.000'e kadar gider. En gösterişli ürünler satılmaz, yalnızca levelle açılır.
+- **Oyuncu kartın:** çerçeven, unvanın ve levellerin kanalının sayfasında da görünür.
+- **Sesler:** her oyunun kendi sesi vardır, tek düğmeyle kapanır.
 - **Başarımlar:** her oyunun kendi başarımları ve galibiyet serisi vardır, toplam 42 başarım.
 - **Laf atar:** "Render da bende, el de bende" der, kaybedince mazeret bulur.
 - Yarım kalan oyun saklanır, internet gerekmez.
 
 <p align="center">
-  <img src="docs/img/dukkan.png" alt="Çay Dükkânı: masa takımları, Chat Coliez'in kıyafetleri ve altın takımla satranç">
+  <img src="docs/img/dukkan.png" alt="Oyuncu kartı, Çay Dükkânı ve Galaksi masasında okey">
 </p>
 
 ## Özellikler, tek tek
@@ -256,7 +259,7 @@ Python, ffmpeg ya da model indirmekle uğraşmazsın. İnternet koparsa indirme 
 | | |
 |---|---|
 | **İşletim sistemi** | Windows 10 veya 11 (64 bit) |
-| **Premiere Pro** | 2020 (14.0) ve sonrası. 2025 sürümünde test edildi |
+| **Premiere Pro** | 2022 (22.0) ve sonrası. 2025 sürümünde test edildi |
 | **Bellek** | 8 GB yeter; başlık, kapak yazısı ve an seçimi için 16 GB önerilir |
 | **Ekran kartı** | AMD, NVIDIA ve Intel Arc kartlar işi hızlandırır. Kart yoksa işlemciyle, daha yavaş çalışır. Kapak çizen yapay zekâ için 4 GB ya da daha fazla bellekli kart gerekir |
 | **Disk ve indirme** | 4 GB ve üstü ekran kartında yaklaşık 23 GB indirme, kurulumdan sonra yaklaşık 25 GB yer; kurulum sırasında 32 GB boş alan olmalı. 12 GB ve üstü kartta daha büyük yazı modeli de iner: yaklaşık 25 GB indirme, 37 GB boş alan. Kart yoksa ya da küçükse yaklaşık 16 GB indirme, 25 GB boş alan yeter |

@@ -14,6 +14,7 @@ import sys
 MARGIN = 720         # MiB; olcum (RX 7600, 8 GB): bu kadar yer bos kalmazsa Windows bellegi tasimaya basliyor
 COUNTER = r'\GPU Adapter Memory(*)\Dedicated Usage'
 PROCESS = r'\GPU Process Memory(pid_%d_*)\Dedicated Usage'
+GREW = 400           # MiB; bundan az degisen yer icin model yeniden acilmaz (acilis ~8 sn)
 WINDOWS_HOG = 1800   # MiB; Windows'un pencere yoneticisi (dwm.exe) normalde 100-900 tutar, gunlerce acik kalan bilgisayarda sizip 3 GB'i gecebiliyor
 PDH_FMT_LARGE = 0x00000400
 PDH_MORE_DATA = 0x800007D2
@@ -81,6 +82,16 @@ def target(total, free, used):
     """llama-server'in, surucunun bos dedigi yerden kullanmadan birakacagi miktar."""
     real = max(0, total - MARGIN - used)
     return max(MARGIN, free - real)
+
+
+def moved(total, before, now, tight):
+    """Model acildigindan beri oteki programlarin yeri degisti mi? 'more': kart bosaldi, model daha cok sigar;
+    'full': kart doldu, model yer birakmali (yoksa Windows bellegi tasir, bilgisayar agirlasir); 'same': degismedi."""
+    if None in (total, before, now):
+        return 'same'
+    if tight and before - now >= GREW and total - now >= MARGIN + GREW:
+        return 'more'
+    return 'full' if now - before >= GREW and total - now < MARGIN // 2 else 'same'
 
 
 def plan(exe):

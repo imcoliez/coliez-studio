@@ -14,7 +14,7 @@ function panel(t, opt) {
   $('vr_fps').value = '30'; $('vr_bar').value = 'none'; $('vr_q').value = 'normal'; $('vr_speed').value = '1'; $('vr_len').value = '20'; $('vr_n').value = String(opt.moments.length); $('sublang').value = 'tr';
   Object.assign($, opt.set && opt.set($));
   const T = (x) => x;
-  const A = { $, T, log: (m) => logs.push(m), fmt: String, ytTime: String, S, WIN: 0.01, curseRules: () => [], isBusy: () => false, isCancelled: () => st.cancel, setProgress() {}, fileUrlOf: (f) => 'file:///' + f.replace(/\\/g, '/'),
+  const A = { $, T, log: (m) => logs.push(m), fmt: String, ytTime: String, S, WIN: 0.01, curseRules: () => opt.rules || [], num: (id, d) => d, keptCurses: () => opt.kept || [], clearedCurses: () => opt.cleared || [], duckVariants: async () => [{ path: 'C:\\ordek.wav', dur: 2 }], isBusy: () => false, isCancelled: () => st.cancel, setProgress() {}, fileUrlOf: (f) => 'file:///' + f.replace(/\\/g, '/'),
     timelineWords: async () => ({ words: opt.words, lang: 'tr' }), probeMedia: async () => ({ video: { w: 1920, h: 1080 } }), ffmpegPath: () => 'ffmpeg', videoDir: () => dir, evalJSX: async () => '',
     sourceJob: async (fn) => { try { st.status = await fn({ clips: opt.clips, info: { seqId: 'S' } }); } catch (e) { st.status = e; } },
     runProc: async (cmd, args) => {
@@ -180,4 +180,23 @@ test('text model crashed while picking moments: the Shorts result says so, and o
     const msg = await p.U.exportList((await p.find()).slice(0, 1));
     assert.strictEqual(/⚠ Yapay zekâ anları seçemedi/.test(msg), failed, msg);
   }
+});
+// Kufur: sansur acikken Shorts'un sesinde de duyulmaz; kisinin bilerek acik biraktigi soz susturulmaz
+const curse = { rules: S.parseRules('siktir'), clips: [clip(0, 200, 0)], words: [word(2, 'merhaba'), word(5, 'siktir'), word(9, 'dostlar')], moments: [{ s: 0, e: 20, score: 90 }] };
+const censOn = ($) => { for (const id of ['cens', 'censmute', 'censduck']) $(id).checked = true; };
+const sound = async (t, extra) => { const p = panel(t, Object.assign({}, curse, { set: censOn }, extra)); await p.U.exportList(await p.find()); return p.runs[0].graph; };
+test('censoring on: the curse is muted in the sound of the Short and the duck is laid over it', async (t) => {
+  const g = await sound(t), m = g.match(/volume=0:enable='between\(t,([\d.]+),([\d.]+)\)'/);
+  assert.ok(m && +m[1] < 5 && +m[1] > 4.8 && +m[2] > 5.5 && +m[2] < 5.7, g);
+  assert.equal((g.match(/volume=0:/g) || []).length, 1);
+  assert.match(g, /adelay=4940:all=1\[dq0\]/);
+  assert.match(g, /amix=inputs=2:duration=first:normalize=0\[oa\]$/);
+});
+test('censoring off, or a word the user left open on purpose: nothing is muted', async (t) => {
+  assert.doesNotMatch(await sound(t, { set: () => {} }), /volume=0/);
+  assert.doesNotMatch(await sound(t, { kept: ['siktir'] }), /volume=0/);
+});
+test('mute ranges: neighbours join, nothing runs past the end', (t) => {
+  const p = panel(t, curse), r = p.U._muteRanges([{ s: 1, e: 1.3 }, { s: 1.4, e: 1.8 }, { s: 9.9, e: 10.4 }], 0.06, 10).map((x) => Array.from(x, (v) => +v.toFixed(2)));
+  assert.deepEqual(r, [[0.94, 1.86], [9.84, 10]]);
 });

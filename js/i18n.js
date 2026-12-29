@@ -296,6 +296,16 @@
     "Ne istediğini anlayamadım, başka türlü yazar mısın?": "I couldn't understand that. Could you put it another way?",
     "Beğendiysen Yeniden çiz'e bas.": "If you like it, press Redraw.",
     "yapay zekâ çizimi": "drawn by the AI",
+    "Önerilen": "Recommended",
+    "720p (küçük dosya)": "720p (small file)",
+    "Bu video için önerilen": "Recommended for this video",
+    "Önerilen: videonun kendi boyu ve fps'i, YouTube'a uygun kalitede.": "Recommended: the video's own size and fps, in YouTube quality.",
+    "Kalite ayarı bu Premiere sürümünde uygulanamadı, Premiere'in kendi yüksek kalite ayarı kullanılıyor.": "The quality setting could not be applied in this Premiere version, so Premiere's own high quality preset is used.",
+    "Seçtiğin kalite kabul edilmedi, Premiere'in kendi ayarıyla deneniyor.": "The chosen quality was not accepted, trying Premiere's own preset.",
+    "Ekran kartının belleği dolu. Açık oyunu ya da tarayıcıyı kapatıp kapağı yeniden dene.": "The graphics card memory is full. Close the open game or browser and try the cover again.",
+    "Altyazı denetimi sonra yeniden denenecek: ": "The subtitle check will be tried again later: ",
+    "Genişlet": "Expand",
+    "Oyun kaydı dışarıdan değiştirilmiş ya da bozulmuş, son sağlam kayda dönüldü.": "The game save was changed from outside or damaged; the last good save was restored.",
     "Kapak resmi çizilemedi.": "The cover picture couldn't be drawn.",
     "Kapak yapay zekâsı kurulu değil.": "The cover AI is not installed.",
     "İstek boş.": "The request is empty.",
@@ -483,6 +493,9 @@
     "Vurgularda (yumuşak)": "On emphasis (smooth)",
     "Sıklık": "Frequency",
     "Çok": "Many",
+    "Az": "Few",
+    "küfür seste de kapatıldı": "swear words also muted in the sound",
+    "parça süre yetmediği için denetlenemedi": "parts could not be checked in time",
     "Odak noktası": "Focus point",
     "Orta üst (yüz)": "Upper middle (face)",
     "Sağ": "Right",
@@ -1383,6 +1396,7 @@
 
   // ---- degiskenli mesajlar: {} = degisken parca. Sirayla, metnin icinde aranip degistirilir ----
   const RULES = [
+    ['… {} tane daha', '… {} more'],
     ['Coliez Studio v{} hazır.', 'Coliez Studio v{} ready.'],
     ['Önbellekten yüklendi (analiz atlandı): {}', 'Loaded from cache (analysis skipped): {}'],
     ['ℹ DENEME MODU: sadece ilk {} işleniyor ({}/{} klip). Ayarları denedikten sonra deneme süresini 0 yap.', 'ℹ TRIAL MODE: only the first {} is processed ({}/{} clips). Set the trial length to 0 once you are happy with the settings.'],
@@ -1595,12 +1609,12 @@
     if (lang === 'tr') return;
     if (node.nodeType === 3) {
       const p = node.parentNode;
-      if (!p || SKIP.has(p.nodeName) || p.id === 'log') return;
+      if (!p || SKIP.has(p.nodeName) || p.id === 'log' || (p.closest && p.closest('[data-ham]'))) return;
       const v = node.nodeValue, nv = tx(v);
       if (nv !== v) node.nodeValue = nv;
       return;
     }
-    if (node.nodeType !== 1 || node.id === 'log') return;
+    if (node.nodeType !== 1 || node.id === 'log' || node.hasAttribute('data-ham')) return;   // data-ham: kisinin kendi yazisi cevrilmez
     for (const a of ['title', 'placeholder']) {
       const v = node.getAttribute && node.getAttribute(a);
       if (v) { const nv = tx(v); if (nv !== v) node.setAttribute(a, nv); }

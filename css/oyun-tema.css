@@ -56,7 +56,7 @@
 .oy-seat{display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 6px;border-radius:12px;color:#eaf1ff;text-align:center}
 .oy-seat.s0,.oy-seat.s2{flex-direction:row;gap:8px;text-align:left}
 .oy-kim b{display:block;font-size:13px;line-height:1.2;font-weight:600}
-.oy-kim span{display:inline-block;margin-top:1px;padding:0 8px;border-radius:9px;background:#0b2247;color:#fff;font-size:14px;font-weight:700;line-height:18px;font-variant-numeric:tabular-nums}
+.oy-kim>span{display:inline-block;margin-top:1px;padding:0 8px;border-radius:9px;background:#0b2247;color:#fff;font-size:14px;font-weight:700;line-height:18px;font-variant-numeric:tabular-nums}
 .oy-yuz{display:block;flex:none;width:38px;height:38px;border-radius:50%;overflow:hidden;background:#0e2850;box-shadow:0 0 0 2px #0b2247,0 0 0 3px #5b83c4}
 .oy-yuz>svg,.oy-yuz>img{display:block;width:100%!important;height:100%!important;object-fit:cover;margin:0;border-radius:0}
 .oy-seat.on .oy-yuz{box-shadow:0 0 0 2px #0b2247,0 0 0 5px #7fb0ff;animation:oy-sira 1.3s ease-in-out infinite}

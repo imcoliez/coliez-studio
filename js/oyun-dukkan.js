@@ -1,40 +1,63 @@
-// Cay dukkani: oyunlarda kazanilan cayla alinan gorunusler ve Chat Coliez'e ismarlananlar. Saf; ekrani oyun-vitrin.js'te.
-// Gercek para yoktur. Her rafta 6 urun vardir, ilki herkesindir (bedava); alinan urun kalicidir.
+// Cay dukkani: oyunlarda kazanilan cayla alinanlar, yalnizca levelle acilanlar ve Chat Coliez'e ismarlananlar. Saf; ekrani oyun-vitrin.js'te.
+// Gercek para yoktur. Her rafta 12 urun: ilki herkesindir, 8'i cayla alinir, son 3'u satilmaz (oyun ya da kurgu leveli acar).
 (function (root) {
   'use strict';
+  const V = root.ACSEVIYE || (typeof require === 'function' ? require('./seviye.js') : null);
+  // [kimlik, fiyat, TR, EN] ya da [kimlik, 0, TR, EN, level turu, level]
   const RAF = {
-    masa: [['mavi', 0, 'Gece Mavisi', 'Midnight Blue'], ['yesil', 100, 'Kahvehane Yeşili', 'Coffeehouse Green'], ['bordo', 200, 'Demli Bordo', 'Strong Tea Red'], ['mor', 350, 'Erguvan', 'Judas Tree Purple'], ['ceviz', 600, 'Ceviz Oda', 'Walnut Room'], ['buz', 1000, 'Buzul', 'Glacier']],
-    kart: [['klasik', 0, 'Klasik', 'Classic'], ['kareli', 100, 'Piknik Örtüsü', 'Picnic Cloth'], ['bardak', 200, 'İnce Belli', 'Tea Glass'], ['gece', 350, 'Yıldızlı Gece', 'Starry Night'], ['cini', 600, 'İznik Çinisi', 'Iznik Tile'], ['altin', 1000, 'Altın Varak', 'Gold Leaf']],
-    tas: [['klasik', 0, 'Klasik', 'Classic'], ['ahsap', 100, 'Ahşap', 'Wooden'], ['nane', 200, 'Nane', 'Mint'], ['mermer', 350, 'Mermer', 'Marble'], ['kehribar', 600, 'Kehribar', 'Amber'], ['altin', 1000, 'Altın ve Gece', 'Gold and Night']],
-    zar: [['klasik', 0, 'Beyaz', 'White'], ['gece', 50, 'Gece', 'Night'], ['nar', 100, 'Nar', 'Pomegranate'], ['nane', 200, 'Nane', 'Mint'], ['buz', 350, 'Buz', 'Ice'], ['altin', 700, 'Altın', 'Gold']],
-    sapka: [['yok', 0, 'Şapkasız', 'No Hat'], ['kasket', 150, 'Kasket', 'Flat Cap'], ['bere', 250, 'Yönetmen Beresi', 'Director\'s Beret'], ['asci', 400, 'Dönerci Şapkası', 'Doner Chef Hat'], ['fotr', 700, 'Fötr', 'Fedora'], ['tac', 1500, 'Taç', 'Crown']],
-    gozluk: [['yok', 0, 'Gözlüksüz', 'No Glasses'], ['yuvarlak', 100, 'Yuvarlak', 'Round'], ['kemik', 200, 'Kemik Çerçeve', 'Thick Frame'], ['uc', 350, '3D Sinema', '3D Cinema'], ['gunes', 600, 'Güneş Gözlüğü', 'Sunglasses'], ['monokl', 900, 'Monokl', 'Monocle']],
-    kiyafet: [['yok', 0, 'Sade', 'Plain'], ['papyon', 100, 'Papyon', 'Bow Tie'], ['atki', 200, 'Atkı', 'Scarf'], ['onluk', 350, 'Çaycı Önlüğü', 'Tea Man\'s Apron'], ['kravat', 600, 'Kravat', 'Tie'], ['yelek', 900, 'Yelek', 'Waistcoat']],
-    bardak: [['ince', 0, 'İnce Belli', 'Tea Glass'], ['yaldiz', 100, 'Yaldızlı', 'Gilded'], ['kupa', 200, 'Kurgucu Kupası', 'Editor\'s Mug'], ['fincan', 350, 'Porselen Fincan', 'Porcelain Cup'], ['termos', 600, 'Termos', 'Flask'], ['demlik', 1000, 'Demliğin Kendisi', 'The Whole Teapot']],
-    unvan: [['yok', 0, 'Unvansız', 'No Title'], ['cirak', 50, 'Çırak', 'Apprentice'], ['mudavim', 200, 'Müdavim', 'Regular'], ['usta', 500, 'Masa Ustası', 'Table Master'], ['reis', 1000, 'Kahvehane Reisi', 'Coffeehouse Chief'], ['baron', 2500, 'Çay Baronu', 'Tea Baron']],
-    cerceve: [['klasik', 0, 'Klasik', 'Classic'], ['bronz', 100, 'Bronz', 'Bronze'], ['gumus', 250, 'Gümüş', 'Silver'], ['altin', 500, 'Altın', 'Gold'], ['zumrut', 900, 'Zümrüt', 'Emerald'], ['alev', 1800, 'Alev', 'Flame']],
+    masa: [['mavi', 0, 'Gece Mavisi', 'Midnight Blue'], ['yesil', 100, 'Kahvehane Yeşili', 'Coffeehouse Green'], ['bordo', 200, 'Demli Bordo', 'Strong Tea Red'], ['mor', 350, 'Erguvan', 'Judas Tree Purple'], ['ceviz', 600, 'Ceviz Oda', 'Walnut Room'], ['buz', 1000, 'Buzul', 'Glacier'],
+      ['kum', 1500, 'Çöl Kumu', 'Desert Sand'], ['komur', 2200, 'Mangal Kömürü', 'Charcoal'], ['gun', 3000, 'Gün Batımı', 'Sunset'], ['sampiyon', 0, 'Şampiyon Masası', 'Champion Table', 'oyun', 5], ['kurgu', 0, 'Kurgu Masası', 'Editing Desk', 'is', 5], ['galaksi', 0, 'Galaksi', 'Galaxy', 'oyun', 500]],
+    kart: [['klasik', 0, 'Klasik', 'Classic'], ['kareli', 100, 'Piknik Örtüsü', 'Picnic Cloth'], ['bardak', 200, 'İnce Belli', 'Tea Glass'], ['gece', 350, 'Yıldızlı Gece', 'Starry Night'], ['cini', 600, 'İznik Çinisi', 'Iznik Tile'], ['altin', 1000, 'Altın Varak', 'Gold Leaf'],
+      ['nazar', 1500, 'Nazar Boncuğu', 'Evil Eye Bead'], ['balik', 2200, 'Balık Pulu', 'Fish Scale'], ['kilim', 3000, 'Kilim', 'Kilim Rug'], ['sampiyon', 0, 'Şampiyon Kartı', 'Champion Card', 'oyun', 10], ['film', 0, 'Film Şeridi', 'Film Strip', 'is', 10], ['isik', 0, 'Kuzey Işığı', 'Northern Lights', 'is', 750]],
+    tas: [['klasik', 0, 'Klasik', 'Classic'], ['ahsap', 100, 'Ahşap', 'Wooden'], ['nane', 200, 'Nane', 'Mint'], ['mermer', 350, 'Mermer', 'Marble'], ['kehribar', 600, 'Kehribar', 'Amber'], ['altin', 1000, 'Altın ve Gece', 'Gold and Night'],
+      ['gul', 1500, 'Gül Kuvars', 'Rose Quartz'], ['deniz', 2200, 'Deniz Camı', 'Sea Glass'], ['menekse', 3000, 'Menekşe', 'Violet'], ['yakut', 0, 'Yakut', 'Ruby', 'oyun', 20], ['neon', 0, 'Neon', 'Neon', 'is', 20], ['elmas', 0, 'Elmas', 'Diamond', 'oyun', 1000]],
+    zar: [['klasik', 0, 'Beyaz', 'White'], ['gece', 50, 'Gece', 'Night'], ['nar', 100, 'Nar', 'Pomegranate'], ['nane', 200, 'Nane', 'Mint'], ['buz', 350, 'Buz', 'Ice'], ['altin', 700, 'Altın', 'Gold'],
+      ['mor', 1200, 'Mürdüm', 'Damson'], ['bal', 1800, 'Bal', 'Honey'], ['gul', 2500, 'Gül', 'Rose'], ['ates', 0, 'Ateş', 'Fire', 'oyun', 30], ['kurgu', 0, 'Zaman Çizgisi', 'Timeline', 'is', 30], ['kara', 0, 'Kara Delik', 'Black Hole', 'is', 1500]],
+    sapka: [['yok', 0, 'Şapkasız', 'No Hat'], ['kasket', 150, 'Kasket', 'Flat Cap'], ['bere', 250, 'Yönetmen Beresi', 'Director\'s Beret'], ['asci', 400, 'Dönerci Şapkası', 'Doner Chef Hat'], ['fotr', 700, 'Fötr', 'Fedora'], ['hasir', 1000, 'Hasır Şapka', 'Straw Hat'], ['tac', 1500, 'Taç', 'Crown'],
+      ['silindir', 2200, 'Silindir', 'Top Hat'], ['korsan', 3000, 'Korsan', 'Pirate Hat'], ['defne', 0, 'Defne Tacı', 'Laurel Crown', 'oyun', 40], ['klaket', 0, 'Klaket', 'Clapperboard', 'is', 40], ['hale', 0, 'Işık Halkası', 'Halo', 'oyun', 2000]],
+    gozluk: [['yok', 0, 'Gözlüksüz', 'No Glasses'], ['yuvarlak', 100, 'Yuvarlak', 'Round'], ['kemik', 200, 'Kemik Çerçeve', 'Thick Frame'], ['uc', 350, '3D Sinema', '3D Cinema'], ['gunes', 600, 'Güneş Gözlüğü', 'Sunglasses'], ['monokl', 900, 'Monokl', 'Monocle'],
+      ['kalp', 1400, 'Kalpli', 'Hearts'], ['yildiz', 2000, 'Yıldızlı', 'Stars'], ['kayak', 2800, 'Kayak Gözlüğü', 'Ski Goggles'], ['piksel', 0, 'Piksel', 'Pixel', 'oyun', 50], ['renk', 0, 'Renk Odası', 'Colour Suite', 'is', 50], ['vizor', 0, 'Gelecek Vizörü', 'Future Visor', 'is', 2500]],
+    kiyafet: [['yok', 0, 'Sade', 'Plain'], ['papyon', 100, 'Papyon', 'Bow Tie'], ['atki', 200, 'Atkı', 'Scarf'], ['onluk', 350, 'Çaycı Önlüğü', 'Tea Man\'s Apron'], ['kravat', 600, 'Kravat', 'Tie'], ['yelek', 900, 'Yelek', 'Waistcoat'],
+      ['zincir', 1400, 'Altın Zincir', 'Gold Chain'], ['forma', 2000, '10 Numara Forma', 'Number 10 Shirt'], ['smokin', 2800, 'Smokin', 'Tuxedo'], ['madalya', 0, 'Şampiyon Madalyası', 'Champion Medal', 'oyun', 75], ['kartlik', 0, 'Yönetmen Kartı', 'Director\'s Pass', 'is', 75], ['zirh', 0, 'Altın Zırh', 'Golden Armour', 'oyun', 3000]],
+    bardak: [['ince', 0, 'İnce Belli', 'Tea Glass'], ['yaldiz', 100, 'Yaldızlı', 'Gilded'], ['kupa', 200, 'Kurgucu Kupası', 'Editor\'s Mug'], ['fincan', 350, 'Porselen Fincan', 'Porcelain Cup'], ['termos', 600, 'Termos', 'Flask'], ['demlik', 1000, 'Demliğin Kendisi', 'The Whole Teapot'],
+      ['limon', 1500, 'Limonlu Çay', 'Tea with Lemon'], ['cezve', 2200, 'Bakır Cezve', 'Copper Coffee Pot'], ['ayran', 3000, 'Köpüklü Ayran', 'Frothy Ayran'], ['odul', 0, 'Şampiyon Kupası', 'Champion Cup', 'oyun', 100], ['rolik', 0, 'Film Makarası', 'Film Reel Cup', 'is', 100], ['sonsuz', 0, 'Sonsuz Çay', 'Endless Tea', 'is', 4000]],
+    unvan: [['yok', 0, 'Unvansız', 'No Title'], ['cirak', 50, 'Çırak', 'Apprentice'], ['mudavim', 200, 'Müdavim', 'Regular'], ['usta', 500, 'Masa Ustası', 'Table Master'], ['reis', 1000, 'Kahvehane Reisi', 'Coffeehouse Chief'], ['baron', 2500, 'Çay Baronu', 'Tea Baron'],
+      ['kont', 3200, 'Döner Kontu', 'Count Doner'], ['agir', 4000, 'Ağır Abi', 'The Big Boss'], ['padisah', 5000, 'Çay Padişahı', 'Sultan of Tea'], ['sampiyon', 0, 'Masaların Şampiyonu', 'Champion of Tables', 'oyun', 150], ['kurgu', 0, 'Kurgu Ustası', 'Master Editor', 'is', 150], ['efsane', 0, 'Yaşayan Efsane', 'Living Legend', 'oyun', 5000]],
+    cerceve: [['klasik', 0, 'Klasik', 'Classic'], ['bronz', 100, 'Bronz', 'Bronze'], ['gumus', 250, 'Gümüş', 'Silver'], ['altin', 500, 'Altın', 'Gold'], ['zumrut', 900, 'Zümrüt', 'Emerald'], ['alev', 1800, 'Alev', 'Flame'],
+      ['okyanus', 2400, 'Okyanus', 'Ocean'], ['ametist', 3200, 'Ametist', 'Amethyst'], ['pembe', 4000, 'Pembe İnci', 'Pink Pearl'], ['yildirim', 0, 'Yıldırım', 'Lightning', 'oyun', 200], ['kurgu', 0, 'Oynatma Kafası', 'Playhead', 'is', 200], ['isik', 0, 'Kuzey Işığı', 'Northern Lights', 'is', 6000]],
+    ses: [['klasik', 0, 'Klasik', 'Classic'], ['kadife', 100, 'Kadife', 'Velvet'], ['ahsap', 250, 'Ahşap', 'Wooden'], ['mermer', 500, 'Mermer', 'Marble'], ['teneke', 900, 'Teneke', 'Tin'], ['plak', 1400, 'Eski Plak', 'Old Record'],
+      ['cam', 2000, 'Cam', 'Glass'], ['atari', 2800, 'Atari Salonu', 'Arcade'], ['kutu', 3600, 'Müzik Kutusu', 'Music Box'], ['can', 0, 'Altın Çan', 'Golden Bell', 'oyun', 250], ['kurgu', 0, 'Kurgu Odası', 'Editing Room', 'is', 250], ['uzay', 0, 'Uzay', 'Outer Space', 'oyun', 8000]],
+    kutlama: [['konfeti', 0, 'Konfeti', 'Confetti'], ['cay', 100, 'Çay Yağmuru', 'Tea Rain'], ['yildiz', 250, 'Yıldız Yağmuru', 'Star Shower'], ['kart', 500, 'Kart Yağmuru', 'Card Rain'], ['zar', 900, 'Zar Yağmuru', 'Dice Rain'], ['gul', 1400, 'Gül Yaprakları', 'Rose Petals'],
+      ['kar', 2000, 'Kar Taneleri', 'Snowflakes'], ['altin', 2800, 'Altın Yağmuru', 'Gold Rain'], ['doner', 3600, 'Döner Yağmuru', 'Doner Rain'], ['havai', 0, 'Havai Fişek', 'Fireworks', 'oyun', 300], ['film', 0, 'Klaket Yağmuru', 'Clapper Rain', 'is', 300], ['nova', 0, 'Süpernova', 'Supernova', 'is', 10000]],
   };
-  const BOLUM = { masa: ['masa', 'kart', 'tas', 'zar'], coliez: ['sapka', 'gozluk', 'kiyafet', 'bardak'], sen: ['unvan', 'cerceve'] };
-  const IKRAM = { cay: 10, doner: 60 };
+  const BOLUM = { masa: ['masa', 'kart', 'tas', 'zar'], coliez: ['sapka', 'gozluk', 'kiyafet', 'bardak'], sen: ['unvan', 'cerceve', 'ses', 'kutlama'] };
+  const IKRAM = { cay: 10, simit: 30, doner: 60, baklava: 100 };
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const list = (slot) => (has(RAF, slot) ? RAF[slot] : []).map(([id, price, tr, en]) => ({ slot, id, price, name: [tr, en] }));
+  const list = (slot) => (has(RAF, slot) ? RAF[slot] : []).map(([id, price, tr, en, kind, level]) => ({ slot, id, price, name: [tr, en], lock: kind ? { kind, level } : null }));
   const item = (slot, id) => list(slot).find((x) => x.id === id) || null;
-  const owns = (w, slot, id) => { const x = item(slot, id); return !!x && (!x.price || w.own.indexOf(slot + ':' + id) >= 0); };
+  const open = (w, x) => (x.lock ? V.level(w, x.lock.kind) >= x.lock.level : !x.price || w.own.indexOf(x.slot + ':' + x.id) >= 0);
+  const owns = (w, slot, id) => { const x = item(slot, id); return !!x && open(w, x); };
   // Takili urun; kayit bozuksa ya da urun alinmamissa raftaki ilk (bedava) urun
   const worn = (w, slot) => { const id = has(w.on, slot) ? w.on[slot] : ''; return owns(w, slot, id) ? id : list(slot)[0].id; };
   const use = (w, slot, id) => (owns(w, slot, id) ? Object.assign({}, w, { on: Object.assign({}, w.on, { [slot]: id }) }) : null);
-  // Alir ve hemen takar. Cay yetmiyorsa, zaten aliniyorsa ya da urun yoksa null
+  // Alir ve hemen takar. Cay yetmiyorsa, zaten aliniyorsa, urun yoksa ya da yalnizca levelle aciliyorsa null
   function buy(w, slot, id) {
     const x = item(slot, id);
-    if (!x || owns(w, slot, id) || w.tea < x.price) return null;
+    if (!x || x.lock || owns(w, slot, id) || w.tea < x.price) return null;
     return use(Object.assign({}, w, { tea: w.tea - x.price, own: w.own.concat(slot + ':' + id) }), slot, id);
   }
   function treat(w, kind) {
     if (!has(IKRAM, kind) || w.tea < IKRAM[kind]) return null;
     return Object.assign({}, w, { tea: w.tea - IKRAM[kind], ikram: Object.assign({}, w.ikram, { [kind]: (w.ikram[kind] || 0) + 1 }) });
   }
-  const count = (w) => { let n = 0, all = 0; for (const s of Object.keys(RAF)) for (const x of list(s)) if (x.price) { all++; if (owns(w, s, x.id)) n++; } return { n, all }; };
-  const api = { SLOTS: Object.keys(RAF), BOLUM, IKRAM, list, item, owns, worn, use, buy, treat, count };
+  // Zorluk: 0 sade, 1 ozel, 2 nadir, 3 destan (levelle), 4 efsane (cok yuksek level)
+  const tier = (x) => (x.lock ? (x.lock.level >= 500 ? 4 : 3) : x.price >= 1500 ? 2 : x.price >= 350 ? 1 : 0);
+  const every = () => [].concat(...Object.keys(RAF).map(list));
+  const count = (w) => { const l = every().filter((x) => x.price || x.lock); return { n: l.filter((x) => open(w, x)).length, all: l.length }; };
+  // Levelle acilanlar, level sirasiyla; between: iki level arasinda yeni acilanlar
+  const rewards = (kind) => every().filter((x) => x.lock && x.lock.kind === kind).sort((a, b) => a.lock.level - b.lock.level);
+  const between = (kind, from, to) => rewards(kind).filter((x) => x.lock.level > from && x.lock.level <= to);
+  const api = { SLOTS: Object.keys(RAF), BOLUM, IKRAM, list, item, owns, worn, use, buy, treat, count, rewards, between, tier };
   root.ACODUKKAN = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

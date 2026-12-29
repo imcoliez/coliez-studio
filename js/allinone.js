@@ -358,10 +358,11 @@
           }
           const flags = $('submask').checked ? S.findProfane(words, A.curseRules()) : null;
           const idx = new Map(words.map((w, i) => [w, i]));
-          const lines = S.buildLines(words, Object.assign({ mask: flags ? (w) => flags[idx.get(w)] : null, lang: $('sublang').value, detected: tw.lang }, FULL_SUB));
+          const head = U.teaserLines(f.info.seqId);
+          const lines = head.concat(S.buildLines(words, Object.assign({ mask: flags ? (w) => flags[idx.get(w)] : null, lang: $('sublang').value, detected: tw.lang }, FULL_SUB)));
           const dir = A.videoDir(raw, 'Altyazı', srcOf(f)), base = `${name || 'video'} altyazi`;
           fs.writeFileSync(path.join(dir, base + '.srt'), D.buildSrt(D.tidySubtitles(lines)), 'utf8');
-          const txt = S.buildLines(words, { mask: flags ? (w) => flags[idx.get(w)] : null, maxChars: 110, maxDur: 15, gap: 1.2, lang: $('sublang').value, detected: tw.lang }).map((l) => `[${ytTime(l.s)}] ${l.text}`).join('\r\n') + '\r\n';
+          const txt = head.concat(S.buildLines(words, { mask: flags ? (w) => flags[idx.get(w)] : null, maxChars: 110, maxDur: 15, gap: 1.2, lang: $('sublang').value, detected: tw.lang })).map((l) => `[${ytTime(l.s)}] ${l.text}`).join('\r\n') + '\r\n';
           fs.writeFileSync(path.join(dir, base + '.txt'), txt, 'utf8');
           srtFile = path.join(dir, base + '.srt');
           log(`✔ ${T('Tam altyazı kaydedildi')}: ${srtFile}`);

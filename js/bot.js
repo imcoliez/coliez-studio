@@ -156,7 +156,7 @@
   window.ACCHANPIC = face;
   function bubble(m) {
     const mine = m.role === 'user', row = el('div', 'botmsg ' + (mine ? 'me' : 'it')), box = el('div'), p = el('p', '', mine ? m.content : '');
-    if (!mine) paintText(p, m.content);
+    if (!mine) paintText(p, m.content); else p.setAttribute('data-ham', '');
     row.dataset.text = B.plain(m.content);
     if (mine) { row.appendChild(box); const f = face(); if (f) row.appendChild(f); } else row.append(mascot(26), box);
     const shot = m.pic && P0.image(m.pic);
@@ -176,9 +176,11 @@
     const two = el('div', 'bottwo'); two.append(group('Hızlı işler', DO), group('Fikir al', TALK)); h.appendChild(two);
     list.appendChild(h);
   }
+  const waiting = new Map();   // sohbet -> onay bekleyen sorunun satiri
   function draw() {
     list.textContent = '';
-    if (chat.msgs.length) chat.msgs.forEach(bubble); else hello();
+    if (chat.msgs.length) chat.msgs.forEach(bubble); else if (!waiting.has(chat)) hello();
+    if (waiting.has(chat)) list.appendChild(waiting.get(chat));   // cevap bekleyen 'emin misin' sorusu kaybolmaz
     atEnd(true); drawChats();
   }
   // ---------- kenardaki sohbet listesi: gruplar (kisinin kendi actigi), sonra gune gore; her baslik daraltilabilir ----------
@@ -248,7 +250,7 @@
     $('bot_wipe').disabled = !chats.length;
     if (!chats.length) box.appendChild(el('div', 'hint', T('Sohbetlerin burada birikir.')));
     B.sections(chats, Date.now()).forEach((sec) => {
-      const closed = shut.includes(sec.key), h = btn('bothead2' + (closed ? ' shut' : ''), '', () => { shut = closed ? shut.filter((k) => k !== sec.key) : shut.concat(sec.key); save(SHUT, shut); drawChats(); }, T(closed ? 'Aç' : 'Daralt'));
+      const closed = shut.includes(sec.key), h = btn('bothead2' + (closed ? ' shut' : ''), '', () => { shut = closed ? shut.filter((k) => k !== sec.key) : shut.concat(sec.key); save(SHUT, shut); drawChats(); }, T(closed ? 'Genişlet' : 'Daralt'));
       h.append(icon('i-down', 11), el('span', '', sec.group ? sec.name : T(sec.name)), el('em', '', sec.chats.length));
       box.appendChild(h);
       if (closed) return;
@@ -268,7 +270,7 @@
   const side = (on) => $('bot').classList.toggle('side', on);
   const fold = (on) => { $('bot').classList.toggle('nar', on); save(FOLD, on ? [1] : []); };
   $('bot').classList.toggle('nar', load(FOLD).length > 0);
-  function openChat(c) { menuFor = typing = ''; if (running) running.stop(); chat = c; draw(); side(false); }
+  function openChat(c) { menuFor = typing = ''; if (c === chat) { drawChats(); side(false); return; } if (running) running.stop(); chat = c; draw(); side(false); }
   function newChat() { if (running) running.stop(); seed++; chat = { id: Date.now().toString(36), title: '', at: Date.now(), msgs: [] }; draw(); side(false); $('bot_text').focus(); }
   function drawMe() {
     const box = $('bot_me');
@@ -421,7 +423,8 @@
     const { box, p } = bubble(m); atEnd(true);
     if (window.ACCALL && !risky.length) window.ACCALL.working(m.content);
     if (risky.length) {
-      const yes = await new Promise((res) => { const r = el('div', 'mini'), ok = () => { r.remove(); res(true); }, no = () => { r.remove(); res(false); }; r.append(btn('', T('Evet, yap'), ok), btn('sec', T('Vazgeç'), no)); box.appendChild(r); atEnd(true); if (window.ACCALL) window.ACCALL.confirm(ok, no); });
+      const yes = await new Promise((res) => { const r = el('div', 'mini'), ok = () => { r.remove(); res(true); }, no = () => { r.remove(); res(false); }; r.append(btn('', T('Evet, yap'), ok), btn('sec', T('Vazgeç'), no)); box.appendChild(r); atEnd(true); waiting.set(c, box.closest('.botmsg')); if (window.ACCALL) window.ACCALL.confirm(ok, no); });
+      waiting.delete(c);
       if (!yes) { m.acts.forEach((x) => { x.st = 'bad'; x.text = T('Vazgeçildi'); }); m.content = p.textContent = T('Tamam, dokunmadım.'); drawActs(box, m); add(c, m); return; }
       p.textContent = T('Hemen yapıyorum.');
     }
@@ -440,7 +443,7 @@
     const good = m.acts.filter((a) => a.st === 'ok').length;
     m.content = p.textContent = T(good === m.acts.length ? 'Tamamdır, hallettim.' : good ? 'Bir kısmı oldu, kalanına bak.' : m.acts.every((a) => a.text === T('İptal edildi.')) ? 'Tamam, durdurdum.' : 'Bu sefer olmadı, sebebi aşağıda.');
     add(c, m);
-    if (c === chat && !box.isConnected && !running) draw();   // is surerken sohbetten cikilip donuldu: kart yeniden cizilir
+    if (c === chat && !box.isConnected) { if (running) list.insertBefore(box.closest('.botmsg'), list.lastChild); else draw(); }   // is surerken sohbetten cikilip donuldu: kart yeniden cizilir
     if (hidden()) peek(`${m.content} ${m.acts.map((a) => (a.text && a.st === 'bad' ? `${a.name}: ${a.text}` : a.name)).join(', ')}`, c);
   }
 

@@ -49,7 +49,7 @@
   const legal = (s) => (s.phase === 'play' ? moves(s.board, s.side) : []);
   function act(s, who, a) {
     if (a.t === 'new') return { state: create(K.mix(s.seed, 5), a.level || s.level, 1 - s.first), ev: ['start'] };
-    if (a.t === 'level') return LEVELS.indexOf(a.v) >= 0 ? { state: Object.assign({}, s, { level: a.v }), ev: [] } : null;
+    if (a.t === 'level') return LEVELS.indexOf(a.v) >= 0 && !s.past.length ? { state: Object.assign({}, s, { level: a.v }), ev: [] } : null;
     if (a.t === 'undo') {
       let k = s.past.length - 1; while (k >= 0 && s.past[k].side !== 0) k--;
       if (k < 0) return null;

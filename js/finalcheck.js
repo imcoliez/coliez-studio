@@ -3,6 +3,7 @@
   'use strict';
   const FILL_MAX = 0.5;       // goruntusu bu kadar kisa eksik kalan yer, onceki klip uzatilarak doldurulur (sn)
   const JOIN = 1e-3;
+  const SAME_SEC = 1;         // iki dinleyiste ayni sozun yeri en cok bu kadar oynar
 
   // Araliklarin birlesimi
   function union(list) {
@@ -47,9 +48,11 @@
       return list.filter((w, i) => on[i] === '1');
     };
     const plain = (t) => String(t).toLocaleLowerCase('tr').replace(/[^\p{L}]/gu, ''), kept = new Set(A.keptCurses().map(plain));   // kullanicinin bilerek acik biraktiklari
-    const open = (await heard(tw.words.filter((w, i) => flags[i]))).filter((w) => !kept.has(plain(w.text)));
+    // sansurde dinlenip kufur olmadigi anlasilan yerler yeniden dinlenmez
+    const cleared = A.clearedCurses(), known = (w) => cleared.some((c) => c.key === w.key && Math.abs(c.ms - w.ms) < SAME_SEC);
+    const open = (await heard(tw.words.filter((w, i) => flags[i]))).filter((w) => !kept.has(plain(w.text)) && !known(w));
     if (!open.length) return 0;
-    const sure = (await heard(await A.findCurses(tw, T('Sansür')))).filter((w) => w.on !== false && !kept.has(plain(w.text)));
+    const sure = (await heard(await A.findCurses(tw, T('Sansür'), open))).filter((w) => w.on !== false && !kept.has(plain(w.text)));
     if (!sure.length) return 0;
     const st = { seqId: f.info.seqId, fps: f.info.fps, items: sure.map((w) => Object.assign({}, w, { on: true })), tracks: f.tracks, media, applied: false };
     if (!(await A.applyCensor(st))) throw new Error(T('Sansür yapılamadı.'));

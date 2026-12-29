@@ -133,3 +133,14 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - İlk dokunuş sorar, ikincisi alır. Bozuk kayıt ya da alınmamış ürün: raftaki ilk ürüne dönülür.
 - Yan düzeltme: 21'deki kural yazısı yardım kutusuyla aynı sınıf adını taşıdığı için koyu kutuya dönüşmüştü (`oy-kural21`).
 - Test: tests/dukkan.test.js (9).
+
+## 2026-12-29 (3): sesler, 132 hareketli ürün, iki level, dışa aktarma seçimi, hız (Claude)
+- Oyun: `js/oyun-ses.js` (sesler), `js/seviye.js` (iki level, 10.000'e kadar), `js/oyun-cerceve.js` + `css/oyun-canli.css` (çerçeveler ve bütün hareketler), oyuncu kartı. Kanal sayfasındaki kart aynı çerçeveyi ve levelleri gösterir (`js/chanbar.js`).
+- Süslerin hızı `ACOVITRIN.pace` ile sınırlı: saniyede 24, iş sürerken 8 kare. Ölçüm: menü, tek çekirdeğin %50'sinden %27'sine indi.
+- `js/oyun-muhur.js`: oyun kaydı mühürlü; dosyadan elle değiştirilen kayıt sayılmaz. Sınırı: kod açık ve yerel olduğu için program yazmayı bilen birini tamamen durdurmaz.
+- `js/render.js`: kalite ve fps seçimi Premiere'in hazır ayar dosyasına yazılır; Premiere kabul etmezse kendi ayarıyla çıkarılır.
+- Hız: `scripts/cpu_tune.py` işlemci için en hızlı ayarı her bilgisayarda bir kez ölçer; `vram.py` + `llm.py` yer açılınca ya da dolunca modeli yeniden yerleştirir; tanınmayan ayar atılır.
+- Shorts: sansür açıkken küfür seste de kapanır, ördek sesi konur (`js/viral.js` muteRanges, duckChain). Gerçek sesle ölçüldü: aralıkta konuşma -90 dB.
+- Tam altyazı dosyasının başına fragmanın yazıları girer.
+- Yeni testler: seviye, oyun-ses, oyun-muhur, oyun-cerceve, render-ayar, test_cpu_tune; viral testine üç sansür testi.
+- Denenmedi: kalite / fps seçimiyle gerçek Premiere render'ı.

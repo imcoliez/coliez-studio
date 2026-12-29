@@ -130,7 +130,7 @@
   function act(s, who, a) {
     if (a.t === 'new') return { state: create(s.seed + 1, a.level || s.level, mine(s)), ev: ['start'] };
     if (a.t === 'swap') return canSwap(s) ? { state: create(s.seed + 1, s.level, mine(s) === 'w' ? 'b' : 'w'), ev: [] } : null;
-    if (a.t === 'level') return LEVELS.indexOf(a.v) >= 0 ? { state: Object.assign({}, s, { level: a.v }), ev: [] } : null;
+    if (a.t === 'level') return LEVELS.indexOf(a.v) >= 0 && !s.past.length ? { state: Object.assign({}, s, { level: a.v }), ev: [] } : null;
     if (a.t === 'undo') {   // kullanicinin son hamlesine (ve cevabina) kadar geri
       let k = s.past.length - 1;
       while (k >= 0 && s.past[k].side !== mine(s)) k--;

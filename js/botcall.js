@@ -449,7 +449,7 @@
   $('call_mute').onclick = (e) => { if (e) e.stopPropagation(); mute(); };
   $('call').onclick = (e) => { if (!e.target.closest || !e.target.closest('button')) interrupt(); };
   root.addEventListener('keydown', (e) => {
-    if (!call) return;
+    if (!call || (root.ACOYUN && root.ACOYUN.isOpen())) return;   // oyun acikken tuslar oyunundur
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); hang(true); } else if (e.key === ' ' && !(e.target && e.target.closest && e.target.closest('button'))) { e.preventDefault(); e.stopPropagation(); interrupt(); }
   }, true);
   root.addEventListener('beforeunload', () => hang());

@@ -20,12 +20,51 @@
   const EDGE = 4, BLACK_MIN = 1;
   const badBlack = (list, dur) => list.filter(([a, b]) => b - a >= BLACK_MIN && a > EDGE && b < dur - EDGE);
 
-  const api = { choosePreset, parseLoud, parseBlack, badBlack };
+  // ---------- kalite ve fps secimi ----------
+  // Hazir ayar dosyasi (.epr) duz XML'dir. "Kaynakla ayni" kutulari tek sayinin bitleridir: boy, fps, alan, oran, standart, profil, seviye.
+  const TICKS = 254016000000, SIZE = 1, FPS = 2, LEVEL = 64;
+  const SIDES = [720, 1080, 1440, 2160], RATES = [30, 60];
+  const MBIT = { 720: [8, 11], 1080: [14, 20], 1440: [24, 34], 2160: [45, 65] };   // [30, 60 fps]; YouTube'un tavsiyesinin biraz ustu
+  const even = (n) => Math.round(n / 2) * 2;
+  // seq: {w, h, fps}; side/fps: 0 = videonunki. Donus: {w, h, fps, side, mbit, sized, timed}
+  function plan(seq, side, fps) {
+    const short = Math.min(seq.w, seq.h), to = SIDES.indexOf(+side) >= 0 ? +side : 0, k = to ? to / short : 1, rate = RATES.indexOf(+fps) >= 0 ? +fps : 0;
+    const sized = !!to && to !== short, timed = !!rate && Math.abs(rate - seq.fps) > 0.1, now = to || short, near = SIDES.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a));
+    return { w: sized ? even(seq.w * k) : seq.w, h: sized ? even(seq.h * k) : seq.h, fps: timed ? rate : seq.fps, side: now, mbit: MBIT[near][(timed ? rate : seq.fps) > 40 ? 1 : 0], sized, timed };
+  }
+  // Hazir ayarin metnine secimi yazar; beklenen satir bulunamazsa '' (o zaman Premiere'in kendi ayari oldugu gibi kullanilir)
+  function patch(xml, p) {
+    let ok = true, s = String(xml);
+    const set = (name, tag, val) => {
+      const i = s.indexOf(`<ParamIdentifier>${name}</ParamIdentifier>`), a = s.lastIndexOf('<ExporterParam ', i), b = s.indexOf('</ExporterParam>', i);
+      const part = i > 0 && a > 0 && b > 0 ? s.slice(a, b) : '', re = new RegExp(`(<${tag}(?: [^>]*)?>)[^<]*(</${tag}>)`);
+      if (!re.test(part)) { ok = false; return ''; }
+      const old = part.match(new RegExp(`<${tag}(?: [^>]*)?>([^<]*)<`))[1];
+      if (val !== undefined) s = s.slice(0, a) + part.replace(re, `$1${val}$2`) + s.slice(b);
+      return old;
+    };
+    const put = (name, val) => { set(name, 'ParamValue', val); set(name, 'ParamIsDisabled', 'false'); };
+    set('ADBEVideoTargetBitrate', 'ParamValue', `${p.mbit}.`); set('ADBEVideoMaxBitrate', 'ParamValue', `${Math.round(p.mbit * 1.3)}.`);
+    const high = p.w * p.h * p.fps > 3840 * 2160 * 31;     // 4K 60: seviye 5.1 yetmez
+    if (p.sized || p.timed || high) {
+      let bits = Buffer.from(set('ADBEVideoMatchSource', 'ParamArbData') || '', 'base64');
+      if (bits.length !== 4) return '';
+      bits = bits.readInt32LE(0) & ~((p.sized ? SIZE : 0) | (p.timed ? FPS : 0) | (high ? LEVEL : 0));
+      const out = Buffer.alloc(4); out.writeInt32LE(bits, 0);
+      set('ADBEVideoMatchSource', 'ParamArbData', out.toString('base64'));
+      if (p.sized) { put('ADBEVideoWidth', p.w); put('ADBEVideoHeight', p.h); }
+      if (p.timed) put('ADBEVideoFPS', Math.round(TICKS / p.fps));
+      if (high) put('ADBEVideoMPEGProfileLevel', 52);
+    }
+    return ok ? s : '';
+  }
+
+  const api = { plan, patch, SIDES, RATES, choosePreset, parseLoud, parseBlack, badBlack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   const A = root.ACF, U = root.ACTOOLS_UI;
   if (!A || !U || typeof document === 'undefined') return;
   const fs = require('fs'), path = require('path'), { $, T, log, fmt } = A;
-  const DAY = 24 * 3600 * 1000, GB = 1e9, BYTES_SEC = 2.2e6;   // saniye basina en cok yer (~16 Mbit + ses duzeltme kopyasi)
+  const DAY = 24 * 3600 * 1000, GB = 1e9, BYTES_SEC = 2.2e6, QUICK_FAIL = 15000;   // saniye basina en cok yer (~16 Mbit + ses duzeltme kopyasi)
 
   function presetPath() {
     let app = '';
@@ -70,19 +109,34 @@
   }
 
   // Acik (ya da kimligi verilen) sequence'i render alir -> {file, dur, black}
+  const KEY = 'coliez_kayit';
+  const picks = () => ({ side: +$('ex_side').value || 0, fps: +$('ex_fps').value || 0 });
+  // Secimle hazirlanan ayar dosyasi; hazirlanamazsa Premiere'in kendi ayari
+  function myPreset(base, p) {
+    try {
+      const x = patch(fs.readFileSync(base, 'utf8'), p);
+      if (x) { const f = path.join(A.outDir(), 'coliez_kayit.epr'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, x, 'utf8'); return f; }
+    } catch (e) { /* asagida */ }
+    log('ℹ ' + T('Kalite ayarı bu Premiere sürümünde uygulanamadı, Premiere\'in kendi yüksek kalite ayarı kullanılıyor.'));
+    return base;
+  }
   async function render(seqId) {
     if (seqId) await A.ensureSeq(seqId);
-    const info = await U.seqInfo(), preset = presetPath(), name = A.baseVideoName(info.name) || info.name;
+    const info = await U.seqInfo(), base = presetPath(), name = A.baseVideoName(info.name) || info.name;
     let src = '';
     try { src = ((JSON.parse(String(await A.evalJSX('toolTrackClips("a",0)'))).clips || []).find((c) => c.media) || {}).media || ''; } catch (e) { /* kaynaksiz da olur */ }
-    const dir = A.videoDir(info.name, 'Video', src), need = info.end * BYTES_SEC;
+    const dir = A.videoDir(info.name, 'Video', src), fm = JSON.parse(String(await A.evalJSX('getSeqFormat()'))), pk = picks(), want = plan({ w: +fm.w || 1920, h: +fm.h || 1080, fps: +fm.fps || info.fps || 30 }, pk.side, pk.fps), need = info.end * Math.max(BYTES_SEC, want.mbit * 1.3e6 / 8 * 2);
     if ((await freeSpace(dir)) < need) throw new Error(`${T('Diskte yer yok: render için gereken yer yaklaşık')} ${Math.ceil(need / GB)} GB.`);
     const safe = String(name).replace(/[<>:"/\\|?*%\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'video', out = freeName(dir, safe), t0 = Date.now();
     log(`${T('Render alınıyor')}: ${path.basename(out)} (${fmt(info.end)})...`);
-    const tick = setInterval(() => { $('info').textContent = `${T('Render alınıyor')}: ${fmt((Date.now() - t0) / 1000)} ${T('geçti')}`; }, 1000);
+    log(`${T('Kalite')}: ${want.w}x${want.h}, ${Math.round(want.fps * 100) / 100} fps, ${want.mbit} Mbit`);
+    const preset = myPreset(base, want), tick = setInterval(() => { $('info').textContent = `${T('Render alınıyor')}: ${fmt((Date.now() - t0) / 1000)} ${T('geçti')}`; }, 1000);
     try {
-      const raw = String(await A.evalJSXTimeout('toolRender(' + JSON.stringify({ seqId: info.seqId, out, preset }) + ')', DAY)), q = raw.split('|');
-      if (q[0] !== 'OK') throw new Error(q.slice(1).join(' ') || raw);
+      const go = async (file) => { const raw = String(await A.evalJSXTimeout('toolRender(' + JSON.stringify({ seqId: info.seqId, out, preset: file }) + ')', DAY)), q = raw.split('|'); return q[0] === 'OK' ? '' : q.slice(1).join(' ') || raw; };
+      let bad = await go(preset);
+      // ileride Premiere bizim ayari kabul etmezse (hemen hata verirse) kendi ayariyla bir kez daha denenir
+      if (bad && preset !== base && !A.isCancelled() && Date.now() - t0 < QUICK_FAIL) { log('ℹ ' + T('Seçtiğin kalite kabul edilmedi, Premiere\'in kendi ayarıyla deneniyor.')); bad = await go(base); }
+      if (bad) throw new Error(bad);
     } finally { clearInterval(tick); }
     A.probeAgain(out);      // ayni adla daha once render alinmis olabilir
     const got = await A.probeMedia(out);
@@ -91,5 +145,17 @@
     log(`✔ ${T('Render hazır')} (${fmt((Date.now() - t0) / 1000)}): ${out}`);
     return { file: out, dur: got.duration, black: m.black };
   }
+  // Secim kutulari: 'Önerilen' videonun kendi boyu ve fps'i, altinda ne oldugu yazar
+  async function hint() {
+    let t = T('Önerilen: videonun kendi boyu ve fps\'i, YouTube\'a uygun kalitede.');
+    try {
+      const f = JSON.parse(String(await A.evalJSX('getSeqFormat()')));
+      if (+f.w && +f.h && +f.fps) { const p = plan({ w: +f.w, h: +f.h, fps: +f.fps }, 0, 0); t = `${T('Bu video için önerilen')}: ${p.side}p, ${Math.round(p.fps)} fps`; }
+    } catch (e) { /* acik video yok */ }
+    $('ex_hint').textContent = t;
+  }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (SIDES.indexOf(+s.side) >= 0) $('ex_side').value = String(s.side); if (RATES.indexOf(+s.fps) >= 0) $('ex_fps').value = String(s.fps); } catch (e) { /* bozuk kayit: onerilen */ }
+  ['ex_side', 'ex_fps'].forEach((id) => { $(id).onchange = () => { try { localStorage.setItem(KEY, JSON.stringify(picks())); } catch (e) { /* yok say */ } }; $(id).addEventListener('focus', hint); });
+  hint(); window.addEventListener('focus', hint);
   root.ACRENDER = Object.assign({ render, presetPath }, api);
 })(typeof window !== 'undefined' ? window : globalThis);

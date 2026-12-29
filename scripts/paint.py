@@ -186,6 +186,10 @@ def stage(job):
     return 'karakter' if job['items'][0].get('find') else 'kapak_resmi'
 
 
+class CardFull(RuntimeError):
+    """Kartta en kucuk ayara bile yer yok"""
+
+
 def budget(llama, freed=False):
     """Kartta gercekten bos olan yere gore kullanilacak bellek (GB)."""
     dev, used = vram.devices(llama) if llama else [], vram.used_mib()
@@ -196,7 +200,10 @@ def budget(llama, freed=False):
     while dev[0][0] - used - vram.MARGIN < FREE_WANT and time.monotonic() < until:
         time.sleep(0.4)
         used = min(used, vram.used_mib() or used)
-    return round(max(MIN_GB, min(MAX_GB, (dev[0][0] - used - vram.MARGIN) / 1024)), 1)
+    room = dev[0][0] - used - vram.MARGIN
+    if room < MIN_GB * 1024 - vram.MARGIN // 2:   # zorlanirsa Windows bellegi tasir, bilgisayar donar
+        raise CardFull('Ekran kartının belleği dolu. Açık oyunu ya da tarayıcıyı kapatıp kapağı yeniden dene.')
+    return round(max(MIN_GB, min(MAX_GB, room / 1024)), 1)
 
 
 def finished(path):

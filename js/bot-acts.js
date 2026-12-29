@@ -273,14 +273,14 @@
     return trim(jobs || [], query).slice(0, 8).map((j) => ({ id: String(j.id || ''), deger: j.id === 'metni_sese' ? String(j.deger || '').trim() : clean(j.deger), ses: j.ses, tarz: j.tarz, it: items.find((x) => x.id === j.id) })).filter((j) => coreOf(j.id) || j.it)
       .map((j) => Object.assign(j, { name: nameOf(j), risky: RISKY.test(j.id) }));
   }
-  const newLines = (from) => ($('log').innerText || '').slice(from).split('\n').map(clean).filter((x) => /^(?:✔|⚠)/.test(x));
+  const newLines = (from) => A.logSince(from).map(clean).filter((x) => /^(?:✔|⚠)/.test(x));
   // Donus: {ok, text}
   async function runOne(j, gone) {
     const c = coreOf(j.id);
     if (c && NOW.indexOf(j.id) < 0 || j.it && j.it.kind === 'button') await idle(gone);
     if (gone()) return { ok: false, text: T('İptal edildi.') };
     if (!A.isBusy()) A.resetCancel();   // onceki isin Durdur'u bu isi 'iptal edildi' gostermesin
-    const from = ($('log').innerText || '').length;
+    const from = A.logMark();
     try {
       if (c) await DOERS[j.id](j.deger, j);
       else if (j.it.kind === 'button') await press(j.id);

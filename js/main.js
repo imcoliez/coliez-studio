@@ -35,8 +35,10 @@
   let state = null, plan = null, resume = null, busy = false, cancel = false, currentProc = null, refreshTimer = null;
   const procs = new Set(); // calisan tum alt surecler (Shorts paralel kodlar): Durdur hepsini oldurur
   function killAll() {
-    if (currentProc) { try { currentProc.kill(); } catch (e) { /* zaten bitti */ } }
-    for (const p of procs) { try { p.kill(); } catch (e) { /* zaten bitti */ } }
+    // kurulum betigi (PowerShell) indirici ve python acar: yalnizca kendisi degil, actiklari da kapanir
+    const end = (p) => { if (/powershell/i.test(p.spawnfile || '') && window.ACSTUDIO) return window.ACSTUDIO.killTree(p); try { p.kill(); } catch (e) { /* zaten bitti */ } };
+    if (currentProc) end(currentProc);
+    for (const p of procs) if (p !== currentProc) end(p);
     if (asr) asr.w.close();
   }
 
@@ -56,7 +58,8 @@
   const LOG_MAX = 2000; // panelde tutulan en fazla satir (tamami log.txt'de)
   // Satirlar kuyruga alinir, kare basina (requestAnimationFrame) TEK seferde eklenip bir kez kaydirilir:
   // her satirda scrollHeight okumak tum paneli yeniden yerlestiriyordu (2000 satir ~2.2 sn, olculdu).
-  let logQueue = [], logRaf = 0, lastToast = null;
+  let logQueue = [], logRaf = 0, lastToast = null, logCount = 0, recent = [];   // recent: son satirlar sirasiyla (sohbet, yaptirdigi isin sonucunu buradan okur)
+  const RECENT_MAX = 400;
   function flushLog() {
     logRaf = 0;
     const lines = logQueue; logQueue = [];
@@ -75,6 +78,7 @@
     m = I18N.tx(String(m));
     if (M.open && /^⚠/.test(m)) { M.warn.push(m); if (M.warn.length > 20) M.warn.shift(); }
     logQueue.push(m); lastToast = m;
+    recent.push({ n: ++logCount, m }); if (recent.length > RECENT_MAX) recent = recent.slice(-RECENT_MAX / 2);
     if (logQueue.length > LOG_MAX * 2) logQueue = logQueue.slice(-LOG_MAX);
     if (!logRaf) logRaf = (window.requestAnimationFrame || ((f) => setTimeout(f, 16)))(flushLog);
     if (LOGFILE) { try { fs.appendFile(LOGFILE, `[${new Date().toISOString().slice(11, 19)}] ${m}\n`, () => {}); } catch (e) {} }
@@ -1268,6 +1272,7 @@
       fs.writeFileSync(file, '\ufeff' + rows.join('\n') + '\n', 'utf8');
       const removed = tS + tF + tB, before = job.total || 0, after = Math.max(0, before - removed);
       const txt = `${fmt(before)} → ${fmt(after)} (-%${(100 * removed / Math.max(1, before)).toFixed(0)}) · ${nS} sessizlik (${fmt(tS)})` + (nF ? ` · ${nF} dolgu (${fmt(tF)})` : '') + (nB ? ` · ${nB} nefes (${fmt(tB)})` : '');
+      lastMinutes = before / 60;
       $('summary').textContent = '✔ ' + txt;
       log('Özet: ' + txt);
       log('Rapor (CSV): ' + file);
@@ -1426,8 +1431,11 @@
   let doneAudio = null;
   const bell = window.ACBELL ? window.ACBELL.make((ok) => playDone(ok)) : null;
   let chain = false, bellToast = '';   // chain: tek tusla analiz + kesim surerken arada calmaz
+  let lastMinutes = 0; // son bitirilen kesimin video suresi (writeReport)
+  let paidFor = 0;     // video dakikasi puani ayni video icin arka arkaya sayilmaz
   function playDone(ok, force) {
     if (bell && !force) bell.rang(Date.now());
+    if (ok && !force && window.ACOYUN) { try { const m = (lastMinutes && lastMinutes !== paidFor) ? lastMinutes : 0; paidFor = lastMinutes; window.ACOYUN.work(m); } catch (e) { log('⚠ level: ' + e.message); } }
     if (!force && !$('donesound').checked) return;
     const vol = Math.max(0, Math.min(1, num('donevol', 100, 0) / 100));
     if (vol <= 0) return;
@@ -1952,8 +1960,20 @@
     log(`✔ ${nw} ${T('kelime tanındı')} (${fmt((Date.now() - t0) / 1000)}).`);
     return x;
   }
+  // Kufurler islemcide yeniden dinlenirken yazi modeli bos durmaz: altyazi denetimi o sirada baslar
+  const ahead = new Map();
+  function checkAhead(clips) {
+    if (!aiAhead || asrGpu || !window.ACSUBCHECK || !window.ACSUBCHECK.enabled()) return;
+    for (const g of mediaGroups(clips)) {
+      if (ahead.has(g.key)) continue;
+      const p = checkedTranscript(g, T('Altyazı'));
+      ahead.set(g.key, p.catch((e) => { if (!cancel) log('ℹ ' + T('Altyazı denetimi sonra yeniden denenecek: ') + e.message); }));
+    }
+  }
   // Dokumun denetlenmis hali: bir kez denetlenir, onbellege yazilir, butun adimlar ayni duzeltilmis metni kullanir
   async function checkedTranscript(g, label) {
+    const early = ahead.get(g.key);
+    if (early) { ahead.delete(g.key); await early; }   // denetim sansur surerken basladi: sonucu asagida hazir bulunur
     const C = window.ACSUBCHECK;
     llmNext = !!C && C.enabled();
     let tr;
@@ -2027,7 +2047,7 @@
     let lang = '';
     for (const g of mediaGroups(clips)) {
       if (cancel) throw new Error(T('İptal edildi.'));
-      const tr = check ? await checkedTranscript(g, label) : await getTranscript(g, label);
+      const tr = check ? await checkedTranscript(g, label) : await cursesHeard(g, await getTranscript(g, label), label);
       const flat = S.flattenWords(tr.segs, 0, $('sublang').value, tr.lang), list = (check ? S.tighten(flat, tr.speech) : flat).map((w) => ({ ...w, media: g.media, stream: g.stream, key: g.key }));
       for (const w of D.mapSubtitles(list, pieces.filter((p) => p.key === g.key), 0.02)) words.push(w);
       if (tr.lang) lang = tr.lang;
@@ -2307,9 +2327,10 @@
 
   // Ilk gecisteki adaylar -> hassas zamanlama (yeniden dinleme + VAD). Dogrulanamayan aday,
   // ilk gecis olasiligi yuksekse yine secili gelir ama "kontrol et" diye isaretlenir.
-  async function findCurses(tw, label) {
+  // only: yalnizca bu kelimeler yeniden dinlenir (yayin oncesi kontrolde acik kalanlar)
+  async function findCurses(tw, label, only) {
     const flags = S.findProfane(tw.words, curseRules());
-    const cands = tw.words.filter((_, i) => flags[i]);
+    const cands = tw.words.filter((w, i) => flags[i] && (!only || only.indexOf(w) >= 0));
     if (!cands.length) return [];
     const items = await refineCurses(cands, tw.pieces, label);
     return items.map((w) => ({ ...w, on: w.confirmed || w.p >= 0.5, unsure: !w.confirmed }));
@@ -2377,6 +2398,7 @@
 
   // Kesimden sonra (ya da elle) bulunan kufurler: onay modunda listeye, degilse dogrudan uygula
   async function censorFlow(seqId, fps, clips, tracks, tw) {
+    checkAhead(clips);
     const items = await findCurses(tw, T('Sansür'));
     const media = [...new Set(clips.map((c) => c.media))];
     await ensureSeq(seqId);
@@ -3221,8 +3243,8 @@
   window.ACF = {
     $, T, log, fmt, ytTime, copyText, exportDir, outDir, stamp, num, tick, fileUrlOf, ffmpegPath, runProc, probeMedia, probeAgain,
     evalJSX, evalJSXTimeout, fetchClips, timelineWords, trustedWords, sourceJob, analyzeMedia, playMedia, curseRules, mediaGroups, setProgress,
-    ensureSeq, holdSeq, findCurses, applyCensor, keptCurses: () => (censorState ? censorState.items.filter((w) => w.kept).map((w) => w.text) : []), checkCutLength, generateSubtitles, styledSubtitles, relisten, scoreTexts, transcriptModel, detectedLang, D, S, WIN,
-    VERSION, detectEngine, extDir, runOneClick, playDone, desktopDir, videoDir, videoFound, rootDir, runPs, closeModal: () => $('mclose').onclick(),
+    ensureSeq, holdSeq, findCurses, applyCensor, duckVariants, clearedCurses: () => (censorState ? censorState.items.filter((w) => !w.on).map((w) => ({ key: w.key, ms: w.ms })) : []), keptCurses: () => (censorState ? censorState.items.filter((w) => w.kept).map((w) => w.text) : []), checkCutLength, generateSubtitles, styledSubtitles, relisten, scoreTexts, transcriptModel, detectedLang, D, S, WIN,
+    logMark: () => logCount, logSince: (n) => recent.filter((x) => x.n > n).map((x) => x.m), VERSION, detectEngine, extDir, runOneClick, playDone, desktopDir, videoDir, videoFound, rootDir, runPs, closeModal: () => $('mclose').onclick(),
     stopAudio: () => { if (audioEl) audioEl.pause(); }, clearWordCache: () => protCache.clear(),
     aiSoon: (on) => { aiAhead = !!on; if (window.ACSTUDIO && window.ACSTUDIO.hold) window.ACSTUDIO.hold(aiAhead); }, isBusy: () => busy, isCancelled: () => cancel, resetCancel: () => { cancel = false; }, baseVideoName, preflight, setAutoStreams, backupOnce, procs, killAll
   };

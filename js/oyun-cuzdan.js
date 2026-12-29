@@ -2,6 +2,7 @@
 // Gercek para yoktur: cay yalnizca oynayarak kazanilir, disariya cikmaz, satin alinmaz.
 (function (root) {
   'use strict';
+  const V = root.ACSEVIYE || (typeof require === 'function' ? require('./seviye.js') : null);
   const FIRST = 200, REFILL = 50, CONSOLE = 10, STREAK_STEP = 0.1, STREAK_MAX = 1;
   const GAMES = ['pisti', 'b21', 'okey', 'tavla', 'satranc', 'dama'];
   // [kimlik, oyun ('' = ortak), sayac, hedef, odul, [ad tr, en], [aciklama tr, en]]
@@ -57,7 +58,9 @@
   function load(x, chips) {
     const o = x && typeof x === 'object' ? x : {}, stat = {};
     for (const g of GAMES) stat[g] = counts(o.stat && o.stat[g]);
-    return { tea: num(o.tea, num(chips, FIRST)), streak: counts(o.streak), best: counts(o.best), stat, got: (Array.isArray(o.got) ? o.got : []).filter((id) => LIST.some((a) => a.id === id)),
+    // eski kayitta level yok: kazanilmis maclar ve basarimlar sayilir
+    const past = GAMES.reduce((n, g) => n + (stat[g].win || 0) * (g === 'b21' ? 8 : 120), 0) + (Array.isArray(o.got) ? o.got.length : 0) * GOT_XP, x2 = o.xp && typeof o.xp === 'object' ? o.xp : { oyun: past };
+    return { xp: { oyun: V.num(x2.oyun), is: V.num(x2.is) }, tea: num(o.tea, num(chips, FIRST)), streak: counts(o.streak), best: counts(o.best), stat, got: (Array.isArray(o.got) ? o.got : []).filter((id) => LIST.some((a) => a.id === id)),
       own: Array.from(new Set((Array.isArray(o.own) ? o.own : []).filter((x) => typeof x === 'string'))), on: words(o.on), ikram: counts(o.ikram) };   // dukkan: alinanlar, takili olanlar, ismarlananlar (js/oyun-dukkan.js)
   }
 
@@ -104,6 +107,15 @@
     if (game === 'b21') { if (after.phase !== 'done' || before.phase === 'done') return 0; return after.hands.some((h) => h.res === 'win' || h.res === 'bj') ? (after.hands.some((h) => h.res === 'lose') ? 0 : 1) : after.hands.some((h) => h.res === 'lose') ? -1 : 0; }
     return ev.indexOf('matchLost') >= 0 ? 1 : ev.indexOf('matchWon') >= 0 || ev.indexOf('matchOther') >= 0 ? -1 : 0;
   }
+  // Oyun leveli puani: biten mac (21'de el) ve guzel anlar
+  const GOT_XP = 100, WIN_XP = 120, LOSE_XP = 40, BY_LEVEL = { kolay: 80, orta: 140, zor: 220 };
+  function points(game, ev, res, now) {
+    if (game === 'b21') return res ? (res > 0 ? 8 : 3) : 0;
+    const part = Math.min(20, prize(game, ev.filter((e) => !/^match/.test(e)), now));
+    if (!res) return part;
+    const win = BY_LEVEL[now.level] || (game === 'okey' ? 200 : game === 'tavla' ? 24 * (now.goal || 5) : WIN_XP);
+    return part + (res > 0 ? win : Math.round(LOSE_XP * win / WIN_XP));
+  }
   const progress = (w, a) => Math.min(a.n, a.key === 'seri' ? Math.max(0, ...Object.keys(w.best).map((k) => w.best[k])) : a.key === 'cesit' ? GAMES.filter((g) => w.stat[g].win > 0 || w.stat[g].tavla > 0).length : a.key === 'cay' ? w.tea : (w.stat[a.game] || {})[a.key] || 0);
 
   // Hamle sonrasi: {w: yeni cuzdan, gain: kazanilan cay (basarimlar haric), bonus: seri payi, got: yeni basarimlar}
@@ -116,7 +128,8 @@
     let n = Object.assign({}, w, { tea: Math.max(0, w.tea + base + bonus + chips), stat: Object.assign({}, w.stat, { [game]: stat }), streak: Object.assign({}, w.streak, { [game]: run }), best: Object.assign({}, w.best, { [game]: Math.max(run, w.best[game] || 0) }) });
     const got = LIST.filter((a) => n.got.indexOf(a.id) < 0 && progress(n, a) >= a.n);
     if (got.length) n = Object.assign({}, n, { got: n.got.concat(got.map((a) => a.id)), tea: n.tea + got.reduce((t, a) => t + a.prize, 0) });
-    return { w: n, gain: base + bonus, bonus, got, run: res > 0 ? run : 0 };
+    const lv = V.gain(n, 'oyun', points(game, ev, res, now) + got.length * GOT_XP);
+    return { w: lv.w, gain: base + bonus, bonus, got, run: res > 0 ? run : 0, up: lv.up };
   }
   const api = { load, after, progress, LIST, GAMES, FIRST, REFILL };
   root.ACOCUZDAN = api;

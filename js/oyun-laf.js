@@ -69,6 +69,26 @@
       ['Kaçıncı bardak bu? Neyse, sayan mı var!', 'Which glass is this? Never mind, who is counting!'],
       ['Sen ısmarladın ya, tadı başka oldu.', 'It tastes better because you bought it.'],
     ],
+    ikram_simit: [
+      ['Çıtır çıtır! Susamlar klavyeye döküldü ama olsun.', 'So crisp! Sesame all over the keyboard, never mind.'],
+      ['Simit geldi, çay da varsa render bile hızlanır.', 'A simit! With tea, even renders go faster.'],
+      ['Yarısı sana, yarısı bana. Tamam, hepsi bana.', 'Half for you, half for me. Fine, all for me.'],
+    ],
+    ikram_baklava: [
+      ['Baklava mı? Sana bir el bilerek kaybederim. Şaka, kaybetmem.', 'Baklava? I would lose a hand for you. Kidding, I would not.'],
+      ['Şerbeti elime bulaştı, kartlar yapışırsa kızma.', 'Syrup on my fingers, do not blame me if cards stick.'],
+      ['Bir dilim daha gelirse bu masadan kalkmam.', 'One more slice and I am never leaving this table.'],
+    ],
+    level: [
+      ['Level atladın! Ben bu tempoya çayla dayanıyorum.', 'You levelled up! Tea is how I keep up with you.'],
+      ['Yeni level, yeni hava. Şimdi beni daha çok yeneceksin, değil mi?', 'New level, new attitude. You will beat me even more now, right?'],
+      ['Level geldi! Dükkâna bir uğra, kilidi açılan var mı bak.', 'Level up! Drop by the shop and see what has unlocked.'],
+    ],
+    kilitli: [
+      ['Bu satılık değil. Level ister, çay ona sökmez.', 'Not for sale. It takes levels, tea will not do.'],
+      ['Paran geçmez burada. Alın teri lazım.', 'Your tea is no good here. This one is earned.'],
+      ['O kilidi ancak level açar, ben denedim.', 'Only levels open that lock. I tried.'],
+    ],
     ikram_doner: [
       ['Döner mi? Sen var ya, adamın dibisin!', 'Doner? You are the best, you know that!'],
       ['Bol etli mi bu? Dur, konuşamıyorum, ağzım dolu.', 'Extra meat? Wait, I cannot talk, my mouth is full.'],
@@ -212,7 +232,7 @@
   };
   // Mac olaylari Chat Coliez'in gozunden, win/lose listeleri kullaniciya gore: o kaybettiyse ('matchLost') kisi kazanmistir
   // Olay -> laf listesi adi (oyunun kendi listesi yoksa ortak)
-  const SHARED = { matchWon: 'lose', matchLost: 'win', start: 'start', long: 'long', opened: 'opened', gir: 'gir', seri: 'seri', rozet: 'rozet', dukkan: 'dukkan', aldin: 'aldin', giydi: 'giydi', yetmez: 'yetmez', ikram_cay: 'ikram_cay', ikram_doner: 'ikram_doner' };
+  const SHARED = { matchWon: 'lose', matchLost: 'win', start: 'start', long: 'long', opened: 'opened', gir: 'gir', seri: 'seri', rozet: 'rozet', dukkan: 'dukkan', aldin: 'aldin', giydi: 'giydi', yetmez: 'yetmez', ikram_cay: 'ikram_cay', ikram_doner: 'ikram_doner', ikram_simit: 'ikram_simit', ikram_baklava: 'ikram_baklava', level: 'level', kilitli: 'kilitli' };
   function lines(game, ev) {
     const own = BANKS[game] && BANKS[game][ev];
     if (own) return own;
@@ -237,9 +257,11 @@
     whichWay: ['Hangi taşı yiyeceksin? Ona dokun', 'Which piece will you take? Tap it'], dama: ['Dama', 'Draughts'], damaSub: ['Türk daması, üç seviye', 'Turkish draughts, three levels'], damaHow: ['Taş ileri ve yana gider. Yemek zorunlu, en çok taş yenen yol oynanır. Karşı sıraya varan taş dama olur ve düz hatta istediği kadar gider.', 'Pieces move forward and sideways. You must capture, always the way that takes the most. A piece reaching the far row becomes a king and flies along straight lines.'], mustEat: ['Yemek zorunlu', 'You must capture'], teketek: ['Birer dama kaldı, berabere', 'One king each, a draw'], uzadi: ['60 hamlede taş yenmedi, berabere', 'No capture in 60 moves, a draw'], man: ['taş', 'piece'], king: ['dama', 'king'],
     tavlaSub: ['3, 5 ya da 7 puana kadar', 'First to 3, 5 or 7 points'], tavlaHow: ['Zarı at, on beş pulunu evine taşı ve topla. Tek kalan pul kırılır. Rakip hiç toplayamadan bitirirsen mars: iki puan.', 'Roll, bring your fifteen checkers home and bear them off. A lone checker can be hit. Finish before your rival bears any off for a double game: two points.'],
     zar: ['Zar at', 'Roll'], noMove: ['Oynayacak yer yok', 'No legal move'], pass: ['Sırayı ver', 'Pass'], endTurn: ['Hamleyi bitir', 'End turn'], pips: ['kalan', 'pips'], point: ['hane', 'point'], bar: ['kırık pul', 'bar'], off: ['toplanan', 'borne off'], mars: ['Mars, iki puan', 'Double game, two points'], checkers: ['pul', 'checkers'],
-    shop: ['Çay Dükkânı', 'Tea Shop'], shopNote: ['Oyunlarda kazandığın çayla alırsın, aldığın hep senindir. Gerçek para yok.', 'Buy with the tea you win in games and keep it for good. No real money.'], shop_masa: ['Masa', 'Table'], shop_coliez: ['Chat Coliez', 'Chat Coliez'], shop_sen: ['Sen', 'You'],
-    raf_masa: ['Masa kumaşı ve ahşabı', 'Table cloth and wood'], raf_kart: ['Kart arkası', 'Card backs'], raf_tas: ['Taş takımı', 'Piece sets'], raf_zar: ['Zar', 'Dice'], raf_sapka: ['Şapka', 'Hats'], raf_gozluk: ['Gözlük', 'Glasses'], raf_kiyafet: ['Kıyafet', 'Outfits'], raf_bardak: ['Çay bardağı', 'Tea glasses'], raf_unvan: ['Unvan', 'Titles'], raf_cerceve: ['Çerçeve', 'Frames'],
-    inUse: ['Kullanımda', 'In use'], useIt: ['Kullan', 'Use'], buyIt: ['Alayım mı?', 'Buy it?'], collection: ['Aldıkların', 'Your collection'], treat_cay: ['Çay ısmarla', 'Buy a tea'], treat_doner: ['Döner ısmarla', 'Buy a doner'], treated: ['kez ısmarladın', 'times so far'],
+    shop: ['Çay Dükkânı', 'Tea Shop'], shopNote: ['Kazandığın çayla alırsın, aldığın hep senindir. Her rafın son sırası satılmaz, onu level açar. Gerçek para yok.', 'Buy with the tea you win and keep it for good. The last row of each shelf is not for sale, levels unlock it. No real money.'], shop_masa: ['Masa', 'Table'], shop_coliez: ['Chat Coliez', 'Chat Coliez'], shop_sen: ['Sen', 'You'],
+    raf_masa: ['Masa kumaşı ve ahşabı', 'Table cloth and wood'], raf_kart: ['Kart arkası', 'Card backs'], raf_tas: ['Taş takımı', 'Piece sets'], raf_zar: ['Zar', 'Dice'], raf_sapka: ['Şapka', 'Hats'], raf_gozluk: ['Gözlük', 'Glasses'], raf_kiyafet: ['Kıyafet', 'Outfits'], raf_bardak: ['Çay bardağı', 'Tea glasses'], raf_unvan: ['Unvan', 'Titles'], raf_cerceve: ['Çerçeve', 'Frames'], raf_ses: ['Ses takımı', 'Sound sets'], raf_kutlama: ['Kazanma kutlaması', 'Winning celebration'],
+    tier2: ['Nadir', 'Rare'], tier3: ['Destan', 'Epic'], tier4: ['Efsane', 'Legendary'], ok_win: ['Galibiyet', 'Wins'], ok_run: ['En uzun seri', 'Best streak'], ok_badge: ['Başarım', 'Badges'], ok_coll: ['Koleksiyon', 'Collection'], noTitle: ['Unvanın yok, dükkânda bekliyor', 'No title yet, one waits in the shop'],
+    levels: ['Leveller', 'Levels'], lv: ['Level', 'Level'], lv_oyun: ['Oyun leveli', 'Game level'], lv_is: ['Kurgu leveli', 'Editing level'], lvOyunNote: ['Oyun oynadıkça artar.', 'Grows as you play games.'], lvIsNote: ['Eklentiyle iş yaptıkça artar.', 'Grows as you work with the panel.'], lvNote: ['Bu ödüller satılmaz, yalnızca levelle açılır. Her level çay da getirir.', 'These rewards are not for sale, only levels unlock them. Every level also brings tea.'], lvLeft: ['puan kaldı', 'points to go'], lvTop: ['Zirve!', 'The top!'], unlocked: ['Açıldı', 'Unlocked'], lvUp: ['Yeni level', 'Level up'], soundOn: ['Oyun sesleri açık', 'Game sounds on'], soundOff: ['Oyun sesleri kapalı', 'Game sounds off'],
+    inUse: ['Kullanımda', 'In use'], useIt: ['Kullan', 'Use'], buyIt: ['Alayım mı?', 'Buy it?'], collection: ['Aldıkların', 'Your collection'], treat_cay: ['Çay ısmarla', 'Buy a tea'], treat_doner: ['Döner ısmarla', 'Buy a doner'], treat_simit: ['Simit ısmarla', 'Buy a simit'], treat_baklava: ['Baklava ısmarla', 'Buy baklava'], treated: ['kez ısmarladın', 'times so far'],
     tea: ['çay', 'tea'], badges: ['Başarımlar', 'Achievements'], bestRun: ['En uzun seri', 'Best streak'], run: ['Seri', 'Streak'], runBonus: ['seri payı', 'streak bonus'], common: ['Bütün masalar', 'All tables'], teaNote: ['Çayı yalnızca oynayarak kazanırsın, bütün oyunlarda ortaktır. Gerçek para değildir.', 'You earn tea only by playing and share it across all games. It is not real money.'],
     satrancSub: ['Üç seviye, beyaz ya da siyah', 'Three levels, white or black'], kolay: ['Kolay', 'Easy'], orta: ['Orta', 'Medium'], zor: ['Zor', 'Hard'], undo: ['Geri al', 'Undo'], newGame: ['Yeni oyun', 'New game'], sure: ['Emin misin?', 'Are you sure?'], promote: ['Piyon ne olsun?', 'Promote to'],
     mate: ['Mat', 'Checkmate'], stalemate: ['Pat, berabere', 'Stalemate, a draw'], fifty: ['50 hamle kuralı, berabere', 'Fifty-move rule, a draw'], repeat: ['Üç kez tekrar, berabere', 'Threefold repetition, a draw'], material: ['Mat edecek taş kalmadı, berabere', 'Not enough pieces to mate, a draw'],

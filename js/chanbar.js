@@ -75,7 +75,23 @@
       if (on) { b.appendChild(face(on)); b.title = `${T('Kanal')}: ${nameOf(on)}`; }
       b.onclick = menu;
     });
+    show();
   }
+  // Kanal vitrini: resmin cevresinde Cay Dukkani'ndan takilan cerceve, altinda unvan ve iki level (js/oyun-masa.js me)
+  function show() {
+    const G = root.ACOYUN, F = root.ACOCERCEVE, V = root.ACOVITRIN, on = C.list().find((x) => x.on), box = $('ch2_card');
+    if (!G || !G.me || !F || !V || !on || !$('ch2_cer')) return;
+    const me = G.me(), old = $('ch2_cer').querySelector('.oy-cer');
+    Array.from(box.classList).filter((c) => /^sk-cerceve-/.test(c)).forEach((c) => box.classList.remove(c));
+    box.classList.add('sk-cerceve-' + me.frame);
+    if (!old || old.dataset.id !== me.frame) { if (old) old.remove(); const f = F.svg(me.frame); f.dataset.id = me.frame; $('ch2_cer').appendChild(f); }
+    box.querySelector('.ch-harf').textContent = nameOf(on).replace(/^@/, '').charAt(0).toLocaleUpperCase('tr');
+    $('ch2_un').textContent = ''; if (me.title) $('ch2_un').appendChild(me.title);
+    $('ch2_lv').textContent = ''; me.meters.forEach((m) => $('ch2_lv').appendChild(m));
+    const top = $('chan_now'); Array.from(top.classList).filter((c) => /^sk-/.test(c)).forEach((c) => top.classList.remove(c)); top.classList.add('sk-cerceve-' + me.frame);
+  }
+  document.querySelectorAll('[data-tab=chan],[data-go=chan]').forEach((b) => b.addEventListener('click', show));
+  root.addEventListener('load', show);
   root.ACCHANBAR = { draw, go, byName, free };
   draw();
   const s = C.state;

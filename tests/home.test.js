@@ -17,5 +17,6 @@ test('üstte dört sekme var, kalan her sayfa "Diğer"de', () => {
   const panes = new Set([...html.matchAll(/data-pane="(\w+)"/g)].map((m) => m[1])), tabs = [...html.matchAll(/class="tab[^"]*" data-tab="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual([...panes].sort(), tabs.slice().sort());
   const more = html.slice(html.indexOf('data-pane="more"'), html.indexOf('data-pane="cut"'));
-  assert.equal((more.match(/<button/g) || []).length, 6, 'simetrik: altı kutu');
+  assert.equal((more.match(/<button[^>]*class="[^"]*kutu/g) || []).length, 6, 'simetrik: altı kutu');
+  assert.ok(/youtube/i.test(more) && /discord/i.test(more), 'yapımcı bağlantıları "Diğer"in altında');
 });

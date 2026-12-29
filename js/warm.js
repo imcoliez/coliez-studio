@@ -4,7 +4,7 @@
 // Is bitince kisa sure bekler, yeni is gelmezse kapanir ki ekran karti bellegi ve RAM bosalsin. Panel kapaninca stdin kapanir, onlar da kapanir.
 (function () {
   'use strict';
-  const IDLE_LLM_MS = 45000, IDLE_CHAT_MS = 300000, IDLE_ASR_MS = 60000;
+  const IDLE_LLM_MS = 45000, IDLE_CHAT_MS = 300000, IDLE_ASR_MS = 60000, ASK_MS = 4000;
   // Iki model birden acik kalabilsin: az RAM'li bilgisayarda (8 GB) her is eskisi gibi tek basina acilip kapanir
   const MIN_RAM = 14e9;
   const enoughRam = (total) => total >= MIN_RAM;
@@ -36,7 +36,7 @@
       try { me.p = o.spawn(); } catch (e) { return Promise.resolve(''); }
       cur = me;
       const gone = () => { me.done(''); me.end(); if (cur === me) { cur = null; clearTimeout(timer); } };
-      me.p.stdout.on('data', lineReader(o.StringDecoder, (l) => { const m = /^PORT (\d+(?::cpu|:dar|:pencere|:tel|:telcpu)?)$/.exec(l.trim()); if (m) me.done(m[1]); }));
+      me.p.stdout.on('data', lineReader(o.StringDecoder, (l) => { const q = /^ROOM (same|more|full)$/.exec(l.trim()); if (q && me.said) return me.said(q[1]); const m = /^PORT (\d+(?::cpu|:dar|:pencere|:tel|:telcpu)?)$/.exec(l.trim()); if (m) me.done(m[1]); }));
       me.p.stderr.on('data', () => {});
       if (me.p.stdin) me.p.stdin.on('error', () => {});
       me.p.on('error', gone);
@@ -44,8 +44,23 @@
       if (o.track) o.track(me.p);
       return me.port;
     }
+    // Is baslamadan: kartta yer acildiysa (oyun, dinleme kapandi) model daha cok, dolduysa daha az yer tutacak sekilde yeniden acilir.
+    // alone(): sunucuyu baska kullanan yok. Cevap gelmezse acik sunucu oldugu gibi kullanilir.
+    async function fresh(alone) {
+      const port = await ready(), me = cur;
+      if (!me || !/^\d+(:dar|:pencere)?$/.test(port) || !me.p.stdin || !alone()) return port;
+      const said = await new Promise((res) => {
+        const t = setTimeout(() => res('same'), ASK_MS);
+        me.said = (x) => { clearTimeout(t); res(x); };
+        me.p.stdin.write('room\n');
+      });
+      me.said = null;
+      if (said === 'same' || cur !== me || !alone()) return cur === me ? port : ready();
+      await close();
+      return ready();
+    }
     // begin/end: is surerken kapanmaz
-    return { ready, close, begin() { hold++; clearTimeout(timer); }, end() { hold = Math.max(0, hold - 1); arm(); }, touch: arm, setIdle(ms) { idle = ms || o.idleMs; if (cur && !hold) arm(); }, isOpen: () => !!cur };
+    return { ready, fresh, close, begin() { hold++; clearTimeout(timer); }, end() { hold = Math.max(0, hold - 1); arm(); }, touch: arm, setIdle(ms) { idle = ms || o.idleMs; if (cur && !hold) arm(); }, isOpen: () => !!cur };
   }
 
   // Konusma modeli iscisi: run(args, onText) -> Promise<{code, text} | null>. null: isci yok / cöktü, eski yol kullanilsin

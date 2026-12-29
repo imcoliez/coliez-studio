@@ -470,7 +470,36 @@
   const JOIN_FADE = 0.012, LOUD_I = -14, LOUD_TP = -1.5, LOUD_LRA = 11;
   // Ses zinciri: parca birlesimlerinde tik onleme, hiz, ses netligi, gecis, ses eslestirme.
   // ln: null (eslestirme yok) | 'measure' (1. gecis olcumu) | {input_i, ...} (2. gecis, olculen degerlerle)
-  function audioChains(pieces, dur, ln) {
+  // Sansur acikken Shorts'un sesinde de kufur duyulmaz. Ordek sesi ses esitlemeden sonra konur: kisinin ses seviyesini degistirmesin
+  const MUTE_JOIN = 0.12, DUCK_VOL = 0.7, SAME_CURSE = 1;
+  // words: [{s, e}] cikti zamani (hiz oncesi) -> birlesik [[s, e]]
+  function muteRanges(words, pad, end) {
+    const out = [];
+    for (const r of words.map((w) => S.censorRange(w, pad)).sort((a, b) => a[0] - b[0])) {
+      const l = out[out.length - 1];
+      if (r[0] >= end) continue;
+      if (l && r[0] <= l[1] + MUTE_JOIN) l[1] = Math.max(l[1], Math.min(end, r[1])); else out.push([r[0], Math.min(end, r[1])]);
+    }
+    return out;
+  }
+  function cursesOf(it) {
+    if (!$('cens').checked || !($('censmute').checked || $('censduck').checked)) return [];
+    const plain = (t) => String(t).toLocaleLowerCase('tr').replace(/[^\p{L}]/gu, ''), kept = new Set(A.keptCurses().map(plain)), cleared = A.clearedCurses();
+    const open = (w) => kept.has(plain(w.text)) || cleared.some((c) => c.key === w.key && Math.abs(c.ms - w.ms) < SAME_CURSE);   // kisinin bilerek acik biraktigi
+    const first = firstWords(it).filter((o) => vrState.flags.has(o.w)), left = first.filter((o) => open(o.w)).map((o) => o.x);
+    const { ws, flags } = clipWords(it);
+    const second = ws.filter((w) => flags(w) && !left.some((x) => Math.abs(x.s - w.s) < SAME_CURSE));
+    return first.filter((o) => !open(o.w)).map((o) => o.x).concat(second);
+  }
+  const muteOf = (it) => muteRanges(cursesOf(it), A.num('censpad', 60, 0) / 1000, it.pieces.reduce((a, p) => a + p.d, 0));
+  // [oa] ile biten zincire ordek seslerini ekler; input: ordek dosyasinin giris sirasi
+  function duckChain(graph, mutes, input) {
+    const sp = speed(), n = mutes.length;
+    const cut = mutes.map((r, i) => `[dk${i}]atrim=0:${((r[1] - r[0]) / sp).toFixed(3)},asetpts=PTS-STARTPTS,adelay=${Math.round((r[0] / sp) * 1000)}:all=1[dq${i}]`);
+    return graph.replace(/\[oa\]$/, `,${MIX_FMT}[od];[${input}:a]${MIX_FMT},volume=${DUCK_VOL},asplit=${n}${mutes.map((r, i) => `[dk${i}]`).join('')};${cut.join(';')};` +
+      `[od]${mutes.map((r, i) => `[dq${i}]`).join('')}amix=inputs=${n + 1}:duration=first:normalize=0[oa]`);
+  }
+  function audioChains(pieces, dur, ln, mutes) {
     const sp = speed(), out = [];
     pieces.forEach((p, i) => {
       let a = `[${i}:a:${p.stream - 1}]asetpts=PTS-STARTPTS,aresample=48000`;
@@ -478,7 +507,8 @@
       out.push(a + `[a${i}]`);
     });
     out.push(pieces.map((p, i) => `[a${i}]`).join('') + `concat=n=${pieces.length}:v=0:a=1[ca0]`);
-    let voice = '[ca0]' + (sp > 1.001 ? `atempo=${sp.toFixed(3)}` : 'anull');
+    const hush = (mutes || []).map((r) => `volume=0:enable='between(t,${r[0].toFixed(3)},${r[1].toFixed(3)})',`).join('');
+    let voice = '[ca0]' + hush + (sp > 1.001 ? `atempo=${sp.toFixed(3)}` : 'anull');
     if ($('vr_clean').checked) voice += ',highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=180:makeup=1.5';
     let af = voice;
     if ($('vr_fade').checked && dur > 2) af += `,afade=t=in:st=0:d=${FADE_IN},afade=t=out:st=${(dur - FADE_OUT).toFixed(3)}:d=${FADE_OUT}`;
@@ -498,8 +528,8 @@
     return ['-/filter_complex', file];
   }
   // 1. gecis: klibin sesini olcer (iki gecisli loudnorm: Shorts icin tam -14 LUFS, pompalama yok)
-  async function measureLoudness(pieces, dur, inputs, graphFile) {
-    const args = ['-hide_banner', '-nostats', ...inputs, ...graphArgs(audioChains(pieces, dur, 'measure').join(';'), inputs, graphFile),
+  async function measureLoudness(pieces, dur, inputs, graphFile, mutes) {
+    const args = ['-hide_banner', '-nostats', ...inputs, ...graphArgs(audioChains(pieces, dur, 'measure', mutes).join(';'), inputs, graphFile),
       '-map', '[oa]', '-t', dur.toFixed(3), '-f', 'null', '-'];
     let r;
     try { r = await A.runProc(A.ffmpegPath(), args, { keep: 8000 }); } finally { rmQuiet(graphFile); }
@@ -547,8 +577,8 @@
   }
   // DOM'suz test icin disari acik
   const RHYTHM_SEC = 3.5, SLOW_ZOOM = 0.07;
-  function filterGraph(pieces, dur, subs, over, ln, punch, pic, panel) {
-    return videoChains(pieces, dur, subs, over, punch, pic, panel).concat(audioChains(pieces, dur, ln)).join(';');
+  function filterGraph(pieces, dur, subs, over, ln, punch, pic, panel, mutes) {
+    return videoChains(pieces, dur, subs, over, punch, pic, panel).concat(audioChains(pieces, dur, ln, mutes)).join(';');
   }
 
   // ---------- kodlayici: varsa ekran karti (NVENC / AMF / QSV), yoksa libx264 ----------
@@ -647,10 +677,12 @@
     pieces.forEach((p) => inputs.push('-ss', p.m0.toFixed(3), '-t', p.d.toFixed(3), '-i', p.media));
     const pic = await picturePlan(it, pieces);
     const graphFile = path.join(dir, `${tag}_filtre.txt`);
+    const curses = muteOf(it), mutes = $('censmute').checked ? curses : [];
+    const ducks = curses.length && $('censduck').checked ? await A.duckVariants(Math.max(...curses.map((r) => r[1] - r[0]))) : null, duck = ducks && ducks[ducks.length - 1].path;
     let ln = null;
     if ($('vr_norm').checked) {
       $('info').textContent = `Shorts ${k + 1} (${T('sıra')} ${pos}): ${T('ses ölçülüyor')}`;
-      ln = await measureLoudness(pieces, dur, inputs, graphFile);
+      ln = await measureLoudness(pieces, dur, inputs, graphFile, mutes);
       if (A.isCancelled()) throw new Error(T('İptal edildi.'));
       if (!ln) log('ℹ ' + T('Ses ölçülemedi, tek geçişli ses eşitleme kullanılıyor.'));
     }
@@ -663,14 +695,17 @@
     }
     const panelIn = panel ? ['-i', panel.path] : [];
     if (panel) panel.input = [...inputs, ...pic.inputs].filter((a) => a === '-i').length;
-    let graph = filterGraph(pieces, dur, subs, over, ln, it.punch, pic, panel);
+    let graph = filterGraph(pieces, dur, subs, over, ln, it.punch, pic, panel, mutes);
     if ($('vr_norm').checked && !ln) graph = graph.replace(/\[oa\]$/, `,loudnorm=I=${LOUD_I}:TP=${LOUD_TP}:LRA=${LOUD_LRA},aresample=48000[oa]`);
+    const duckIn = duck ? ['-i', duck] : [];
+    if (duck) graph = duckChain(graph, curses, [...inputs, ...pic.inputs, ...panelIn].filter((a) => a === '-i').length);
+    if (curses.length) log(`ℹ Shorts ${k + 1}: ${curses.length} ${T('küfür seste de kapatıldı')}`);
     // panelin hafif tik sesi: ses esitlemeden sonra, konusmanin seviyesini degistirmeden. Iki giris de ayni bicimde olmali:
     // panelin s16 sesi loudnorm'un cikis bicimini degistirip tepe sinirini (-1,5 dB) bozuyordu (+1,6 dB olculdu)
     if (panel && panel.sound) graph = graph.replace(/\[oa\]$/, `,${MIX_FMT}[om];[${panel.input}:a]${MIX_FMT},adelay=${Math.round(panel.at * 1000)}:all=1[pt];[om][pt]amix=inputs=2:duration=first:normalize=0[oa]`);
     // gecici dosyaya yazilir, basarida yeniden adlandirilir: iptal / hata eski saglam dosyayi yarim birakmaz
     const tmp = path.join(dir, `${tag}.tmp.mp4`);
-    const encode = (e) => A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', '-progress', 'pipe:1', ...inputs, ...pic.inputs, ...panelIn, ...graphArgs(graph, [...inputs, ...pic.inputs, ...panelIn], graphFile), '-map', '[ov]', '-map', '[oa]', '-t', dur.toFixed(3),
+    const encode = (e) => A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', '-progress', 'pipe:1', ...inputs, ...pic.inputs, ...panelIn, ...duckIn, ...graphArgs(graph, [...inputs, ...pic.inputs, ...panelIn, ...duckIn], graphFile), '-map', '[ov]', '-map', '[oa]', '-t', dur.toFixed(3),
       ...encArgs(e), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', tmp], {
       spawn: { cwd: dir },
       onText: (t) => {
@@ -959,6 +994,7 @@
     return placeTeaser(order, o, vr);
   }
   // picks: [{s, e}] timeline araliklari; verilen sirayla art arda basa konur
+  let teaserSaid = null;   // basa konan fragmanin yazilari: tam altyazi dosyasinin basina girer (fragman ic ice sequence, oradan dinlenmez)
   async function placeTeaser(picks, o, vr) {
     const info = await seqInfo();
     const fr = (t) => Math.round(t * info.fps) / info.fps;
@@ -978,22 +1014,24 @@
       try { await jsx('toolZoomKeys', { seqId: info.seqId, track: 0, moments: zooms, zoom: TEASER_ZOOM, inDur: 0.15, outDur: 0.05, fx: 0.5, fy: 0.5 }); }
       catch (e) { log('⚠ ' + T('Fragman zoom') + ': ' + e.message); }
     }
-    let subs = '';
+    let subs = '', said = null;
     if (o && o.subs) {
       try {
         let got = await hearTwice(picks.map((p) => ({ words: vr.words.filter((w) => w.s >= p.s - 0.05 && w.e <= p.e + 0.05), pieces: piecesOf(vr.f.clips, p.s, p.e) })), vr, T('Fragman altyazısı'));
         if (!got && isTr(vr.lang)) got = picks.map((p) => window.ACTRUST.trusted(vr.words.filter((w) => w.s >= p.s - 0.05 && w.e <= p.e + 0.05), null));   // ikinci dinleyis yoksa yalnizca guvenilen sozler
         if (got) { const words = got.reduce((a, b) => a.concat(b), []), f = S.findProfane(words, A.curseRules()); vr = Object.assign({}, vr, { words, flags: new Set(words.filter((w, i) => f[i])) }); }
       } catch (e) { if (A.isCancelled()) throw e; log('⚠ ' + T('Fragman altyazısı') + ': ' + e.message); }
-      const lines = teaserSubLines(picks, vr);
+      const lines = said = teaserSubLines(picks, vr);
       if (lines.length) {
         try { await A.styledSubtitles(lines, info.seqId, A.stamp() + '_fragman', info.fps, dur); subs = ` · ${T('altyazılı')}`; }
         catch (e) { log('⚠ ' + T('Fragman altyazısı') + ': ' + e.message); }
       }
     }
+    if (!said) said = teaserSubLines(picks, isTr(vr.lang) ? Object.assign({}, vr, { words: window.ACTRUST.trusted(vr.words, null) }) : vr);
+    teaserSaid = { seqId: info.seqId, lines: said };
     log(`✔ ${T('Başa fragman eklendi')}: ${picks.map((p) => ytTime(p.s)).join(', ')} (${dur.toFixed(1)} ${T('sn')})`);
     return `${picks.length} ${T('an')} · ${dur.toFixed(1)} ${T('sn')}${subs}` + (+q[3] ? ` · ${T('beyaz flaş')}` : '');
   }
 
-  Object.assign(U, { idle: () => { if (vrState && $('vr_list').childElementCount) loadPreviews(); }, addTeaser, findVr, exportList, clipSig, getVr: () => vrState, piecesOf, momentLine, _filterGraph: filterGraph });
+  Object.assign(U, { idle: () => { if (vrState && $('vr_list').childElementCount) loadPreviews(); }, addTeaser, teaserLines: (seqId) => (teaserSaid && teaserSaid.seqId === seqId ? teaserSaid.lines : []), findVr, exportList, clipSig, getVr: () => vrState, piecesOf, momentLine, _filterGraph: filterGraph, _muteRanges: muteRanges, _duckChain: duckChain });
 })();

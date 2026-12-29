@@ -195,6 +195,9 @@ def guessed(words, k, n, new, known):
     return foreign(old) and any(w not in known for w in re.findall(r'[^\W\d_]+', tt.lower_tr(new)))
 
 
+skipped = []   # suresi yetmeyip denetlenmeyen parcalar: panel kayda yazar
+
+
 def check(llm, game, segs, names=(), bad=()):
     who = (' Videoda geçebilecek özel adlar: %s.' % ', '.join(n for n in names if n)) if any(names) else ''
     parts, known, t0 = by_doubt(chunks(segs), segs), known_words(segs, game, names), time.time()
@@ -202,6 +205,7 @@ def check(llm, game, segs, names=(), bad=()):
     def one(c):
         ids, out = parts[c], []
         if time.time() - t0 > BUDGET_SEC:
+            skipped.append(c)
             return out
         progress(asama='altyazi_denetim', sira=c + 1, toplam=len(parts))
         where, rows = {}, []
@@ -281,7 +285,7 @@ def main():
     finally:
         llm.close()
     with open(a.out, 'w', encoding='utf-8') as f:
-        json.dump({'fixes': fixes, 'picks': picks, 'sure_sn': round(time.time() - t0, 1)}, f, ensure_ascii=False)
+        json.dump({'fixes': fixes, 'picks': picks, 'atlanan': len(skipped), 'sure_sn': round(time.time() - t0, 1)}, f, ensure_ascii=False)
     progress(asama='bitti')
 
 

@@ -46,7 +46,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
 
   // Python ortami: kullanici klasoru ASCII degilse kurulumun yazdigi ASCII model onbellegi (hf_home.txt) kullanilir.
   function pyEnv() {
-    const env = Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8', KMP_DUPLICATE_LIB_OK: 'TRUE', COLIEZ_PANEL_PID: String(process.pid) }); // panel aniden kapanirsa betikler de kapanir (scripts/job_object.py)
+    const env = Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8', KMP_DUPLICATE_LIB_OK: 'TRUE', COLIEZ_PANEL_PID: String(process.pid), COLIEZ_POWER: window.ACPOWER ? window.ACPOWER.mode() : 'tam' }); // panel aniden kapanirsa betikler de kapanir (scripts/job_object.py)
     const hf = ptr('hf_home.txt');
     if (hf) { env.HF_HOME = hf; env.HF_HUB_CACHE = hf; }
     delete env.HF_HUB_OFFLINE;
@@ -57,6 +57,16 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   // Iki ayri sira: yazi modeli isleri (ayni anda tek model) ve internetten bilgi okuma. Kanal bilgisi yazi isini engellemez,
   // ayni siradaki ikinci is hata vermez, birincisini bekler. Durdur: bekleyenler de iptal olur
   let proc = null, net = null, talk = null, stops = 0;
+  // Kurulum onarimi kendi modellerini acar: o surerken panelin modeli kapali tutulur, iki model karta birlikte yuklenmez
+  function alone(work) {
+    const p = queues.llm.then(async () => {
+      for (let t = null; t !== queues.talk;) { t = queues.talk; await t; }
+      painting = path.join(A.outDir(), 'bot', 'sinav');
+      try { if (host && host.isOpen()) await host.close(); return await work(); } finally { try { fs.unlinkSync(painting); } catch (e) { /* yok */ } painting = ''; }
+    });
+    queues.llm = p.catch(() => {});
+    return p;
+  }
   const queues = { llm: Promise.resolve(), talk: Promise.resolve(), net: Promise.resolve(), mic: Promise.resolve() };   // mic: sesle yazma, kanal bilgisi gibi islerin bitmesini beklemez
   // onEvent: her ilerleme olayi (istege bagli)
   const cancelled = () => Object.assign(new Error(T('İptal edildi.')), { cancelled: true });   // cagiran bunu gorunce yeni is baslatmaz
@@ -139,7 +149,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     host.begin();
     try {
       if (statId) { $(statId).className = 'jobstat'; $(statId).textContent = T('Yazı modeli yükleniyor'); }
-      const port = await host.ready();
+      const port = isTalk || calling ? await host.ready() : await host.fresh(() => !talk && !asked && !calling);
       if (/:(dar|pencere)$/.test(port)) tightNote(/:pencere$/.test(port));
       if (at !== stops) throw cancelled();
       return await start(py, args, statId, barId, true, port, onEvent, false, isTalk);
@@ -260,7 +270,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
 
   // Bagli kanal: kart bilgisi (coliez_channel_info) varsa kayitli adres
   const channelArg = () => (chInfo() ? C.normalizeChannel(localStorage.getItem('coliez_channel') || chInfo().kulp || '') : '');
-  window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, stop, warm, hold, room, phone, phoneOff, pyEnv, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || !!net, channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
+  window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, alone, killTree, stop, warm, hold, room, phone, phoneOff, pyEnv, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || !!net, channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
     hasChannel: () => !!channelArg(), channelName: () => { const c = chInfo(); return c ? (c.ad || c.kulp || '') : ''; } };
 
   // ---------- Kanalim: ara, sec, bagla (yalnizca herkese acik bilgi) ----------

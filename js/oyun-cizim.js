@@ -25,7 +25,7 @@
     let x;
     if (who === 'coliez' && root.ACMASCOT) { x = el('oy-yuz'); x.setAttribute('aria-hidden', 'true'); x.appendChild(root.ACMASCOT.make(34)); } else x = art('oy-yuz', '0 0 48 48', FACES[who] || FACES.you);
     if (who === 'you' && root.ACCHANPIC) { const p = root.ACCHANPIC(); if (p) { x = el('oy-yuz'); x.setAttribute('aria-hidden', 'true'); x.appendChild(p); return x; } }   // kanal degisebilir: saklanmaz
-    return (made[who] = x);
+    return who === 'you' ? x : (made[who] = x);   // kisinin yuzu ayni ekranda birden cok yerde durur (cerceve rafi): her yere ayri dugum
   }
   // Puan pulu: 10 / 20 / 50
   function chip(n) {

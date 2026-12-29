@@ -476,7 +476,7 @@
   details.tool>summary::before{order:2;margin-left:auto}
   details.tool[open]>summary .ic,details.tool>summary:hover .ic{color:var(--info)}
   /* kanal */
-  .chnow{flex:none;width:26px;height:26px;min-height:0;padding:0;margin:0;border-radius:50%;background:none;border:1px solid var(--line-2)}
+  .chnow{flex:none;width:26px;height:26px;min-height:0;padding:0;margin:0;border-radius:50%;background:none;border:2px solid var(--cer1,var(--line-2))}
   .chnow:hover:not(:disabled){background:none;border-color:var(--accent-hi)}
   .chface{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;overflow:hidden;background:var(--accent);color:#fff;font-weight:600;font-size:12px}
   .chface img{width:100%;height:100%;object-fit:cover}
@@ -488,9 +488,23 @@
   .chrow .chgo span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chrow .chgo small{color:var(--muted);font-weight:400}
   .chrow .sec{flex:none;width:auto;margin:0}
-  [data-pane=chan] #ch2_card{padding:12px;gap:12px}
-  [data-pane=chan] #ch2_card img{width:52px;height:52px}
-  [data-pane=chan] #ch2_card b{font-size:16px}
+  .grid.kayit{display:grid;gap:10px;grid-template-columns:1fr 1fr!important}
+  /* kanal vitrini: resim + oyunda takili cerceve, ad, unvan, iki level */
+  .chvit{position:relative;flex-direction:column;gap:0!important;margin-top:10px;padding:0 14px 14px!important;overflow:hidden;border-radius:18px!important;border-color:var(--cer2)!important;background:linear-gradient(180deg,#143265 0,#0f2447 48%,#0c1c3a 100%)!important;text-align:center}
+  .chvit>*:not(.ok-isik){position:relative}
+  .chvit .oy-cerli{width:92px;height:92px;margin:34px 0 28px}
+  .chvit .oy-cerli>img,.ch-harf{position:absolute;inset:0;display:block;width:92px!important;height:92px!important;border-radius:50%}
+  .ch-harf{background:var(--accent);color:#fff;font:700 40px/92px inherit;font-style:normal;font-size:40px;line-height:92px}
+  .chvit .chvit-ad{flex:none;width:100%}
+  .chvit #ch2_name{font-size:22px!important;line-height:1.3;color:#fff}
+  .chvit #ch2_meta{font-size:14.5px;color:var(--fg-2)}
+  .chvit #ch2_un{display:block;font-size:16px;line-height:1.5}
+  .chvit #ch2_un:empty,.chvit-lv:empty{display:none}
+  .chvit .chvit-lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:none;width:100%;margin-top:10px}
+  .chvit-lv>span{padding:10px 12px;border:1px solid var(--line-2);border-radius:13px;background:rgba(9,22,48,.72)}
+  .chvit-lv b{font-size:15px!important}
+  .chvit .chlast{width:100%;margin-top:11px;font-size:13.5px;color:var(--fg-2)}
+  .chvit #ch2_change{margin-top:11px;padding:0 16px}
   .cs-tile{padding:10px 12px;border-radius:var(--r-lg)}
   .cs-tile b{font-size:21px;line-height:1.25}
   .cs-tile small.up{color:var(--ok)}
@@ -922,12 +936,16 @@
 <script defer src="js/oyun-satranc.js"></script>
 <script defer src="js/oyun-tavla.js"></script>
 <script defer src="js/oyun-dama.js"></script>
+<script defer src="js/seviye.js"></script>
 <script defer src="js/oyun-cuzdan.js"></script>
 <script defer src="js/oyun-yardim.js"></script>
 <script defer src="js/oyun-laf.js"></script>
 <script defer src="js/oyun-cizim.js"></script>
 <script defer src="js/oyun-dukkan.js"></script>
+<script defer src="js/oyun-cerceve.js"></script>
 <script defer src="js/oyun-vitrin.js"></script>
+<script defer src="js/oyun-ses.js"></script>
+<script defer src="js/oyun-muhur.js"></script>
 <script defer src="js/oyun-masa.js"></script>
 <script defer src="js/ctxmenu.js"></script>
 <script defer src="js/chanbar.js"></script>
@@ -938,6 +956,7 @@
 <link rel="stylesheet" href="css/oyun.css">
 <link rel="stylesheet" href="css/oyun-tema.css">
 <link rel="stylesheet" href="css/oyun-dukkan.css">
+<link rel="stylesheet" href="css/oyun-canli.css">
 <link rel="stylesheet" href="css/botcall.css">
 </head>
 <body>
@@ -1035,6 +1054,11 @@
       <div id="all_stat" class="jobstat"></div>
       <div id="all_report" class="report"></div>
       <div class="adim"><i>4</i><div><b>Videonu kaydet</b><small>Bitince tek dosya (MP4) olarak alırsın, YouTube'a onu yüklersin.</small></div><button id="home_save" class="sec">Videoyu kaydet</button></div>
+      <div class="grid kayit">
+        <div><label>Kalite</label><select id="ex_side"><option value="0">Önerilen</option><option value="720">720p (küçük dosya)</option><option value="1080">1080p (Full HD)</option><option value="1440">1440p (2K)</option><option value="2160">2160p (4K)</option></select></div>
+        <div><label>FPS</label><select id="ex_fps"><option value="0">Önerilen</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
+      </div>
+      <div id="ex_hint" class="hint"></div>
       <div id="ba_stat" class="jobstat"></div>
     </div>
     <details class="tool" id="tl_batch"><summary>Birden çok video</summary>
@@ -1069,6 +1093,15 @@
       <div><button class="kutu" id="go_games">Oyunlar</button><small>İş bitene kadar vakit geçir</small></div>
     </div>
     <div class="hint">Oyunlar neden var? Kurgu ve render sürerken ekrana bakıp beklemek sıkıcı. İşi Chat Coliez yapar, sen onunla bir el pişti, okey ya da tavla atarsın. İş bitince haber verir.</div>
+    <div class="credit">
+      <div class="credhd"><span class="credby">Yapımcı</span><b class="credname">Coliez</b></div>
+      <div class="clinks">
+        <button type="button" class="clink" data-link="bynogame" title="donate.bynogame.com/imcoliez"><img src="img/bynogame.png" alt="">ByNoGame</button>
+        <button type="button" class="clink" data-link="youtube" title="youtube.com/@imcoliez"><img src="img/youtube.png" alt="">YouTube</button>
+        <button type="button" class="clink" data-link="discord" title="discord.gg/eXbFM9CPW8"><img src="img/discord.png" alt="">Discord</button>
+        <button type="button" class="clink" data-link="instagram" title="instagram.com/imcoliez"><img src="img/instagram.png" alt="">Instagram</button>
+      </div>
+    </div>
   </div>
 
   <!-- ===== KES ===== -->
@@ -1429,7 +1462,7 @@
   <div class="tabpane" data-pane="chan">
     <div class="hero"><div class="herot"><b>Kanalım</b></div>
       <div class="hint">Kanal adını ya da linkini yaz, listeden seç. Giriş gerekmez. İnternete bağlıyken çalışır.</div>
-      <div id="ch2_card" class="chcard" style="display:none"><img id="ch2_img" alt=""><div><b id="ch2_name"></b><small id="ch2_meta"></small><small id="ch2_last" class="chlast"></small></div><button id="ch2_change" class="sec tiny">Kanal ekle</button></div>
+      <div id="ch2_card" class="chcard chvit" style="display:none"><i class="ok-isik"></i><span id="ch2_cer" class="oy-cerli"><i class="ch-harf"></i><img id="ch2_img" alt=""></span><div class="chvit-ad"><b id="ch2_name"></b><small id="ch2_meta"></small><span id="ch2_un"></span></div><div id="ch2_lv" class="chvit-lv"></div><small id="ch2_last" class="chlast"></small><button id="ch2_change" class="sec tiny">Kanal ekle</button></div>
       <div id="ch2_form">
         <div class="row"><label>Kanal</label><input id="v_channel" type="text" placeholder="Kanal adı, @ad ya da link"></div>
         <button id="ch2_find" class="sec">Bul</button>
@@ -1590,15 +1623,6 @@
   <!-- ===== KAYIT ===== -->
 
   <div class="tabpane" data-pane="set">
-    <div class="credit" style="margin:0 0 16px">
-      <div class="credhd"><span class="credby">Yapımcı</span><b class="credname">Coliez</b></div>
-      <div class="clinks">
-        <button type="button" class="clink" data-link="bynogame" title="donate.bynogame.com/imcoliez"><img src="img/bynogame.png" alt="">ByNoGame</button>
-        <button type="button" class="clink" data-link="youtube" title="youtube.com/@imcoliez"><img src="img/youtube.png" alt="">YouTube</button>
-        <button type="button" class="clink" data-link="discord" title="discord.gg/eXbFM9CPW8"><img src="img/discord.png" alt="">Discord</button>
-        <button type="button" class="clink" data-link="instagram" title="instagram.com/imcoliez"><img src="img/instagram.png" alt="">Instagram</button>
-      </div>
-    </div>
     <div class="group">
       <h3>Güncelleme</h3>
       <button id="updcheck2">Güncellemeleri denetle</button>

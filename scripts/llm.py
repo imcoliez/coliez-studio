@@ -25,6 +25,8 @@ import compact_json  # noqa: E402
 from job_object import start  # noqa: E402
 import text_tools as st  # noqa: E402
 import vram  # noqa: E402
+import cpu_tune  # noqa: E402
+from cores import physical_cores  # noqa: E402
 
 # Sunucu yalnizca bu bilgisayarda: Windows'ta vekil sunucu (proxy) acik olsa da istek (konusma metni) disari cikmaz
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -34,6 +36,7 @@ CTX_TIGHT = 12288            # kartta yer dar: tek cevap, kucuk hafiza; modelin 
 CTX_CALL = 4096              # sesli arama (--call): kucuk model, tek cevap, kisa gecmis
 ROOM_FULL = 5200             # MiB; model + SLOTS cevap bu kadar yere tamamen sigiyor (olcum: 5133)
 GPU_ARGS = ('-kvu', '-ub', '256')   # -ub 256: hesap bellegi yari yariya, hiz ayni
+CACHE_RAM = ('-cram', '1024')   # MiB; eski cevaplarin RAM'de saklanan kismi: varsayilani 8 GB, 16 GB'lik bilgisayarda Premiere'i bogar
 CTX_CPU = 8192               # CPU'da kucuk baglam: RAM ve hiz icin
 # 8 GB kartta hafiza (KV) sikistirilmazsa modelin bir kismi islemciye tasiyor: RX 7600'de yazma 19 -> 32, okuma 192 -> 787 birim/sn
 KV_Q8 = ('-ctk', 'q8_0', '-ctv', 'q8_0')
@@ -172,10 +175,11 @@ class Llm:
         ctx = self.context()
         cmd = [exe, '-m', model, '--port', str(self.port), '--host', '127.0.0.1', '-c', str(ctx), '--no-webui']
         # bir yer fazla: panelde is surerken sohbet sira beklemez ve okudugu rehber hafizada kalir (js/studio.js 'talk')
-        cmd += ['-np', str(self.slots() + (0 if self.cpu or self.call else 1))] + ([] if self.cpu else list(GPU_ARGS))
+        cmd += ['-np', str(self.slots() + (0 if self.cpu or self.call else 1))]
+        tune = list(CACHE_RAM) + (cpu_tune.threads(exe, model, physical_cores()) if self.cpu else list(GPU_ARGS))
         if gpu_layers >= 0:  # verilmezse llama.cpp ekran kartinin bos bellegine gore katmanlari kendisi sigdirir
             cmd += ['-ngl', str(gpu_layers)]
-        cmd += list(extra)
+        cmd += usable(exe, tune + list(extra))
         if eyes(model) and not self.blind:   # islemcide durur: kartta yer tutmaz, yazi hizini degistirmez
             cmd += ['--mmproj', eyes(model), '--no-mmproj-offload']
         flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -269,6 +273,33 @@ class Llm:
                 self.proc.kill()
 
 
+_KNOWN = {}
+
+
+def known_flags(exe):
+    """Bu llama-server surumunun tanidigi ayarlar; okunamazsa None (o zaman hicbir ayar elenmez)."""
+    if exe not in _KNOWN:
+        try:
+            r = subprocess.run([exe, '--help'], capture_output=True, timeout=20, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            got = set(re.findall(r'(?<![\w-])--?[a-z][\w-]*', (r.stdout + r.stderr).decode('utf-8', 'replace')))
+        except (OSError, subprocess.SubprocessError):
+            got = set()
+        _KNOWN[exe] = got if '--port' in got else None
+    return _KNOWN[exe]
+
+
+def usable(exe, args):
+    """Hiz ayarlarindan bu surumun tanimadiklarini (degeriyle birlikte) atar: ileride parca yenilenip bir ayarin adi degisirse
+    model yine acilir, yalnizca o ayar olmadan calisir."""
+    known, out, keep = known_flags(exe), [], True
+    for a in args:
+        if re.match(r'--?[a-z]', a):
+            keep = known is None or a in known
+        if keep:
+            out.append(a)
+    return out
+
+
 WORD = re.compile(r'[^\W\d_]{3,}')
 
 
@@ -339,6 +370,12 @@ def extract_events(llm, lines, game, info, creator=''):
     return events
 
 
+def room_now(llm):
+    """(kartin toplami, model acikken dolu yer) MiB; birden cok kart ya da islemci: (None, None), yer izlenmez."""
+    dev = [] if llm.cpu or llm.call else vram.devices(llm.exe)
+    return (dev[0][0], vram.used_mib()) if len(dev) == 1 else (None, None)
+
+
 def serve(argv):
     """llm.py --serve <llama-server> <model> [--call]: sunucuyu acar, "PORT n" (":cpu" islemcide, ":dar" kartta yer az) yazar, stdin kapanana (panel birakana) kadar acik tutar."""
     os.environ.pop('COLIEZ_LLM_PORT', None)
@@ -347,7 +384,10 @@ def serve(argv):
         print('PORT %d%s' % (llm.port, (':telcpu' if llm.cpu else ':tel') if llm.call else ':cpu' if llm.cpu else (':pencere' if vram.windows_hog() else ':dar') if llm.tight else ''), flush=True)
         # model sunucusu cokerse (surucu, bellek) bu surec de biter: panel olu kapiyi dagitmaz, sonraki iste yenisini acar
         threading.Thread(target=lambda p=llm.proc: (p.wait(), os._exit(1)), daemon=True).start()
-        sys.stdin.read()
+        total, base = room_now(llm)
+        for line in sys.stdin:   # panel is baslatmadan once sorar (js/warm.js fresh)
+            if line.strip() == 'room':
+                print('ROOM ' + vram.moved(total, base, vram.used_mib(), llm.tight), flush=True)
     finally:
         llm.close()
 

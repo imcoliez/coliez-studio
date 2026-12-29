@@ -298,6 +298,7 @@
         return { media, stream, lo: Math.max(0, ws[0].s - 0.3), hi: ws[ws.length - 1].e + 0.3, texts: lineTexts(segs[f.seg], f) };
       }), label);
       const heard = scores ? pickByAudio(ideas, scores) : [], fixes = first.fixes.concat(heard);
+      if (res.atlanan) A.log(`ℹ ${res.atlanan} ${T('parça süre yetmediği için denetlenemedi')}`);
       A.log(`✔ ${T('Altyazı yapay zekâyla denetlendi')}: ${fixes.length} ${T('kelime düzeltildi')}` +
         (fixes.length ? ' (' + fixes.slice(0, 8).map((f) => `${f.from} → ${f.to}`).join(', ') + (fixes.length > 8 ? '...' : '') + ')' : ''));
       return applyFixes(segs, heard);

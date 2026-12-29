@@ -6,7 +6,7 @@ Bu belge, projeyi yıllar sonra bile ayağa kaldırabilmek için yazıldı. Kull
 
 ## 1. Genel mimari
 
-Coliez Studio bir Adobe **CEP** eklentisidir (Premiere Pro 2020 ve sonrası). Üç katman:
+Coliez Studio bir Adobe **CEP** eklentisidir (Premiere Pro 2022 ve sonrası: panel Chromium 88 ister). Üç katman:
 
 1. **Panel (HTML + JavaScript, Node açık).** `index.html` ve `js/*.js`. Arayüz, ayarlar, iş akışı ve alt süreç yönetimi burada. Node erişimi açık olduğu için ffmpeg, Python ve PowerShell'i panel doğrudan başlatır.
 2. **Premiere köprüsü (ExtendScript).** `jsx/host.jsx` ve `jsx/tools.jsx`. Timeline'a dokunan her şey (kesme, marker, track, keyframe, import) burada. **Yalnızca ES3 yazılır** (let/const, arrow, template literal, `Array.prototype.map` yok). Panel her açılışta `$.evalFile` ile yeniden yükler.
@@ -69,6 +69,7 @@ js/
   focus.js, diag.js      Odak ve tanılama / sistem testi
   links.js               Yapımcı bağlantıları: baglantilar.json (son indirilen > paketteki); düğmeler data-link anahtarıyla çalışır
   oyun-*.js      Chat Coliez ile oyun: kart, pisti, 21, okey, tavla, satranc, dama (saf kurallar + rakip), laf, cizim (sahneler, yuzler, pullar), masa (arayuz), cuzdan (ortak çay kesesi, seriler, başarımlar), yardim (nasıl oynanır özetleri); testler tests/oyun.test.js, tests/tavla.test.js; stil css/oyun.css (iskelet) + css/oyun-tema.css (gorunus)
+  oyun-ses.js, oyun-cerceve.js, oyun-muhur.js, seviye.js   Oyun sesleri, hareketli çerçeveler (css/oyun-canli.css), kaydın mührü, iki level
   botcall.js     Chat Coliez ile sesli arama (dinle -> sor -> söyle); hazır sözler sounds/tel (tools/telefon_sesleri.py üretir, metin değişince yeniden), serbest cevap scripts/call_voice.py; stil css/botcall.css
   i18n.js                TR/EN metinler (Türkçe metin eklersen EN karşılığını da ekle)
 jsx/host.jsx, tools.jsx  ExtendScript (yalnızca ES3)
@@ -85,6 +86,7 @@ scripts/
   llm.py                 Yerel yazı modeli sunucusu (ekran kartı olmazsa işlemciye düşer)
   compact_json.py        Yazı modelinin girintisiz JSON yazmasını sağlayan dilbilgisi (daha az harf, daha hızlı)
   vram.py                Ekran kartında gerçekten boş olan belleği ölçer (modelin sığmayan kısmı işlemciye verilir)
+  cpu_tune.py            İşlemcide en hızlı iş parçacığı sayısını bir kez ölçer; işlemci, llama.cpp ya da model değişirse yeniden ölçer
   moments.py             En iyi anlar + kapak yazıları (tek model oturumu)
   sub_check.py           Altyazı denetimi önerileri
   exam.py                Kurulum sınavı: altı özelliği küçük bir işle gerçekten dener, aynı anda tek model açar; sonuç runtime/exam.json
