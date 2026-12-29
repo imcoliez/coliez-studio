@@ -36,3 +36,9 @@ test('iki level de oyun kazancını ölçülü artırır: ilk levelde yok, birli
   const b = { phase: 'play', chips: 0, bet: 50, hands: [] }, win = (w, r) => W.after(w, 'b21', [], b, { phase: 'done', chips: r === 'win' ? 100 : 0, bet: 50, hands: [{ c: [], bet: 50, res: r }] }, 0);
   assert.equal(win(at(100, 100), 'win').extra, 4); assert.equal(win(at(100, 100), 'lose').extra, 0);
 });
+
+test('biten kurgu isi cay getirir: kisa is az, uzun is olculu', () => {
+  assert.deepEqual([LV.pay(0), LV.pay('x'), LV.pay(12), LV.pay(1e9)], [10, 10, 22, 70]);
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/oyun-masa.js'), 'utf8');
+  assert.ok(/tea: r\.w\.tea \+ pay/.test(src));
+});

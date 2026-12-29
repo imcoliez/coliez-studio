@@ -508,6 +508,7 @@
   .kisi-lv .lv-kutu{gap:5px}.kisi-lv .lv-kutu b{font-size:13.5px;white-space:nowrap}.kisi-lv .lv-kutu small{display:none}.kisi-lv .lv-cubuk{height:7px}
   .kisi .kisi-dukkan{flex:none;display:grid;justify-items:center;gap:4px;width:84px;height:auto;min-height:0;padding:8px 4px 7px;border-radius:14px;background:rgba(9,22,48,.55)}
   .kisi .kisi-dukkan:hover:not(:disabled){background:rgba(61,111,223,.28)}
+  .kisi>.kedi{position:absolute;right:104px;top:8px}.kisi .kisi-dukkan{position:relative}.kisi-orta>b,#kisi_un{padding-right:58px}.kisi-arti{position:absolute;left:4px;right:4px;bottom:32px;padding:1px 0;border-radius:9px;background:#14532d;color:#b6f7cc;font-style:normal;font-weight:700;font-size:13px;line-height:18px}
   #kisi_cay{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:#ffe3a1;font-variant-numeric:tabular-nums}#kisi_cay svg{width:17px;height:17px}
   .kisi button:focus-visible{outline:2px solid var(--accent-hi);outline-offset:3px}
   body:is(.allrun,.oyun-acik) .kisi *{animation-play-state:paused!important}
@@ -705,7 +706,7 @@
   .mk-kor{animation:mkkor 2s ease-in-out infinite}@keyframes mkkor{50%{fill:#ffd08a}}
   .mk-say.teklif{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--accent)}.mk-say.teklif:hover{background:var(--surface-3,#24407f)}
   #mmaskot,#bmaskot{height:112px;text-align:center;margin:40px 0 10px}#busy .card{position:relative}#busy .mt{text-align:center;font-size:var(--t-xl,20px);margin-bottom:2px}#busy .mt::after,body.hal_is #mtitle.surer::after{content:'';display:inline-block;width:1.2em;text-align:left;animation:nokta 1.4s steps(1) infinite}@keyframes nokta{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}#bjob{text-align:center;margin-bottom:12px;color:var(--fg-2);font-size:var(--t-s)}
-  .allrun #busy .mt,.allrun #bjob{text-align:left}.allrun #bjob{margin-bottom:8px}.allrun #bmaskot{position:absolute;right:14px;top:-5px;height:84px;margin:0}.allrun #bmaskot svg{width:84px;height:84px}.allrun #busy .card{min-height:96px}.allrun #busy .mt,.allrun #bjob{padding-right:104px}.allrun #bwrap{margin-top:14px}
+  .allrun #busy .mt,.allrun #bjob{text-align:left}.allrun #bjob{margin-bottom:8px}.allrun #bmaskot{position:absolute;right:14px;top:-5px;height:84px;margin:0}.allrun #bmaskot svg{width:84px;height:84px}.allrun #busy .card{min-height:96px}.allrun #busy .mt,.allrun #bjob{padding-right:126px}.allrun #bwrap{margin-top:14px}
   .tabpane.gizli{display:none!important}.segpane{padding-bottom:0!important;min-height:0!important}
   .ayr{margin:0;padding:0;border:0;background:none}.ayr>summary{height:24px;font-size:var(--t-s);color:var(--muted)}.topset{margin-top:14px}
   body:not(.hal_is) #mmaskot{display:none}
@@ -970,6 +971,7 @@
 <script defer src="js/oyun-yardim.js"></script>
 <script defer src="js/oyun-laf.js"></script>
 <script defer src="js/oyun-cizim.js"></script>
+<script defer src="js/kedi.js"></script>
 <script defer src="js/oyun-dukkan.js"></script>
 <script defer src="js/oyun-cerceve.js"></script>
 <script defer src="js/oyun-vitrin.js"></script>
@@ -987,6 +989,7 @@
 <link rel="stylesheet" href="css/oyun.css">
 <link rel="stylesheet" href="css/oyun-tema.css">
 <link rel="stylesheet" href="css/oyun-dukkan.css">
+<link rel="stylesheet" href="css/kedi.css">
 <link rel="stylesheet" href="css/oyun-canli.css">
 <link rel="stylesheet" href="css/botcall.css">
 </head>

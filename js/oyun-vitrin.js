@@ -101,12 +101,14 @@
   const skin = (slot, id) => `sk-${slot}-${id}`;
   const glass = (id) => D.art('oy-cay', '0 0 24 24', C.mug(id, KAP[id]));
 
+  const tiny = (id) => C.garment('sapka', id, GIYIM.sapka[id] || '');   // kedinin sapkasi Chat Coliez'inkinin kucugu
   // Chat Coliez'i giydirir: sayfadaki butun figurler ve simgeleri ayni anda degisir
   function dress(w) {
     for (const slot of Object.keys(GIYIM)) {
       const art = C.garment(slot, S.worn(w, slot), GIYIM[slot][S.worn(w, slot)] || '');
       doc.querySelectorAll('.g-' + slot).forEach((g) => { if (g.dataset.giy !== S.worn(w, slot)) { g.innerHTML = art; g.dataset.giy = S.worn(w, slot); } });   // yalnizca yukaridaki sabit cizimler
     }
+    if (root.ACKEDI) root.ACKEDI.dress({ tuy: S.worn(w, 'tuy'), tasma: S.worn(w, 'tasma'), minder: S.worn(w, 'minder'), sapka: tiny(S.worn(w, 'kedisapka')) });
     const kap = S.worn(w, 'bardak');
     D.tea = () => glass(kap);
     if (root.ACMASCOT && root.ACMASCOT.mug) root.ACMASCOT.mug(`<g transform="translate(36 38) scale(.88)">${C.mug(kap, KAP[kap])}</g>`);
@@ -182,10 +184,13 @@
     else if (slot === 'ses') x.append(D.art('dk-hoparlor', '0 0 48 48', wave(id)));
     else if (slot === 'kutlama') (KUTLA[id][0].concat(KUTLA[id][0], KUTLA[id][0]).slice(0, 3)).forEach((a) => { const p = el('i'); p.innerHTML = a; x.append(p); }), KUTLA[id][1] && x.classList.add('patlar');
     else if (slot === 'cerceve') x.append(C.wrap(D.face('you'), id));
+    else if (S.BOLUM.kedi.indexOf(slot) >= 0) { if (root.ACKEDI) x.append(root.ACKEDI.sample({ [slot === 'kedisapka' ? 'sapka' : slot]: slot === 'kedisapka' ? tiny(id) : id })); }
     else x.append(doll(slot, id));
     return watch(x);
   }
   const FOOD = {
+    mama: '<path d="M3 13h18l-2.500 7q-6.500 2-13 0z" fill="#5f8ff5"/><path d="M4 13q1-5 4-4 1-4 4-3t3.500 2.500Q19 8 20 13z" fill="#a8652a"/><g fill="#d9954e"><circle cx="8" cy="11" r="1.300"/><circle cx="12" cy="8.500" r="1.300"/><circle cx="15.500" cy="11" r="1.300"/></g><path d="M9.500 17.500q2.500 1.500 5 0" fill="none" stroke="#fff" stroke-width="1.400" stroke-linecap="round"/>',
+    balik: '<path d="M2.500 12Q8 4.500 15 9l6-4q-1.500 7 0 14l-6-4Q8 19.500 2.500 12z" fill="#8fc4e8" stroke="#4a86b5" stroke-width="1.200" stroke-linejoin="round"/><circle cx="7" cy="11" r="1.200" fill="#14213f"/><path d="M10.500 9q2 3 0 6M13.500 10q1.300 2 0 4" fill="none" stroke="#4a86b5" stroke-width="1.100"/>',
     simit: '<circle cx="12" cy="12" r="7" fill="none" stroke="#c9813a" stroke-width="5.500"/><circle cx="12" cy="12" r="7" fill="none" stroke="#e3a55a" stroke-width="2.200" stroke-dasharray="4 2.500"/><g fill="#fff0cf"><circle cx="12" cy="3.800" r=".8"/><circle cx="18.500" cy="7" r=".8"/><circle cx="19.500" cy="14" r=".8"/><circle cx="14.500" cy="19.500" r=".8"/><circle cx="7" cy="18.500" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="6.500" cy="6" r=".8"/></g>',
     doner: '<path d="M5 10q0-5 7-5t7 5z" fill="#8a4b2a"/><path d="M7 8.500q2-3 4-1t4-1 3 2" fill="none" stroke="#5fc36b" stroke-width="1.800" stroke-linecap="round"/><path d="M4 10h16l-3 10q-5 2-10 0z" fill="#f0d3a0"/><path d="M7 13l10 0" stroke="#d9b277" stroke-width="1"/>',
     baklava: '<path d="M12 4l9 6-9 6-9-6z" fill="#f0b24a"/><path d="M3 10l9 6v5l-9-6z" fill="#c9813a"/><path d="M21 10l-9 6v5l9-6z" fill="#a8652a"/><path d="M3 12.500l9 6 9-6" fill="none" stroke="#ffe0a0" stroke-width="1"/><path d="M9.500 9.500l2.500-1.600 2.500 1.600L12 11.300z" fill="#5fae4e"/>',
@@ -217,7 +222,8 @@
     const w = c.purse, n = S.count(w), out = c.row('oy-basarim dk');
     out.append(el('p', 'oy-caynot', c.t('shopNote')));
     out.append(c.row('dk-bolum', ...Object.keys(S.BOLUM).map((b) => { const x = c.btn(b === c.page ? 'on' : '', c.t('shop_' + b), () => c.go(b), 'b' + b); x.setAttribute('aria-pressed', b === c.page); return x; })));
-    if (c.page === 'coliez') out.append(c.row('dk-ikram', ...Object.keys(S.IKRAM).map((k) => {
+    if (c.page === 'kedi' && root.ACKEDI) out.append(c.row('dk-kedi', root.ACKEDI.make(104), c.row('', el('b', '', 'Demlik'), el('small', '', c.t('catNote')))));
+    if (S.IKRAM_YER[c.page]) out.append(c.row('dk-ikram', ...S.IKRAM_YER[c.page].map((k) => {
       const x = c.btn('', undefined, () => { const y = S.treat(c.purse, k); c.set(y, y ? 'ikram_' + k : 'yetmez'); }, 'ikram' + k);
       x.append(k === 'cay' ? glass(S.worn(w, 'bardak')) : D.art('oy-cay', '0 0 24 24', FOOD[k]), c.row('', el('b', '', c.t('treat_' + k)), el('small', '', `${c.num(w.ikram[k] || 0)} ${c.t('treated')}`)), price(S.IKRAM[k], w.tea < S.IKRAM[k]));
       return x;
@@ -233,7 +239,7 @@
           if (!have && x.lock) return c.set(null, 'kilitli');
           if (!have && !asks && w.tea >= x.price) return c.want(key);   // ilk dokunus sorar, ikincisi alir
           const y = have ? S.use(c.purse, slot, x.id) : S.buy(c.purse, slot, x.id);
-          c.set(y, !y ? 'yetmez' : have ? '' : c.page === 'coliez' ? 'giydi' : 'aldin', y && (slot === 'ses' || slot === 'kutlama') ? slot : '');
+          c.set(y, !y ? 'yetmez' : have ? '' : c.page === 'coliez' ? 'giydi' : c.page === 'kedi' ? 'kedi' : 'aldin', y && (slot === 'ses' || slot === 'kutlama') ? slot : '');
         }, key);
         const foot = here || have ? el('span', 'dk-durum', c.t(here ? 'inUse' : 'useIt')) : x.lock ? need(x, c) : asks ? el('span', 'dk-durum', `${c.t('buyIt')} (${c.t('remain')}: ${c.num(w.tea - x.price)})`) : price(x.price, w.tea < x.price);
         b.append(...tag(x, c), sample(slot, x.id, c), el('b', '', name), foot);

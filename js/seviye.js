@@ -33,7 +33,9 @@
   // Is puani: biten her is 60, uzun is videonun dakikasi kadar daha (3 saatten fazlasi sayilmaz)
   const JOB = 60, PER_MIN = 40, MIN_MAX = 180;
   const job = (minutes) => JOB + Math.round(Math.min(MIN_MAX, Math.max(0, +minutes || 0)) * PER_MIN);
-  const api = { MAX, KINDS, FULL, cost, total, info, tea, level, gain, job, num, share, raise, SHARE_MAX };
+  // Biten kurgu isinin cayi: her is 10, uzun is videonun dakikasi basina 1 daha (en cok 60)
+  const pay = (minutes) => 10 + Math.round(Math.min(60, Math.max(0, +minutes || 0)));
+  const api = { MAX, KINDS, FULL, cost, total, info, tea, level, gain, job, pay, num, share, raise, SHARE_MAX };
   root.ACSEVIYE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

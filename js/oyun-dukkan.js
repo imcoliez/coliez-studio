@@ -29,9 +29,18 @@
       ['cam', 2000, 'Cam', 'Glass'], ['atari', 2800, 'Atari Salonu', 'Arcade'], ['kutu', 3600, 'Müzik Kutusu', 'Music Box'], ['can', 0, 'Altın Çan', 'Golden Bell', 'oyun', 250], ['kurgu', 0, 'Kurgu Odası', 'Editing Room', 'is', 250], ['uzay', 0, 'Uzay', 'Outer Space', 'oyun', 8000]],
     kutlama: [['konfeti', 0, 'Konfeti', 'Confetti'], ['cay', 100, 'Çay Yağmuru', 'Tea Rain'], ['yildiz', 250, 'Yıldız Yağmuru', 'Star Shower'], ['kart', 500, 'Kart Yağmuru', 'Card Rain'], ['zar', 900, 'Zar Yağmuru', 'Dice Rain'], ['gul', 1400, 'Gül Yaprakları', 'Rose Petals'],
       ['kar', 2000, 'Kar Taneleri', 'Snowflakes'], ['altin', 2800, 'Altın Yağmuru', 'Gold Rain'], ['doner', 3600, 'Döner Yağmuru', 'Doner Rain'], ['havai', 0, 'Havai Fişek', 'Fireworks', 'oyun', 300], ['film', 0, 'Klaket Yağmuru', 'Clapper Rain', 'is', 300], ['nova', 0, 'Süpernova', 'Supernova', 'is', 10000]],
+    tuy: [['sarman', 0, 'Sarman', 'Ginger'], ['tekir', 100, 'Tekir', 'Tabby'], ['duman', 200, 'Duman', 'Smoky'], ['komur', 350, 'Kömür', 'Coal'], ['pamuk', 600, 'Pamuk', 'Cotton'], ['kahve', 900, 'Türk Kahvesi', 'Turkish Coffee'],
+      ['smokin', 1400, 'Smokinli', 'Tuxedo Cat'], ['siyam', 2000, 'Siyam', 'Siamese'], ['alaca', 2800, 'Üç Renkli', 'Calico'], ['sampiyon', 0, 'Altın Aslan', 'Golden Lion', 'oyun', 15], ['kurgu', 0, 'Kurgu Mavisi', 'Editing Blue', 'is', 15], ['galaksi', 0, 'Galaksi Kedisi', 'Galaxy Cat', 'oyun', 1500]],
+    tasma: [['yok', 0, 'Tasmasız', 'No Collar'], ['kirmizi', 50, 'Kırmızı Tasma', 'Red Collar'], ['mavi', 100, 'Mavi Tasma', 'Blue Collar'], ['can', 200, 'Çıngıraklı', 'With a Bell'], ['papyon', 350, 'Papyonlu', 'Bow Tie'], ['fular', 600, 'Fular', 'Bandana'],
+      ['nazar', 1000, 'Nazar Boncuklu', 'Evil Eye'], ['inci', 1600, 'İnci Kolye', 'Pearls'], ['altin', 2400, 'Elmaslı Altın', 'Gold and Diamond'], ['madalya', 0, 'Kedi Madalyası', 'Cat Medal', 'oyun', 25], ['klaket', 0, 'Klaketli', 'Clapperboard', 'is', 25], ['kuyruklu', 0, 'Kuyruklu Yıldız', 'Comet', 'is', 1000]],
+    kedisapka: [['yok', 0, 'Şapkasız', 'No Hat'], ['bere', 100, 'Minik Bere', 'Tiny Beret'], ['kasket', 200, 'Minik Kasket', 'Tiny Cap'], ['asci', 350, 'Minik Aşçı', 'Tiny Chef'], ['hasir', 600, 'Minik Hasır', 'Tiny Straw Hat'], ['fotr', 900, 'Minik Fötr', 'Tiny Fedora'],
+      ['silindir', 1400, 'Minik Silindir', 'Tiny Top Hat'], ['korsan', 2000, 'Kedi Korsan', 'Pirate Cat'], ['tac', 2800, 'Kedi Tacı', 'Cat Crown'], ['defne', 0, 'Minik Defne', 'Tiny Laurel', 'oyun', 60], ['klaket', 0, 'Minik Klaket', 'Tiny Clapper', 'is', 60], ['hale', 0, 'Melek Kedi', 'Angel Cat', 'oyun', 2500]],
+    minder: [['mavi', 0, 'Mavi Minder', 'Blue Cushion'], ['kirmizi', 50, 'Kırmızı Minder', 'Red Cushion'], ['cimen', 100, 'Çimenlik', 'Grass'], ['kareli', 250, 'Piknik Örtüsü', 'Picnic Cloth'], ['bulut', 500, 'Bulut', 'Cloud'], ['kilim', 900, 'Kilim', 'Kilim Rug'],
+      ['hasir', 1400, 'Hasır Sepet', 'Wicker Basket'], ['simit', 2000, 'Simit Yatak', 'Simit Bed'], ['kadife', 2800, 'Kadife Minder', 'Velvet Cushion'], ['taht', 0, 'Kedi Tahtı', 'Cat Throne', 'oyun', 90], ['makara', 0, 'Film Makarası', 'Film Reel', 'is', 90], ['bulutsu', 0, 'Bulutsu', 'Nebula', 'is', 3000]],
   };
-  const BOLUM = { masa: ['masa', 'kart', 'tas', 'zar'], coliez: ['sapka', 'gozluk', 'kiyafet', 'bardak'], sen: ['unvan', 'cerceve', 'ses', 'kutlama'] };
-  const IKRAM = { cay: 10, simit: 30, doner: 60, baklava: 100 };
+  const BOLUM = { masa: ['masa', 'kart', 'tas', 'zar'], coliez: ['sapka', 'gozluk', 'kiyafet', 'bardak'], kedi: ['tuy', 'tasma', 'kedisapka', 'minder'], sen: ['unvan', 'cerceve', 'ses', 'kutlama'] };
+  const IKRAM = { cay: 10, simit: 30, doner: 60, baklava: 100, mama: 15, balik: 40 };
+  const IKRAM_YER = { coliez: ['cay', 'simit', 'doner', 'baklava'], kedi: ['mama', 'balik'] };
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const list = (slot) => (has(RAF, slot) ? RAF[slot] : []).map(([id, price, tr, en, kind, level]) => ({ slot, id, price, name: [tr, en], lock: kind ? { kind, level } : null }));
   const item = (slot, id) => list(slot).find((x) => x.id === id) || null;
@@ -57,7 +66,7 @@
   // Levelle acilanlar, level sirasiyla; between: iki level arasinda yeni acilanlar
   const rewards = (kind) => every().filter((x) => x.lock && x.lock.kind === kind).sort((a, b) => a.lock.level - b.lock.level);
   const between = (kind, from, to) => rewards(kind).filter((x) => x.lock.level > from && x.lock.level <= to);
-  const api = { SLOTS: Object.keys(RAF), BOLUM, IKRAM, list, item, owns, worn, use, buy, treat, count, rewards, between, tier };
+  const api = { SLOTS: Object.keys(RAF), BOLUM, IKRAM, IKRAM_YER, list, item, owns, worn, use, buy, treat, count, rewards, between, tier };
   root.ACODUKKAN = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

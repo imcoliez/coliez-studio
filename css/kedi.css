@@ -1,0 +1,21 @@
+/* Chat Coliez'in kedisi (js/kedi.js) */
+.kedi{overflow:visible;flex:none}
+.kedi.canli{cursor:pointer}.kedi.canli:focus{outline:none}.kedi.canli:focus-visible{outline:2px solid #7fb0ff;outline-offset:2px;border-radius:12px}
+.kd-kapali,.kd-uyku,.kd-kalp{display:none}
+.kd-kuyruk{transform-origin:43px 51px;animation:kd-kuyruk 3.6s ease-in-out infinite}@keyframes kd-kuyruk{50%{transform:rotate(9deg)}}
+.kd-goz{transform-origin:32px 26.5px;animation:kd-kirp 5.2s linear infinite}@keyframes kd-kirp{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.kd-govde{transform-origin:32px 54px;animation:kd-nefes 3.4s ease-in-out infinite}@keyframes kd-nefes{50%{transform:scaleY(1.025)}}
+.kedi.uyur .kd-goz,.kedi.mutlu .kd-goz,body.uykuda .kedi.canli .kd-goz{display:none}
+.kedi.uyur .kd-kapali,.kedi.mutlu .kd-kapali,body.uykuda .kedi.canli .kd-kapali,.kedi.uyur .kd-uyku,body.uykuda .kedi.canli:not(.mutlu) .kd-uyku{display:inline}
+.kedi.uyur .kd-kafa,body.uykuda .kedi.canli:not(.mutlu) .kd-kafa{transform:translateY(3px)}
+.kedi.mutlu .kd-kalp{display:inline;transform-origin:52px 20px;animation:kd-kalp 1.2s ease-out 2 both}@keyframes kd-kalp{0%{opacity:0;transform:translateY(5px) scale(.5)}30%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+.kedi.mutlu .kd-kafa{transform-origin:32px 36px;animation:kd-mir .5s ease-in-out 5}@keyframes kd-mir{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+/* klavyeye oturdugu olayda (js/mascotevents.js) yerinde degildir */
+body.hal_kedi .kedi.canli{visibility:hidden}
+#mmaskot .kedi,#bmaskot .kedi{margin-left:2px;vertical-align:bottom}
+.allrun #bmaskot .kedi{position:absolute;right:66px;bottom:0;width:40px;height:40px}
+.oy-foe>.kedi{width:54px;height:54px;margin-left:auto;align-self:flex-end}
+.dk-kedi{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px;padding:12px;border:1px solid var(--line-2);border-radius:14px;background:radial-gradient(circle at 30% 40%,#1d4a96,#0f2447 72%)}
+.dk-kedi b{display:block;font-size:18px}.dk-kedi small{color:var(--fg-2);font-size:13px}
+@media (prefers-reduced-motion:reduce){.kedi *{animation:none!important}}
+@media (max-width:460px){.kisi>.kedi{left:62px;right:auto;top:auto;bottom:6px;width:38px;height:38px}.kisi-orta>b,#kisi_un{padding-right:0}}

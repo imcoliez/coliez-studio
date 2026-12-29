@@ -121,7 +121,7 @@ Yapay zekâ yanılabilir, önemli bilgileri kontrol et.
 
 - **Nasıl oynanır:** her oyunun kısa bir özeti vardır, oyun sürerken de soru işaretinden açılır.
 - **Çay parası:** bütün oyunların kesesi ortaktır. Kazandıkça çayın birikir. Gerçek para yoktur ve hiçbir zaman istenmez.
-- **Çay Dükkânı:** biriken çayla masa kumaşı, kart arkası, taş takımı, zar, bardak, unvan ve çerçeve alırsın. Chat Coliez'e şapka, gözlük ve kıyafet giydirir, çay ya da döner ısmarlarsın. Toplam 132 ürün var, hepsi hareketli; aldığın hep senindir.
+- **Çay Dükkânı:** biriken çayla masa kumaşı, kart arkası, taş takımı, zar, bardak, unvan ve çerçeve alırsın. Chat Coliez'e şapka, gözlük ve kıyafet giydirir, çay ya da döner ısmarlarsın. Kedisi Demlik'in de kendi rafı var: tüy, tasma, şapka, minder ve mama. Toplam 176 ürün var, hepsi hareketli; aldığın hep senindir.
 - **İki ayrı level:** biri oynadıkça, biri eklentiyle iş yaptıkça artar, 10.000'e kadar gider. En gösterişli ürünler satılmaz, yalnızca levelle açılır.
 - **Oyuncu kartın:** çerçeven, unvanın ve levellerin kanalının sayfasında da görünür.
 - **Sesler:** her oyunun kendi sesi vardır, tek düğmeyle kapanır.

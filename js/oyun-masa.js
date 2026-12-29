@@ -107,9 +107,10 @@
   // Eklentiyle is yapildikca kurgu leveli artar (js/main.js playDone); oyunlar hic acilmamis olsa da sayilir
   const profile = () => { if (window.ACCHANBAR) window.ACCHANBAR.show(); };      // ana sayfadaki profil guncel kalsin
   function work(minutes) {
-    const r = LV.gain(data.purse, 'is', LV.job(minutes));
-    data.purse = r.w; save(); profile();
-    if (open && ui) { render(); if (r.up) { earned({ gain: 0, got: [], up: r.up }); speak('level'); } }
+    const r = LV.gain(data.purse, 'is', LV.job(minutes)), pay = LV.pay(minutes), all = pay + (r.up ? r.up.tea : 0);
+    data.purse = Object.assign({}, r.w, { tea: r.w.tea + pay }); save(); profile();
+    if (window.ACCHANBAR) window.ACCHANBAR.won(`+${num(all)} ${t('tea')}`);
+    if (open && ui) { render(); earned({ gain: pay, got: [], up: r.up }); if (r.up) speak('level'); }
     return r.up;
   }
   // Panelde biten is aylik ozete yazilir. kind: 'video' | 'shorts' | 'kapak' | 'render'; names: ciktilarin adlari; more: {dk, kes, rsn}
@@ -679,7 +680,8 @@
     SES.play(!next ? 'yetmez' : ev === 'ikram_cay' ? 'cay' : /^ikram_/.test(ev) ? 'ye' : ev ? 'kasa' : 'tik');
     if (slot === 'ses') ['kart', 'tas', 'zar', 'elkazan'].forEach((n, i) => SES.play(n, { ms: 450 + i * 550 + (i > 2 ? 700 : 0) }));
     if (slot === 'kutlama') V.celebrate(box, S.worn(data.purse, 'kutlama'));
-    const s = ui.face.querySelector('svg'), kind = next && /^ikram_/.test(ev) && ev.slice(6);
+    const s = ui.face.querySelector('svg'), kind = next && /^ikram_/.test(ev) && ev.slice(6), cat = kind && S.IKRAM_YER.kedi.indexOf(kind) >= 0;
+    if (cat && window.ACKEDI) return window.ACKEDI.eat();
     if (s && window.ACMASCOT.treat && next && (kind || ev === 'giydi')) window.ACMASCOT.treat(s, kind);
   }
   function drawShop() {
@@ -778,7 +780,7 @@
     ui.say.setAttribute('aria-live', 'polite'); ui.paid.setAttribute('aria-live', 'polite'); ui.strip.hidden = true;
     ui.strip.onclick = () => { const asks = ui.strip.dataset.asks === '1'; show(false); if (asks && window.ACBOT) window.ACBOT.show(false); };
     if (window.ACMASCOT) ui.face.appendChild(window.ACMASCOT.make(64));
-    box.append(row('oy-top', ui.menu, ui.title, ui.score, ui.tea, ui.sound, ui.ask, ui.close), ui.strip, ui.paid, ui.help, row('oy-foe', ui.face, ui.say), ui.table, ui.mine, ui.acts);
+    box.append(row('oy-top', ui.menu, ui.title, ui.score, ui.tea, ui.sound, ui.ask, ui.close), ui.strip, ui.paid, ui.help, row('oy-foe', ui.face, ui.say, window.ACKEDI ? window.ACKEDI.make(54) : null), ui.table, ui.mine, ui.acts);
     box.addEventListener('keydown', keys); box.addEventListener('pointerdown', () => { held = Date.now(); }, true);
     document.body.appendChild(box);
   }

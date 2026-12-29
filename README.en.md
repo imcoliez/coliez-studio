@@ -113,7 +113,7 @@ The AI can be wrong, so check important facts.
 
 - **How to play:** every game has a short summary, also available during play.
 - **Tea money:** all games share one purse. There is no real money and it never asks for any.
-- **Tea Shop:** spend your tea on table cloths, card backs, piece sets, dice, glasses, titles and frames. Dress up Chat Coliez with hats, glasses and outfits, or buy a tea or a doner. 132 items, all of them animated and yours to keep.
+- **Tea Shop:** spend your tea on table cloths, card backs, piece sets, dice, glasses, titles and frames. Dress up Chat Coliez with hats, glasses and outfits, or buy a tea or a doner. His cat Demlik has its own shelves too: fur, collars, hats, cushions and food. 176 items, all of them animated and yours to keep.
 - **Two levels:** one grows as you play, the other as you work with the extension, both up to 10,000. The most striking items are not for sale: only levels unlock them.
 - **Your player card:** your frame, title and levels also show on your channel page.
 - **Sounds:** every game has its own, and one button turns them off.

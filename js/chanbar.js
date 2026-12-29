@@ -104,9 +104,11 @@
     $('kisi_cay').textContent = ''; if (me.cup) $('kisi_cay').appendChild(me.cup); $('kisi_cay').appendChild(document.createTextNode(me.tea || ''));
     $('kisi_dukkan').onclick = () => G.shop();
   }
+  // Biten isin cayi profilde bir sure gorunur
+  function won(text) { const x = document.createElement('i'); x.className = 'kisi-arti'; x.textContent = text; $('kisi_dukkan').querySelectorAll('.kisi-arti').forEach((n) => n.remove()); $('kisi_dukkan').appendChild(x); setTimeout(() => x.remove(), 12000); }
   document.querySelectorAll('[data-tab=chan],[data-go=chan]').forEach((b) => b.addEventListener('click', show));
   root.addEventListener('load', show);
-  root.ACCHANBAR = { draw, show, go, byName, free };
+  root.ACCHANBAR = { won, draw, show, go, byName, free };
   draw();
   const s = C.state;
   if (s.moved) { const on = C.list().find((x) => x.on); if (on) log(`✔ ${T('Etkin kanal')}: ${nameOf(on)}`); }

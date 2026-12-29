@@ -38,7 +38,7 @@ test('ismarlama sayilir', () => {
 });
 test('alinanlar kayittan geri gelir ve oyun oynaninca kaybolmaz', () => {
   const a = S.buy(rich(), 'masa', 'yesil'), b = W.load(JSON.parse(JSON.stringify(a)));
-  assert.equal(S.worn(b, 'masa'), 'yesil'); assert.equal(S.count(b).n, 1); assert.equal(S.count(b).all, 132);
+  assert.equal(S.worn(b, 'masa'), 'yesil'); assert.equal(S.count(b).n, 1); assert.equal(S.count(b).all, 176);
   const c = W.after(b, 'pisti', ['youPisti'], {}, { score: [0, 0] }, 0).w;
   assert.equal(S.worn(c, 'masa'), 'yesil');
 });
@@ -55,8 +55,8 @@ test('her urunun rengi ya da cizimi, her yazinin iki dili var', () => {
   for (const s of ['sapka', 'gozluk', 'kiyafet', 'bardak']) S.list(s).forEach((x) => x.id === 'yok' || assert.ok(new RegExp(`\\n\\s+${x.id}: ['\`]<`).test(v), s + x.id));
   S.list('kutlama').forEach((x) => assert.ok(new RegExp(`\\n    ${x.id}: \\[`).test(v), x.id));
   S.list('ses').forEach((x) => assert.ok(Object.prototype.hasOwnProperty.call(SES.SETS, x.id) && v.includes(` ${x.id}: '#`), x.id));
-  for (const k of ['shop', 'shopNote', 'inUse', 'useIt', 'buyIt', 'collection', 'levels', 'lv_oyun', 'lv_is', 'lvOyunNote', 'lvIsNote', 'lvNote', 'lvLeft', 'lvTop', 'unlocked', 'lvUp', 'soundOn', 'soundOff', 'treat_cay', 'treat_doner', 'treat_simit', 'treat_baklava', 'treated'].concat(S.SLOTS.map((s) => 'raf_' + s), Object.keys(S.BOLUM).map((b) => 'shop_' + b))) assert.ok(L.TEXT[k] && L.TEXT[k][0] && L.TEXT[k][1], k);
-  for (const e of ['dukkan', 'aldin', 'giydi', 'yetmez', 'ikram_cay', 'ikram_doner', 'ikram_simit', 'ikram_baklava', 'level', 'kilitli']) assert.ok(L.lines('', e).length >= 3, e);
+  for (const k of ['shop', 'shopNote', 'inUse', 'useIt', 'buyIt', 'collection', 'levels', 'lv_oyun', 'lv_is', 'lvOyunNote', 'lvIsNote', 'lvNote', 'lvLeft', 'lvTop', 'unlocked', 'lvUp', 'soundOn', 'soundOff', 'treat_cay', 'treat_doner', 'treat_simit', 'treat_baklava', 'treat_mama', 'treat_balik', 'catNote', 'treated'].concat(S.SLOTS.map((s) => 'raf_' + s), Object.keys(S.BOLUM).map((b) => 'shop_' + b))) assert.ok(L.TEXT[k] && L.TEXT[k][0] && L.TEXT[k][1], k);
+  for (const e of ['dukkan', 'aldin', 'giydi', 'yetmez', 'ikram_cay', 'ikram_doner', 'ikram_simit', 'ikram_baklava', 'ikram_mama', 'ikram_balik', 'kedi', 'level', 'kilitli']) assert.ok(L.lines('', e).length >= 3, e);
 });
 test('temada kullanilan her renk degiskeni butun takimlarda tanimli', () => {
   const css = read('css/oyun-dukkan.css'), used = read('css/oyun-tema.css') + read('css/oyun.css');
@@ -81,6 +81,6 @@ test('levelle acilan urun parayla alinmaz; level gelince kendiliginden acilir, k
   const up = LV.gain(w, 'oyun', LV.total(x.lock.level)), y = W.load(JSON.parse(JSON.stringify(S.use(up.w, 'masa', 'sampiyon'))));
   assert.equal(S.worn(y, 'masa'), 'sampiyon'); assert.equal(up.up.to, x.lock.level);
   assert.deepEqual(S.between('oyun', 1, x.lock.level).map((z) => z.id), ['sampiyon']);
-  assert.equal(S.rewards('oyun').length, 18); assert.equal(S.rewards('is').length, 18);   // iki yol esit
-  assert.equal(S.rewards('is')[17].lock.level, 10000);
+  assert.equal(S.rewards('oyun').length, 24); assert.equal(S.rewards('is').length, 24);   // iki yol esit
+  assert.equal(S.rewards('is')[23].lock.level, 10000);
 });
