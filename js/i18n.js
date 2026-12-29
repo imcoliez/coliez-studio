@@ -1114,6 +1114,7 @@
     'Rengi/boyutu değiştirmek için Altyazı sekmesinden tekrar üret.': 'To change color/size, generate again from the Subtitles tab.',
     // yayın ve paneller
 
+    'Burada yarım kaldı. "Devam et" yazarsan sürdürürüm.': 'It stopped here. Write "continue" and I will go on.', 'Telefondayız, dokununca aramaya dönersin.': 'We are on the phone. Tap to go back to the call.',
     'Sesler': 'Sounds', 'Her sesi ayrı ayarla. Sıfırda o ses kapalıdır.': 'Set each sound on its own. At zero that sound is off.', 'İşlem bitince çalan ses': 'Sound when a job is done',
     'Oyunların hepsi': 'All games', 'Taş, kart ve zar': 'Tiles, cards and dice', 'Rakiplerin hamleleri': 'Moves of the opponents', 'Kazanma ve kaybetme': 'Winning and losing', 'Çay Dükkânı ve düğmeler': 'Tea Shop and buttons', 'Chat Coliez\'in telefondaki sesi': 'Chat Coliez\'s voice on the phone', 'Dinleme düğmeleri': 'Listen buttons',
     'Çay Dükkânı': 'Tea Shop', 'Profilin': 'Your profile',

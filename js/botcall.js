@@ -17,28 +17,61 @@
   const ABOUT_ASKS = ['kimsin', 'seni kim yaptı', 'seni neden yaptı'];
   const START = /^(?:(?:hadi|aga|kanka|reis|chat coliez|coliez)\s+)*(?:seni (?:arayayım|arıyorum|arayabilir miyim)|seni arasam(?: mı)?|(?:bi )?telefonla (?:konuşalım|görüşelim)|(?:beni )?(?:bi )?ara(?: beni)?|sesli (?:konuşalım|arama yap|ara)|call me|let'?s talk|can i call you)(?:\s+(?:aga|kanka|reis|ya|mı))*$/;
   const END = /^(?:(?:hadi|tamam|neyse|aga|kanka)\s+)*(?:(?:telefonu|aramayı) kapat(?:abilirsin|ıyorum)?|kapatıyorum|görüşürüz|bay bay|hoşça ?kal|bye|hang up)(?:\s+(?:aga|kanka|reis))?$/;
-  const MAX_SENTENCES = 2, MAX_CHARS = 160, TINY = 12;
+  const MAX_CHARS = 400, TINY = 12, ECHO_WORDS = 40, ECHO_SAME = 0.75;
   const tidy = (q) => String(q || '').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const wants = (q) => { const s = tidy(q); return s !== 'ara' && START.test(s); };
   const wantsEnd = (q) => END.test(tidy(q));
-  // Uzun cevabin yalnizca basi okunur, tamami sohbette yazili kalir
-  function clip(text) {
-    const s = String(text || '').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim(), parts = s.split(/(?<=[.!?…])\s+/);
-    let out = '';
-    for (const p of parts.slice(0, MAX_SENTENCES)) { if (out && (out + ' ' + p).length > MAX_CHARS) break; out += (out ? ' ' : '') + p; }
-    if (out.length <= MAX_CHARS) return out;
-    const head = out.slice(0, MAX_CHARS), at = Math.max(head.lastIndexOf(', '), 0) || head.lastIndexOf(' ');
-    return head.slice(0, at > 0 ? at : MAX_CHARS).replace(/[,;:]$/, '') + '.';
+  const ABBR = /(?:^|[^\p{L}\p{N}])(?:vb|vs|örn|ör|bkz|dr|prof|doç|av|sn|no|yy|min|max|st|mr|mrs|etc|e\.g|i\.e)$/iu;
+  // Gercek cumleler (scripts/bot.py sentence_ends ile ayni kural): "2. bölüm", "örn.", "..." ve tirnak ici bolunmez; her satir ayri okunur
+  function sentences(text) {
+    const out = [];
+    for (const row of String(text || '').replace(/https?:\/\/\S+/g, ' ').split(/\n+/)) {
+      const s = row.replace(/^\s*(?:[-*•]|\d{1,2}[.)])\s+/, '').replace(/\s+/g, ' ').trim(), re = /(?<!\d)[.!?…]+["”’)]*(?=\s)/g;
+      let from = 0;
+      for (let m = re.exec(s); m; m = re.exec(s)) {
+        const end = m.index + m[0].length, next = s.slice(end).trim(), done = s.slice(from, end);
+        if (/^(?:\.\.|…)/.test(m[0]) || (m[0][0] === '.' && ABBR.test(s.slice(0, m.index))) || /^[\p{Ll}.…]/u.test(next)) continue;
+        if ((done.match(/“/g) || []).length > (done.match(/”/g) || []).length || (done.match(/"/g) || []).length % 2) continue;
+        out.push(done.trim()); from = end;
+      }
+      if (s.slice(from).trim()) out.push(s.slice(from).trim());
+    }
+    return out;
   }
-  // Okunacak parcalar: cumle cumle (ilki hazir olur olmaz calar); cok kisa ilk cumle ikinciyle birlikte okunur
-  function pieces(text) {
-    const s = clip(text), p = s.split(/(?<=[.!?…])\s+/).filter(Boolean);
-    return p.length < 2 || p[0].replace(/[^\p{L}]/gu, '').length < TINY ? (s ? [s] : []) : [p[0], p.slice(1).join(' ')];
+  // Cumleler sirayla okunur, yazilan her sey soylenir; MAX_CHARS yalnizca model durmak bilmezse devreye girer.
+  // Cok kisa cumle sonrakiyle birlesir. Metin uzadikca bastaki parcalar degismez: okunan parca bir daha okunmaz
+  function group(list, last) {
+    const out = [];
+    let hold = '', size = 0;
+    for (let t of list) {
+      if (size && size + t.length > MAX_CHARS) break;
+      if (t.length > MAX_CHARS) { const head = t.slice(0, MAX_CHARS), at = head.lastIndexOf(', ') > 0 ? head.lastIndexOf(', ') : head.lastIndexOf(' '); t = head.slice(0, at > 0 ? at : MAX_CHARS).replace(/[,;:]$/, '') + '.'; }
+      size += t.length;
+      hold = hold ? `${hold} ${t}` : t;
+      if (hold.replace(/[^\p{L}]/gu, '').length >= TINY) { out.push(hold); hold = ''; }
+    }
+    if (hold && last) out.push(hold);
+    return out;
   }
+  const pieces = (text) => group(sentences(text), true);
+  const clip = (text) => pieces(text).join(' ');
   // Yazilmakta olan cevabin bitmis cumleleri: devami yazilirken okunmaya baslar
-  function early(text) {
-    const s = String(text || ''), full = s.split(/(?<=[.!?…])\s+/).slice(0, -1);
-    return full.length === 1 && full[0].replace(/[^\p{L}]/gu, '').length < TINY ? [] : pieces(full.join(' '));
+  const early = (text) => group(sentences(text).slice(0, -1), false);
+  // Araya girince duyulan yazidan Chat Coliez'in kendi sozunun yankisi atilir; hepsi yankiysa ''
+  function fresh(said, spoken) {
+    const words = String(said || '').trim().split(/\s+/).filter(Boolean), a = words.map(tidy), b = tidy(spoken).split(' ').slice(-ECHO_WORDS);
+    const same = (x, y) => !!x && (x === y || (x.length > 4 && y.length > 4 && x.slice(0, 4) === y.slice(0, 4)));
+    if (a.length < 4) return a.length > 1 && b.some((w, i) => a.every((x, k) => same(x, b[i + k] || ''))) ? '' : words.join(' ');
+    let row = b.map(() => 0).concat(0), cut = 0, was = false;
+    a.forEach((x, i) => {
+      const next = [0];
+      b.forEach((y, k) => { next[k + 1] = same(x, y) ? row[k] + 1 : Math.max(row[k + 1] || 0, next[k]); });
+      const hit = next[b.length] > (row[b.length] || 0), run = hit && was;     // tek basina tutan "bir" yankinin surdugunu gostermez
+      was = hit;
+      if (run && i >= 2 && next[b.length] / (i + 1) >= ECHO_SAME) cut = i + 1;
+      row = next;
+    });
+    return row[b.length] / a.length >= ECHO_SAME ? '' : words.slice(cut).join(' ');
   }
   const key = (t) => String(t || '').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const CALL_WORD = /^([^.!?,:;\n"]{2,40}) (?:aga|kanka|reis|abi|hocam|moruk|usta|kral|dostum|birader|kardeşim|hacı)(?=[.!])/u;
@@ -54,14 +87,14 @@
     const own = ABOUT_ASKS.map((q) => Q.about(q, 'tr').text);
     return [...new Set([].concat(Object.values(SAY).flat(), ...Q.SETS.map((s) => s.say.map((x) => x[0])), own))];
   }
-  const api = { SAY, wants, wantsEnd, clip, pieces, early, find, prepared };
+  const api = { SAY, wants, wantsEnd, clip, pieces, early, fresh, find, prepared };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   const doc = root.document, A = root.ACF;
   if (!doc || !A || !doc.getElementById('call') || !root.ACSTUDIO) return;
 
   // ---------- arama ekrani ----------
   const { $, T, log } = A, E = root.ACECHO, st = root.ACSTUDIO, fs = require('fs'), path = require('path');
-  const STEP = 40, FILL_AFTER = 4500, FILL_AGAIN = 15000, FILL_REST = 90000, EAR_TAKES = 850, LOST = 3000, VOICE_MAX = 90000, THERE_AFTER = 45000, FALLS_MAX = 2, GONE_AFTER = 15000, RENDER_EVERY = 30000, MIC_GAP = 600, SETTLE_MAX = 25000, PLACE_MAX = 5000, QUIET_SEC = '0.8', LEAD = 0.03;
+  const STEP = 40, FILL_AFTER = 4500, FILL_AGAIN = 15000, FILL_REST = 90000, EAR_TAKES = 850, LOST = 3000, VOICE_MAX = 90000, THERE_AFTER = 45000, FALLS_MAX = 2, GONE_AFTER = 15000, GONE_KEEP = 120000, RENDER_EVERY = 240000, DEAF_REST = 20000, FALL_REST = 60000, BACK_SEC = 0.3, MIC_GAP = 600, SETTLE_MAX = 25000, PLACE_MAX = 5000, QUIET_SEC = '0.8', LEAD = 0.03;
   const RATE = 48000, FILES = ['voxcpm2-q8.gguf', 'voxcpm2-ses.gguf'];
   let call = null, ids = 0;
   const lang = () => (root.ACI18N ? root.ACI18N.lang : 'tr');
@@ -87,14 +120,17 @@
     }
     return shapes.get(file);
   }
-  function play(c, file) {
-    if (c.ear) try { const from = Date.now(); shape(c, file).then((db) => c.spk.play(from, db), () => {}); } catch (e) { /* cozulemedi: yalnizca konusma aranir */ }
+  // Ayarlar > Sesler: telefondaki sesin yuzdesi; yanki hesabi da kisilan sese gore yapilir
+  const loud = () => (root.ACVOL ? root.ACVOL.level('tel') : 1);
+  const softer = (db) => { const k = loud(), d = k > 0 ? 20 * Math.log10(k) : -100; return db.map((x) => x + d); };
+  function play(c, file, from) {
+    if (c.ear) try { const at = Date.now(); shape(c, file).then((db) => c.spk.play(at, softer(db.slice(Math.floor((from || 0) * 1000 / E.STEP)))), () => {}); } catch (e) { /* cozulemedi: yalnizca konusma aranir */ }
     return new Promise((res) => {
       let a;
-      try { a = new root.Audio(A.fileUrlOf(file)); } catch (e) { return res(); }
+      try { a = new root.Audio(A.fileUrlOf(file)); a.volume = loud(); if (from) a.currentTime = from; } catch (e) { return res(); }
       const done = () => { if (c.audio && c.audio.a === a) c.audio = null; res(); };
       a.onended = done; a.onerror = done;
-      c.audio = { a, stop: () => { try { a.pause(); } catch (e) { /* bitti */ } done(); } };
+      c.audio = { a, at: () => a.currentTime || 0, stop: () => { try { a.pause(); } catch (e) { /* bitti */ } done(); } };
       const p = a.play();
       if (p && p.catch) p.catch(done);
     });
@@ -187,45 +223,60 @@
   // Gelen parcalari uretildikce, arada bosluk birakmadan calar
   async function playLive(c, s) {
     if (!c.ctx) c.ctx = new root.AudioContext();
-    const x = c.ctx, nodes = [];
+    const x = c.ctx, nodes = [], out = x.createGain ? x.createGain() : null;
+    if (out) { out.gain.value = loud(); out.connect(x.destination); }
     let end = 0, off = false;
     try { if (x.state === 'suspended') await x.resume(); } catch (e) { /* calinca denenir */ }
-    const me = c.audio = { stop: () => { off = true; nodes.forEach((n) => { try { n.stop(); } catch (e) { /* bitti */ } }); } };
+    const me = c.audio = { stop: () => {
+      if (off) return;
+      off = true;
+      s.parts.unshift(...nodes.filter((n) => n.to > x.currentTime - BACK_SEC).map((n) => n.raw));   // yanlis alarmsa kaldigi yerden surer
+      nodes.forEach((n) => { try { n.node.stop(); } catch (e) { /* bitti */ } });
+    } };
     while (!off && call === c && (!s.done || s.parts.length || x.currentTime < end)) {
       while (s.parts.length) {
-        const raw = Buffer.from(s.parts.shift(), 'base64'), n = raw.length >> 1, b = x.createBuffer(1, n, RATE), ch = b.getChannelData(0), node = x.createBufferSource();
+        const part = s.parts.shift(), raw = Buffer.from(part, 'base64'), n = raw.length >> 1, b = x.createBuffer(1, n, RATE), ch = b.getChannelData(0), node = x.createBufferSource();
         for (let i = 0; i < n; i++) ch[i] = raw.readInt16LE(i * 2) / 32768;
-        node.buffer = b; node.connect(x.destination);
+        node.buffer = b; node.connect(out || x.destination);
         end = Math.max(end, x.currentTime + LEAD);
-        c.spk.play(Date.now() + (end - x.currentTime) * 1000, E.envelope(ch, RATE));
-        node.start(end); end += n / RATE; nodes.push(node);
+        c.spk.play(Date.now() + (end - x.currentTime) * 1000, softer(E.envelope(ch, RATE)));
+        node.start(end); end += n / RATE; nodes.push({ node, raw: part, to: end }); s.played = true;
       }
       await sleep(STEP);
     }
     if (c.audio === me) c.audio = null;
   }
   // Bir sozu soyler: hazir ses varsa o, yoksa cumle cumle okutulur (sonraki, onceki calarken hazirlanir); ses yoksa yazisi ekranda kalir
+  // item: {line, from} hazir soz ya da {texts, sounds, closed, at} serbest cevap; at / from: kaldigi yer
   async function speak(c, item) {
-    const cut = c.cut, stale = () => call !== c || cut !== c.cut, talkOn = () => { c.asked = 0; caption(''); status('Chat Coliez konuşuyor'); $('call').classList.add('talk'); };
-    if (typeof item === 'string') {
-      const hit = lang() === 'tr' && find(list(), item), file = hit ? path.join(telDir(), hit) : '';
+    const cut = c.cut;
+    c.now = item;
+    try { await utter(c, item, () => call !== c || cut !== c.cut); } finally { if (cut === c.cut) c.now = null; }
+  }
+  async function utter(c, item, stale) {
+    const talkOn = (text) => { c.asked = 0; c.spoken = `${c.spoken} ${text}`.slice(-600); caption(''); status('Chat Coliez konuşuyor'); $('call').classList.add('talk'); };
+    if (item.line) {
+      const hit = lang() === 'tr' && find(list(), item.line), file = hit ? path.join(telDir(), hit) : '';
       if (file && fs.existsSync(file)) {
         if (c.audio) await c.filler;
         if (stale()) return;
-        talkOn(); guard(c);
-        await play(c, file, true);
+        talkOn(item.line); guard(c);
+        await play(c, file, item.from);
         $('call').classList.remove('talk');
         return;
       }
-      item = { texts: [], sounds: [], closed: true };
-      pieces(arguments[1]).forEach((t) => add(c, item, t));
+      Object.assign(item, { texts: [], sounds: [], closed: true });
+      pieces(item.line).forEach((t) => add(c, item, t));
+      item.line = '';
     }
-    for (let i = 0; ; i++) {
+    for (let i = item.at || 0; ; i++) {
+      item.at = i;
       while (i >= item.texts.length && !item.closed && !stale()) await idle(c);
       if (stale() || i >= item.texts.length) return;
       const s = item.sounds[i];
       while (!s.parts.length && !s.done && !stale()) await idle(c);
       if (stale()) return;
+      if (!s.parts.length && s.played) continue;   // susunca bu cumle zaten bitmisti
       if (!s.parts.length) {      // okunamadi: kalani yazili gosterilir
         while (!item.closed && !stale()) await idle(c);
         if (stale()) return;
@@ -235,7 +286,7 @@
       }
       if (c.audio) await c.filler;   // bekleme sozu bitsin
       if (stale()) return;
-      talkOn(); guard(c);
+      talkOn(item.texts[i]); guard(c);
       await playLive(c, s);
       $('call').classList.remove('talk');
     }
@@ -247,12 +298,12 @@
     if (late > c.fill && !c.audio && lang() === 'tr' && (Date.now() - (c.filled || 0) > FILL_REST || late > FILL_AGAIN)) {
       const hit = find(list(), pick(c, 'wait'));
       c.fill = late + FILL_AGAIN; c.filled = Date.now();
-      if (hit) { $('call').classList.add('talk'); status('Chat Coliez konuşuyor'); c.filler = play(c, path.join(telDir(), hit), true).then(() => { $('call').classList.remove('talk'); if (call === c && c.asked) status('Bir saniye'); }); }
+      if (hit) { $('call').classList.add('talk'); status('Chat Coliez konuşuyor'); c.filler = play(c, path.join(telDir(), hit)).then(() => { $('call').classList.remove('talk'); if (call === c && c.asked) status('Bir saniye'); }); }
     }
     await sleep(STEP);
   }
   const line = (kind) => (lang() === 'tr' ? pick(call, kind) : T(pick(call, kind)));
-  const say = (text) => { if (call && text) call.out.push(text); };
+  const say = (text, own) => { if (call && text) call.out.push({ line: text, own }); };   // own: kendi sordugu soz, kisinin sessizlik suresini sifirlamaz
   function stopMic(c) { if (c.hearing && root.ACBOT) root.ACBOT.hush(); }
 
   // Acik kalan dinleyici (scripts/dictate.py --loop): konusma modeli her sozde yeniden yuklenmez
@@ -260,7 +311,7 @@
   function hearing(c) {
     if (c.ear || !st.P.mainPy()) return;
     const e = c.ear = { job: null }, gone = () => { if (c.ear === e) c.ear = null; const j = e.job; e.job = null; if (j) j.rej(new Error('')); };
-    e.p = helper('dictate.py', ['--loop', '--quiet', QUIET_SEC, '--model', $('submodel').value, '--lang', $('sublang').value].concat(c.small && c.ears ? [] : ['--cpu']), (ev) => {
+    e.p = helper('dictate.py', ['--loop', '--quiet', QUIET_SEC, '--model', $('submodel').value, '--lang', $('sublang').value === 'auto' ? lang() : $('sublang').value].concat(c.small && c.ears ? [] : ['--cpu']), (ev) => {
       const j = e.job;
       if (!j) return;
       if (ev.asama === 'bekliyor') { barge(c, ev); return; }
@@ -269,7 +320,7 @@
   }
   // O konusurken mikrofon bekler; kisi araya girerse susar ve ayni kayit dinlemeye doner (ilk kelime kaybolmaz)
   function guard(c) {
-    if (c.wait || c.muted || c.hearing || !c.ear || c.ear.job || c.falls >= FALLS_MAX) return;
+    if (c.wait || c.muted || c.hearing || !c.ear || c.ear.job || Date.now() < c.rest) return;
     const flag = path.join(A.outDir(), 'bot', `kes_${Date.now().toString(36)}${++ids}`), w = c.wait = { flag, hit: false, watch: c.watch || (c.watch = E.watcher()) };
     try { fs.mkdirSync(path.dirname(flag), { recursive: true }); c.ear.p.stdin.write('BEKLE ' + flag + '\n'); } catch (e) { c.wait = null; return; }
     c.ear.job = { res: () => { drop(w); if (c.wait === w) c.wait = null; }, rej: () => { drop(w); if (c.wait === w) c.wait = null; }, on: () => {} };
@@ -278,9 +329,37 @@
   function barge(c, ev) {
     const w = c.wait;
     if (!w || w.hit || w.off || !w.watch(ev.db, c.spk.level(Date.now()), ev.konusma)) return;
-    if (!c.audio && !c.out.length) return;
+    if (!c.audio && !c.out.length && !c.now) return;
     w.hit = true; c.barged = true;
-    interrupt();
+    hold(c);
+  }
+  // Ses duyuldu ama kisi mi belli degil: susar, hicbir sey atilmaz. Yazi cikinca karar verilir (release)
+  function hold(c) {
+    const item = c.now;
+    if (item && item.line && c.audio && c.audio.at) item.from = Math.max(0, c.audio.at() - BACK_SEC);
+    c.held = { item }; c.now = null;
+    if (c.askCut === c.cut) c.askCut++;
+    c.cut++;
+    if (c.audio) c.audio.stop();
+    $('call').classList.remove('talk'); caption('');
+  }
+  // real: kisi gercekten konustu, eski cevap birakilir; degilse kaldigi yerden surer
+  function release(c, real) {
+    const h = c.held;
+    c.held = null;
+    if (!h) return;
+    if (real) discard(c, h.item); else if (h.item) c.out.unshift(h.item);
+  }
+  function discard(c, item) {
+    c.gone = item && item.texts && item.closed ? { texts: item.texts.slice(item.at || 0), t: Date.now() } : null;   // "devam et" derse kalani okunur
+    c.cut++;
+    if (root.ACBOT.running() && root.ACBOT.halt && (c.live || c.asked || c.askCut === c.cut - 1)) { c.skip = true; root.ACBOT.halt(); c.skip = false; }      // yazilmakta olan cevap da birakilir, yeni soz beklemesin
+    if (c.live) c.live.closed = true;
+    c.out = []; c.asked = 0; c.pending = ''; c.live = null; c.now = null; c.askCut = null;
+    if (c.audio) c.audio.stop();
+    if (c.voice && c.voice.waits.size) { closeVoice(c); warm(c); }   // atilan cumle okunmaya devam edip sonrakini bekletmesin
+    $('call').classList.remove('talk');
+    caption('');
   }
   function unguard(c) {      // konusma kesilmeden bitti
     const w = c.wait;
@@ -309,36 +388,48 @@
     let got = null;
     try { got = await root.ACBOT.listen(true, () => { if (call === c && c.hearing && !c.drop) status('Konuş'); }, st.P.mainPy() ? (flag, on) => ear(c, flag, on) : null); } catch (e) { log('⚠ Chat Coliez: ' + e.message); }
     c.hearing = false;
-    if (c.barged) { c.barged = false; c.falls = got && got.said ? 0 : c.falls + 1; }      // ust uste bosuna sustuysa (gurultulu yer) bu aramada bir daha kendisi kesmez
     if (call !== c) return;
-    const drop = c.drop;
-    c.drop = false;
+    const drop = c.drop, cutIn = c.barged;
+    c.drop = false; c.barged = false;
+    if (cutIn) {
+      if (got && got.said) got.said = fresh(got.said, c.spoken);
+      const real = !!(got && got.said) && !drop;
+      if (real) c.falls = 0; else if (!drop && ++c.falls >= FALLS_MAX) { c.falls = 0; c.rest = Date.now() + FALL_REST; }      // ust uste bosuna sustuysa (gurultulu yer) bir sure kendisi kesmez
+      release(c, real);
+      if (!real && !(got && got.error && !got.silent)) return;
+      if (real && root.ACBOTACTS && root.ACBOTACTS.hush(got.said)) { c.heard = Date.now(); c.there = 0; return; }      // "dur", "sus": yalnizca konusma durur, is degil
+    }
     if (drop) return;
     if (!got) return void await sleep(MIC_GAP);
     if (got.said) {
       c.heard = Date.now(); c.there = 0;
       if (wantsEnd(got.said)) return hang(true);
+      const g = c.gone;
+      c.gone = null;
+      if (g && g.texts.length && Date.now() - g.t < GONE_KEEP && /^(?:(?:tamam|hadi|aga|sen) )*(?:devam(?: et| edebilirsin)?|anlat|kaldığın yerden(?: devam et)?|go on|continue)$/.test(tidy(got.said))) { const item = { texts: [], sounds: [], closed: true }; g.texts.forEach((t) => add(c, item, t)); c.out.push(item); return; }
       c.asked = Date.now(); c.fill = FILL_AFTER;
       status('Bir saniye');
       c.pending = got.said;
-    } else if (got.spoke) say(line('deaf'));
+    } else if (got.spoke && !got.silent) { if (Date.now() - c.deaf > DEAF_REST) { c.deaf = Date.now(); say(line('deaf'), true); } }
     else if (got.error && !got.silent) { c.muted = true; paintMute(c); caption(got.error); }
   }
 
   async function loop(c) {
     await sleep(0);
     while (call === c) {
-      if (c.out.length) { await speak(c, c.out.shift()); c.heard = Date.now(); continue; }
+      if (c.barged) { await turn(c); continue; }
+      if (c.out.length) { const item = c.out.shift(), own = item.own; await speak(c, item); if (!own) c.heard = Date.now(); continue; }
       if (c.pending && (c.settled || Date.now() - c.start > SETTLE_MAX)) { const q = c.pending; c.pending = ''; c.askCut = c.cut; root.ACBOT.ask(q); }
       if (c.asked) {
         if (!c.pending && !root.ACBOT.running() && Date.now() - c.asked > LOST) c.asked = 0;   // cevap gelmeyecek (hata ya da oyun acildi)
         else { await idle(c); continue; }
       }
+      if (c.askCut === c.cut && root.ACBOT.running()) { await idle(c); continue; }   // araya baska soz girdi, asil cevap hala yaziliyor
       const quiet = Date.now() - c.heard, busy = A.isBusy();
       if (c.muted) { status('Sessizde'); c.heard = Date.now(); await sleep(STEP); continue; }
-      if (busy && quiet > RENDER_EVERY) { say(line('render')); continue; }
+      if (busy && quiet > RENDER_EVERY && Date.now() - c.render > RENDER_EVERY) { c.render = Date.now(); say(line('render'), true); continue; }
       if (!busy && c.there && Date.now() - c.there > GONE_AFTER) return hang(true);
-      if (!busy && !c.there && quiet > THERE_AFTER) { say(line('there')); c.there = Date.now(); continue; }
+      if (!busy && !c.there && quiet > THERE_AFTER) { say(line('there'), true); c.there = Date.now(); continue; }
       if (!c.placed && Date.now() - c.start < PLACE_MAX) { await sleep(STEP); continue; }
       await turn(c);
     }
@@ -359,14 +450,8 @@
   // Dokununca ya da bosluk tusuyla susar ve dinler
   function interrupt() {
     const c = call;
-    if (!c || (!c.audio && !c.out.length)) return;
-    c.cut++;
-    if (root.ACBOT.running() && root.ACBOT.halt) { c.skip = true; root.ACBOT.halt(); c.skip = false; }      // yazilmakta olan cevap da birakilir, yeni soz beklemesin
-    c.out = []; c.asked = 0; c.pending = ''; c.live = null;
-    if (c.audio) c.audio.stop();
-    if (c.voice && c.voice.waits.size) { closeVoice(c); warm(c); }   // atilan cumle okunmaya devam edip sonrakini bekletmesin
-    $('call').classList.remove('talk');
-    caption('');
+    if (!c || (!c.audio && !c.out.length && !c.now)) return;
+    discard(c, c.now);
   }
   function confirm(yes, no) {
     const c = call, box = $('call_ask');
@@ -381,14 +466,28 @@
     say(T('Bunun geri dönüşü yok, yapayım mı?'));
     c.asked = 0;
   }
-  // bot.js'in sohbete ekledigi her cevap buradan gecer
-  function heard(m) {
+  // bot.js'in sohbete ekledigi her cevap buradan gecer. own: sorulan sorunun cevabi; otekiler (biten isin sonucu) okunmakta olani bozmaz, arkasindan soylenir
+  function heard(m, own) {
     if (!call || call.skip || !m || m.role !== 'assistant' || !m.content) return;
-    const c = call, text = root.ACBOTCORE.plain(m.content), item = c.live;
-    c.live = null;
+    const c = call, text = root.ACBOTCORE.plain(m.content), item = own ? c.live : null;
+    if (own) { c.live = null; c.askCut = null; }
     if (!item) return say(text);
-    pieces(text).slice(item.texts.length).forEach((t) => add(c, item, t));
+    // cevap bastan yazildiysa okunmamis eski parcalar atilir
+    const all = pieces(text), begun = (item.at || 0) + (item.sounds[item.at || 0] && item.sounds[item.at || 0].played ? 1 : 0);
+    let same = 0;
+    while (same < item.texts.length && item.texts[same] === all[same]) same++;
+    const keep = Math.max(same, Math.min(begun, item.texts.length)), told = item.texts.slice(0, keep).map(key);
+    item.texts.length = keep; item.sounds.length = keep;
+    all.slice(same).filter((t) => !told.includes(key(t))).forEach((t) => add(c, item, t));
     item.closed = true;
+  }
+  // Cevap gelemedi (hata): arama beklemede kalmaz
+  function lost() {
+    const c = call;
+    if (!c || c.skip) return;
+    if (c.live) c.live.closed = true;
+    c.live = null; c.askCut = null; c.asked = 0;
+    say(SAY.job[3]);
   }
   // Cevap yazilirken: biten cumle hemen okunmaya baslar
   function partial(text) {
@@ -396,10 +495,10 @@
     if (!c || c.askCut !== c.cut || lang() !== 'tr' || !canRead()) return;
     const ready = early(root.ACBOTCORE.plain(text));
     if (!ready.length) return;
-    if (!c.live) c.out.push(c.live = { texts: [], sounds: [], closed: false });
+    if (!c.live) c.out.push(c.live = { at: 0, texts: [], sounds: [], closed: false });
     ready.slice(c.live.texts.length).forEach((t) => add(c, c.live, t));
   }
-  function working(text) { if (!call) return; call.asked = 0; say(text); }   // uzun is basladi: beklemeden dinlemeye doner
+  function working(text) { if (!call) return; call.asked = 0; call.askCut = null; say(text); }   // uzun is basladi: beklemeden dinlemeye doner
 
   function figure() {
     const M = root.ACMASCOT, box = $('call_fig');
@@ -412,7 +511,7 @@
   function open() {
     if (call) return;
     root.ACBOT.hush();
-    const c = call = { out: [], last: {}, asked: 0, fill: FILL_AFTER, spk: E.speaker(), falls: 0, muted: false, cut: 0, there: 0, start: Date.now(), heard: Date.now() };
+    const c = call = { out: [], last: {}, asked: 0, fill: FILL_AFTER, spk: E.speaker(), falls: 0, rest: 0, deaf: 0, render: Date.now(), spoken: '', muted: false, cut: 0, there: 0, start: Date.now(), heard: Date.now() };
     figure(); paintMute(c); caption(''); $('call_ask').textContent = ''; $('call_time').textContent = '00:00';
     root.ACBOT.show(true);
     status('Aranıyor');
@@ -441,7 +540,7 @@
     if (c.small) st.phoneOff(); else if (c.tight) st.cool();     // yazi modeli sonraki soruda yine butun kartla acilir
     $('call').style.display = 'none'; $('call').classList.remove('talk');
     const hit = bye && lang() === 'tr' && find(list(), pick(c, 'bye'));
-    if (hit) play(c, path.join(telDir(), hit), true);
+    if (hit) play(c, path.join(telDir(), hit));
   }
 
   $('bot_call').onclick = open;
@@ -449,9 +548,9 @@
   $('call_mute').onclick = (e) => { if (e) e.stopPropagation(); mute(); };
   $('call').onclick = (e) => { if (!e.target.closest || !e.target.closest('button')) interrupt(); };
   root.addEventListener('keydown', (e) => {
-    if (!call || (root.ACOYUN && root.ACOYUN.isOpen())) return;   // oyun acikken tuslar oyunundur
+    if (!call || $('bot').style.display === 'none' || (root.ACOYUN && root.ACOYUN.isOpen())) return;   // oyun acikken tuslar oyunundur
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); hang(true); } else if (e.key === ' ' && !(e.target && e.target.closest && e.target.closest('button'))) { e.preventDefault(); e.stopPropagation(); interrupt(); }
   }, true);
   root.addEventListener('beforeunload', () => hang());
-  root.ACCALL = Object.assign(api, { open, hang, heard, partial, working, confirm, interrupt, mute, on: () => !!call, loading: () => !!call && !call.settled });
+  root.ACCALL = Object.assign(api, { open, hang, heard, lost, partial, working, confirm, interrupt, mute, on: () => !!call, loading: () => !!call && !call.settled });
 })(typeof window !== 'undefined' ? window : globalThis);

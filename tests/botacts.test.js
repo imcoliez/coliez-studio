@@ -91,3 +91,13 @@ test('"dur" ve "devam et" duraklatılmış işi doğru yönetir', async () => {
   assert.equal(await run('durdur'), 'all_stop', 'duraklatılmış iş meşgul görünmese de durur');
   st.on = false; assert.equal(await run('durdur'), ''); st.busy = true; assert.equal(await run('durdur'), 'stop');
 });
+
+test('gündelik söz iş başlatmaz; "dur, sus, yeter" susturma sözüdür', () => {
+  const X = require('../js/bot-acts.js');
+  for (const q of ['altyazıyı oku', 'bana kapak ver', 'biraz sessizlik yap', 'küfür yap', 'açıklama yap', 'kanala dön']) assert.equal(X.parse(q), null, q);
+  for (const [q, id] of [['altyazı ekle', 'altyazi'], ['sessizlikleri kes', 'kes'], ['küfürleri sansürle', 'sansur'], ['5 kapak yap', 'kapak_yap'], ['en iyi anları bul', 'shorts_bul']]) assert.equal(X.parse(q)[0].id, id, q);
+  for (const q of ['dur', 'tamam sus', 'yeter artık', 'kes sesini', 'dur bi']) assert.ok(X.hush(q), q);
+  for (const q of ['işi durdur', 'dur bir şey soracağım', 'sessizlikleri kes']) assert.ok(!X.hush(q), q);
+  const off = [{ id: 'ba_off', name: 'İş bitince bilgisayarı kapat', where: 'Ana', kind: 'check' }];
+  assert.equal(X.wants('kapıyı kapat', off), false); assert.equal(X.wants('bilgisayarı kapat', off), true);
+});

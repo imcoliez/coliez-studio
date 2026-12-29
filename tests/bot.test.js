@@ -89,3 +89,11 @@ test('baslik ve kapak fikri istegi, is komutlarindan ayrilir', () => {
   assert.equal(r('bu osmanlı serisi', 'baslik'), 'baslik'); assert.equal(r('bu osmanlı serisi', ''), ''); assert.equal(r('10 kapak yap', 'baslik'), ''); assert.equal(r('selam', 'baslik'), '');
   for (const s of ['10 kapak yap', 'başlık ve açıklama yaz', 'kapağı gece yap', 'selam', 'altyazı ekle']) assert.equal(f(s), '', s);
 });
+
+test('sıradan sohbet öneri isteği sanılmaz; durdurma notu modele cevap diye gitmez; yarım kalın yazı silinmez', () => {
+  const B = require('../js/bot-core.js');
+  for (const q of ['teşekkürler aga başlık güzel oldu', 'başka bir şey soracağım', 'canın sağ olsun', 'bugün çok uzun sürdü', 'daha iyiyim şimdi']) assert.equal(B.refines(q, 'baslik'), '', q);
+  for (const q of ['daha kısa olsun', 'başka öner', 'beğenmedim', 'başlık yanlış', 'bu serinin 5. bölümü']) assert.equal(B.refines(q, 'baslik'), 'baslik', q);
+  assert.equal(B.clean('Bu **çok önemli', true), 'Bu **çok önemli**'); assert.equal(B.clean('Bu **çok önemli'), 'Bu çok önemli');
+  assert.ok(!JSON.stringify(B.recent([{ role: 'user', content: 'selam' }, { role: 'assistant', content: 'Durduruldu.', halt: true }, { role: 'user', content: 'nasılsın' }])).includes('Durduruldu'));
+});

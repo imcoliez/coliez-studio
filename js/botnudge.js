@@ -38,7 +38,7 @@
   const write = (text, offers) => root.ACBOT.note(text, offers.map((k) => T(DO[k])));
   function done(kind) {
     const d = DONE[kind];
-    if (!d || quiet() || root.ACBOT.running()) return;   // is sohbetten baslatildiysa sonucu orada zaten yazar
+    if (!d || quiet() || root.ACBOT.running() || (root.ACBOT.acting && root.ACBOT.acting())) return;   // is sohbetten baslatildiysa sonucu orada zaten yazar
     if (kind !== 'hepsi' && document.body.classList.contains('allrun')) return;
     write(T(root.ACMASCOT ? root.ACMASCOT.pick(d.t) : d.t[0]), d.o);
   }

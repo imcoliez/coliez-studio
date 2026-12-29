@@ -25,6 +25,17 @@ class DictateTest(unittest.TestCase):
         self.assertEqual(D.kept([seg('Alçak sesle söylendi', -1.3)], False), 'Alçak sesle söylendi')      # yazma kutusunda kisi gorup duzeltir
         self.assertEqual(D.kept([seg('ha ha ha ha', -0.2, 5.0)], True), '')
 
+    def test_only_the_made_up_sentence_is_dropped(self):
+        from types import SimpleNamespace as S
+        seg = lambda text, sure=-0.3, none=0.0: S(text=text, avg_logprob=sure, compression_ratio=1.2, no_speech_prob=none)
+        self.assertEqual(D.kept([seg('Yeni başlık yaz. Abone olmayı unutmayın.')], True), 'Yeni başlık yaz.')
+        for said in ('Altyazı hazırla.', 'Altyazıyı hazırlar mısın?', 'Abone olmayı unutmayın yazısını ekle.', 'Görüşürüz.'):
+            self.assertEqual(D.kept([seg(said)], True), said)
+        self.assertEqual(D.kept([seg('Görüşürüz.', -0.4, 0.8)], True), '')
+        self.assertEqual(D.kept([seg('Bana bir'), seg('kapak çiz', -1.1), seg('şimdi.')], True), 'Bana bir kapak çiz şimdi.')      # ortasi kaybolmaz
+        self.assertEqual(D.kept([seg('Önce kontrol es, sonra kontrol z yap, sesi kontrol et.')], True), 'Önce Ctrl+S, sonra Ctrl+Z yap, sesi kontrol et.')
+        self.assertTrue(D.ended([], 2.5, D.QUIET_END, D.KEEP_BACK + D.CUT_QUIET))
+
     def test_waiting_mic_keeps_the_start_of_the_words(self):
         import tempfile
         import numpy as np

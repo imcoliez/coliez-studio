@@ -46,12 +46,26 @@ test("Premiere'e bakılırken gelen ikinci mesaj ikinci cevabı başlatmaz; sohb
   const v = chat(); v.bot.show(true); v.bot.ask('bana uzun bir hikaye anlat'); v.$('bot_new').onclick(); v.seen(); await tick();
   assert.equal(v.talks.length, 0); assert.equal(v.bot.running(), false);
 });
-test('durdur ve gönder ayrı düğmelerdir: boş gönder cevabı kesmez, yeni soru eskisini durdurup hemen sorulur', async () => {
+test('durdur ve gönder ayrı düğmelerdir: boş gönder de yeni soru da cevabı kesmez, yeni soru sırasını bekler', async () => {
   const w = chat(); w.bot.show(true); w.bot.ask('bana uzun bir hikaye anlat'); w.seen(); await tick();
   w.$('bot_text').value = ''; w.$('bot_send').onclick(); assert.equal(w.bot.running(), true);
-  w.$('bot_text').value = 'bir de fıkra anlat'; w.$('bot_send').onclick(); w.seen(); await tick();
-  assert.equal(w.talks.length, 2); assert.equal(w.bot.running(), true); assert.equal(w.$('bot_text').value, '');
-  w.$('bot_halt').onclick(); assert.equal(w.bot.running(), false);
+  w.$('bot_text').value = 'bir de fıkra anlat'; w.$('bot_send').onclick(); await tick();
+  assert.equal(w.talks.length, 1); assert.equal(w.bot.running(), true); assert.equal(w.$('bot_text').value, '');
+  assert.match(w.$('bot_list').textContent, /bir de fıkra anlat/);
+  w.talks[0].res({ asama: 'tamam', metin: 'Hikaye bitti.' }); await tick(); w.seen(); await tick();
+  assert.equal(w.talks.length, 2); assert.equal(w.bot.running(), true);
+  assert.deepEqual(w.saved()[0].msgs.map((m) => m.content), ['bana uzun bir hikaye anlat', 'Hikaye bitti.', 'bir de fıkra anlat']);
+  w.$('bot_text').value = 'dur'; w.$('bot_send').onclick(); assert.equal(w.bot.running(), false);   // susturur, ise dokunmaz
+});
+test('cevap yazılırken hata olursa yazılan kısım kaybolmaz; sohbet değişince sıradaki soru yanlış sohbete sorulmaz', async () => {
+  const w = chat(); w.window.ACSTUDIO.run = (py, a, x, y, on) => new Promise((res, rej) => w.talks.push({ a, on, rej, res }));
+  w.bot.show(true); w.bot.ask('bana uzun bir hikaye anlat'); w.seen(); await tick();
+  w.talks[0].on({ asama: 'bot', metin: 'Bir varmış, **bir yokmuş' }); w.talks[0].rej(new Error('koptu')); await tick();
+  const m = w.saved()[0].msgs[1];
+  assert.match(m.content, /Bir varmış/); assert.equal(m.broke, true); assert.equal(w.bot.running(), false);
+  const v = chat(); v.bot.show(true); v.bot.ask('bana uzun bir hikaye anlat'); v.seen(); await tick();
+  v.$('bot_text').value = 'bir de fıkra anlat'; v.$('bot_send').onclick(); v.$('bot_new').onclick(); await tick(20);
+  assert.equal(v.talks.length, 1); assert.equal(v.bot.running(), false);
 });
 test('iş sürerken panel kapatılıp sohbet değiştirilse de sonuç kartı görünür', async () => {
   const w = chat(); w.bot.show(true); w.bot.ask('10 kapak yap'); await tick();
@@ -74,4 +88,29 @@ test('kapak çizimi başlarken sırada soru varsa çizim hemen ara verir', async
   await end(1); assert.match(procs[2].args.join(' '), /bot\.py/);
   await end(2); fs.unlinkSync(ara);
   run('py', ['paint.py', '--root', w.dir, '--work', 'work/k1']); await tick(); assert.ok(!fs.existsSync(ara), 'bekleyen soru yokken ara verilmez');
+});
+
+test('yazılan cevap bitmeden yazı modeli kapatılmaz: arama açılınca, kapanınca ya da başka iş başlayınca', async () => {
+  const make = () => {
+    const w = world(), W = w.window, EV = require('events'), procs = [], killed = [], rt = path.join(w.dir, 'ColiezAutoCut', 'runtime');
+    fs.mkdirSync(path.join(rt, 'llm', 'telefon'), { recursive: true });
+    for (const f of ['python.txt', 'llama.txt', 'llm_model.txt']) fs.writeFileSync(path.join(rt, f), __filename);
+    fs.writeFileSync(path.join(rt, 'llm', 'telefon', 'gemma-4-E4B-it-Q4_0.gguf'), 'x');
+    const spawn = (exe, args) => {
+      const p = Object.assign(new EV(), { args, pid: procs.length + 100, stdout: new EV(), stderr: new EV(), stdin: Object.assign(new EV(), { write() {}, end() {} }), kill() {} });
+      if (/taskkill/.test(exe)) { killed.push(args[1]); const v = procs.find((q) => String(q.pid) === args[1]); if (v) setTimeout(() => v.emit('close', 1), 1); return p; }
+      procs.push(p);
+      if (args.includes('--serve')) setTimeout(() => p.stdout.emit('data', Buffer.from('PORT 5001\n')), 1);
+      return p;
+    };
+    W.ACSTUDIOCORE = require('../js/studio-core.js'); W.ACWARM = require('../js/warm.js');
+    w.load('studio.js', { process: { env: { LOCALAPPDATA: w.dir }, pid: 1 }, require: (m) => (m === 'child_process' ? { spawn } : m === 'os' ? Object.assign({}, os, { totalmem: () => 32e9 }) : require(m)) });
+    return { st: W.ACSTUDIO, killed, chat: () => procs.find((p) => p.args.some((a) => /bot\.py/.test(a))) };
+  };
+  for (const act of [(s) => s.phone(), (s) => s.room(), (s) => s.stop()]) {
+    const k = make(), answer = k.st.run('py', ['bot.py']);
+    await tick(30); assert.ok(k.chat()); act(k.st); await tick(30);
+    assert.deepEqual(k.killed, []);
+    k.chat().emit('close', 0); await answer;
+  }
 });

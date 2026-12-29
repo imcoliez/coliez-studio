@@ -108,12 +108,13 @@ DÜRÜSTLÜK
   // Son 12-17 mesaj; bas taraf altisar altisar atilir ki her mesajda degisip bastan okunmasin
   // Atilan son gorsel, yakin zamanda atildiysa modele yeniden gosterilir ("peki yazisi nasil"); eskilerin yalnizca sozu kalir. file: ad -> yol
   const PIC_BACK = 6;
-  const recent = (hist, file) => { const h = (hist || []).filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content); return h.slice(Math.max(0, Math.floor((h.length - HIST_MAX) / HIST_STEP) * HIST_STEP)).map((m, i, all) => { const later = all.slice(i + 1), p = m.pic && file && later.length <= PIC_BACK && !later.some((x) => x.pic) ? file(m.pic) : ''; return Object.assign({ role: m.role, content: String(m.content) }, p ? { pic: p } : {}); }); };
+  const recent = (hist, file) => { const h = (hist || []).filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content && !m.halt && m.content !== 'Durduruldu.'); return h.slice(Math.max(0, Math.floor((h.length - HIST_MAX) / HIST_STEP) * HIST_STEP)).map((m, i, all) => { const later = all.slice(i + 1), p = m.pic && file && later.length <= PIC_BACK && !later.some((x) => x.pic) ? file(m.pic) : ''; return Object.assign({ role: m.role, content: String(m.content) }, p ? { pic: p } : {}); }); };
 
   // Ekranda duz yazi: yildiz, diyez, emoji temizlenir; maddeler tek bicimde
   // Kalin yazi (**...**) kalir, geri kalan isaretler atilir. plain: kopyalama, bildirim ve kisa ozet icin duz metin
   const plain = (s) => String(s || '').replace(/\*\*/g, '');
-  const clean = (s) => String(s || '').replace(/__|`+/g, '').replace(/\*\*([^*\n]*)$/gm, (m, t, i, all) => (((all.slice(all.lastIndexOf('\n', i) + 1, i).match(/\*\*/g) || []).length % 2) ? m : t)).replace(/^\s{0,3}#{1,6}\s+/gm, '').replace(/^(\s*)(?:\*(?!\*)|•)\s+/gm, '$1- ')
+  // live: cevap yazilirken kapanmamis kalin yazi kapatilir (atilsaydi yazi geri silinip yeniden yazilirdi)
+  const clean = (s, live) => String(s || '').replace(/__|`+/g, '').replace(/\*\*([^*\n]*)$/gm, (m, t, i, all) => (((all.slice(all.lastIndexOf('\n', i) + 1, i).match(/\*\*/g) || []).length % 2) ? m : live && t.trim() && i + m.length === all.length ? `**${t.trimEnd()}**` : t)).replace(/^\s{0,3}#{1,6}\s+/gm, '').replace(/^(\s*)(?:\*(?!\*)|•)\s+/gm, '$1- ')
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{20E3}]/gu, '').replace(/[ \t]+$/gm, '').replace(/ {2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 
   // Metin -> satirlar: {t: 'p' | 'li' | 'no', no, parts: [{b, s}]}; panel bunlari yazi olarak basar (HTML yok)
@@ -133,7 +134,14 @@ DÜRÜSTLÜK
     return /kapa[kğ]|thumbnail|\bcovers?\b/.test(s) && give.test(s) && !/\d|tane|yapay|\bçiz/.test(s) ? 'kapak' : '';
   }
   // Oneriden hemen sonra gelen duzeltme ("bu osmanlı serisi", "5. bölüm", "daha kısa olsun") yeniden oneri ister
-  const refines = (text, was) => (was && String(text || '').length < 120 && /\bseri|bölüm|#\d|\bdaha\b|başka|yeniden|tekrar|beğenmedim|kısa|uzun|olsun|olmasın|episode|series|another|more|shorter/i.test(text) && !/kapak yap|\d+ kapak/i.test(text) ? was : '');
+  // Siradan sohbet ("canın sağ olsun", "bugün daha iyiyim", "başka ne var") oneri istemez
+  function refines(text, was) {
+    const s = String(text || '').toLocaleLowerCase('tr').replace(/[.!\s]+$/, '').trim();
+    if (!was || !s || s.length > 120 || /kapak yap|\d+ kapak|teşekkür|sağ ?ol|eyvallah|görüş(?:ürüz|elim)|soracağım|thank/.test(s)) return '';
+    const about = /\bseri(?:si|nin|sinin|den)?(?![\p{L}])|bölüm|#\d|başlı[kğ]|beğenmedim|episode|series|\btitle/u.test(s);
+    const again = /(?:^|\s)(?:daha|başka|yeniden|tekrar|bi̇?r?az|kısa|uzun|komik|sade)(?:\s|$)/.test(s) && /(?:olsun|olmasın|yaz|yazsana|ver|versene|öner|önersene|yap|yapsana|dene|üret|bul)(?:\s(?:aga|lütfen|reis|kanka))*$/.test(s) && s.split(/\s+/).length <= 7;
+    return about || again || /^(?:biraz )?daha (?:kısa|uzun|komik|sade|iyi|merak uyandıran)(?:sı|sını|ları)?$/.test(s) || /^(?:another|more|shorter|again|try again)(?: \S+){0,4}$/.test(s) ? was : '';
+  }
   // Acilis cumlesi: saate ve kisiye gore; her yeni sohbette siradaki cumle
   const HELLO = [
     [5, ['Günaydın {AD}', 'Erkencisin {AD}', 'Yeni güne merhaba {AD}'], ['Bugün hangi videoyla başlayalım?', 'Hazırsan başlayalım.']],

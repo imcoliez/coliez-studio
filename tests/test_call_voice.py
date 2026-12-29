@@ -75,6 +75,18 @@ class Call(unittest.TestCase):
         _, _, events = self.serve([json.dumps({'id': 'a1', 'metin': 'uzun bir cümle ' * 6})], mouth)
         self.assertEqual([e['asama'] for e in events], ['tel_parca', 'tel_ses'])
 
+    def test_quiet_first_syllable_is_not_blown_up(self):
+        def ratio(usual):
+            s = C.Smooth(usual)
+            y = np.concatenate([s.feed(p) for p in np.array_split(np.concatenate([tone(0.1, 0.02), tone(1.0, 0.2)]), 9)])
+            return float(np.abs(y[:RATE // 10]).max()) / float(np.abs(y[RATE // 2:]).max())
+        self.assertGreater(ratio(0.0), 0.8)
+        self.assertLess(ratio(0.14), 0.35)
+
+    def test_screen_words_are_read_as_spoken(self):
+        for text, want in (('Ctrl+K ile kes', 'kontrol ke ile kes'), ('120 GB/sn', 'saniyede 120 gigabayt'), ('render bitti xD', 'rendır bitti '), ('timeline boş', 'taymlayn boş')):
+            self.assertEqual(C.say_as(text), want)
+
     def test_sudden_shout_is_softened_and_nothing_clips(self):
         s = C.Smooth()
         y = np.concatenate([s.feed(p) for p in np.array_split(np.concatenate([tone(1.5, 0.1), tone(0.6, 0.6)]), 13)])

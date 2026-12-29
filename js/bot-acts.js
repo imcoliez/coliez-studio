@@ -46,12 +46,18 @@
   const NOUN = [['hepsini_yap', /^(?:hepsini yap|her seyi yap|do everything)$/], ['shorts_bul', /\b(?:anlari|anlar|moments)\b/], ['shorts_yap', /\bshort(?:s|lar|lari|slar|slari|sleri)?\b/], ['kapak_yap', /\b(?:kapak(?:lar|lari)?|kapagi|covers?|thumbnails?)\b/],
     ['kes', /\bsessiz(?:lik|likleri|lik ler|yerleri)?\b|\bsilences?\b/], ['sansur', /\bkufur(?:leri|ler)?\b/], ['altyazi', /\baltyazi(?:yi|lari)?\b|\bsubtitles?\b/], ['baslik', /\b(?:baslik|aciklama|etiket)(?:yi|gi|ler|leri)?\b/], ['videomu_oku', /\bvideomu oku\b/]];
   const FILLER = /\b(?:aga|agam|hadi|bana|benim|bi|bir de|bide|lutfen|tane|adet|simdi|hemen|falan|onerisi|onerileri|yapim|yapimini|yapimlarini|icin|bu|videoya|videodan|video|videonun|yerleri|please|the|me|for|en iyi|guzel|yeni|olarak|ve|the)\b/g;
+  // Bu fiiller bu islerde isi baslatmaz: "altyazıyı oku", "kapak ver", "sessizlik yap", "açıklama yap"
+  const NOT_JOB = { kes: /\b(?:oku|ver|yap|yaz)\b/, sansur: /\b(?:oku|ver|yap|yaz)\b/, altyazi: /\b(?:oku|ver|bul)\b/, kapak_yap: /\b(?:oku|ver|bul)\b/, shorts_yap: /\b(?:oku)\b/, baslik: /\b(?:oku|bul)\b/ };
+  // Cevabi ya da konusmayi susturan soz (suren isi degil)
+  const HUSH = /^(?:(?:tamam|aga|hadi|bi|ya|lutfen|artik|ok)\s)*(?:dur|durdur|sus|sussana|yeter|bekle|kes(?: sesini)?|kisa kes|birak|vazgec|iptal|stop|enough|shut up|wait)(?:\s(?:aga|agam|artik|lutfen|ya|bi|biraz|kanka|reis))*$/;
+  const hush = (text) => HUSH.test(fold(text));
   function clause(raw) {
     const s = fold(raw);
     if (!s) return null;
     if (ASK.test(s) || /\?/.test(raw)) return undefined;
     const hit = NOUN.find((n) => n[1].test(s));
     if (!hit || !(DO.test(s) || hit[0] === 'hepsini_yap')) return undefined;
+    if (NOT_JOB[hit[0]] && NOT_JOB[hit[0]].test(s) || hit[0] === 'baslik' && /\baciklama\s+yap/.test(s)) return undefined;
     let n = null, rest = s.replace(hit[1], ' ').replace(DO, ' ').replace(FILLER, ' ').replace(/\s+/g, ' ').trim();
     const word = rest.match(/^(?:\d{1,2}|[a-z]+(?: bes)?)$/);
     if (word) { n = /^\d/.test(rest) ? +rest : NUM[rest] || null; if (n) rest = ''; }
@@ -71,6 +77,7 @@
   // "diğer kanala geç" / "Ben Coliez kanalına geç"
   function hop(text) {
     const m = /^(?:(.+?)\s+)?kanal(?:[ıi]m)?(?:[ıi]n?)?a\s+(?:geç|gec|dön|don)(?:iş yap|sene|elim)?\W*$/i.exec(text.trim()) || /^switch to (?:the )?(.+?)(?: channel)?\W*$/i.exec(text.trim());
+    if (m && !m[1] && /d[öo]n/i.test(text)) return null;   // "kanala dön": hangisine oldugu belli degil
     return m && (!m[1] || !TABS.test(fold(m[1]))) ? { id: 'kanal_gec', deger: (m[1] || '').replace(/^(?:aga|hadi|şimdi)\s+/i, '').trim() } : null;
   }
   // "12:30'a git, "projeyi kaydet": model beklenmez
@@ -150,8 +157,10 @@
   const stems = (s) => fold(s).split(' ').filter((w) => w.length > 2).map((w) => w.slice(0, 5));
   const line = (it) => `${it.id}: ${it.where ? it.where + ' > ' : ''}${it.name}${it.kind === 'button' ? '' : it.kind === 'check' ? ' (aç / kapat)' : it.options ? ` (${it.options.join(' / ')})` : it.kind === 'num' ? ` (sayı${it.min !== '' ? ` ${it.min}-${it.max}` : ''})` : it.kind === 'color' ? ' (renk adı)' : ' (yazı)'}`;
   // Istekle ilgili ayarlar: ortak kelime sayisina gore
+  const VERB = /^(?:kes|kesin|kapat|kapatsana|kapa|yap|yapsana|acar|acsana|degistir|degis|dur|bunu|sunu)$/;   // tek basina hangi ayar oldugunu soylemez: "kapıyı kapat" bilgisayari kapatmasin
+  const topic = (s) => [...new Set(stems(fold(s).split(' ').filter((w) => !VERB.test(w)).join(' ')))];
   function related(query, items, max) {
-    const q = [...new Set(stems(query))];
+    const q = topic(query);
     return items.map((it, i) => {
       const own = stems(it.name), at = stems(it.where), all = at.concat(stems((it.options || []).join(' ')));
       return { it, i, p: q.reduce((n, w) => n + (own.some((x) => x.startsWith(w) || w.startsWith(x)) ? 3 : 0) + (at.some((x) => x.startsWith(w) || w.startsWith(x)) ? 2 : all.some((x) => x.startsWith(w) || w.startsWith(x)) ? 1 : 0), 0) };
@@ -163,7 +172,7 @@
   // Emir cumlesi mi ve paneldeki bir seyden mi soz ediyor: oyleyse "ne istiyor" diye ayrica sorulmaz (1-2 sn kazanc, daha isabetli)
   const LAST = /\b(?:yap|ac|kapat|al|getir|sec|degistir|cevir|ekle|sil|kaydet|bagla|koy|kaldir|cikar|ayarla|buyut|kucult|artir|arttir|azalt|dusur|yukselt|olsun|olmasin|gelsin|gitsin|baslat|durdur|uygula|temizle|isaretle|yerlestir|goster|bul|kes|sansurle|yapsana|acsana|kapatsana|(?:yap|ac|kapat|degistir|ekle|kaldir)(?:ar|er|ir|ur|abilir|ebilir) ?m[iu]s[iu]n)(?: (?:aga|agam|lutfen|bi|artik|hemen|simdi|bana|kapakta|videoda|shortsta))*$/;
   function wants(text, items) {
-    const q = [...new Set(stems(text))], hit = (n) => stems(n).some((x) => q.some((w) => x.startsWith(w) || w.startsWith(x)));
+    const q = topic(text), hit = (n) => stems(n).some((x) => q.some((w) => x.startsWith(w) || w.startsWith(x)));
     return LAST.test(fold(text)) && !/\b(?:nasil|neden|niye|nicin)\b/.test(fold(text)) && (items.some((it) => hit(it.name)) || NOUN.some((n) => n[1].test(fold(text))));
   }
   // Verilen deger bu ayara uyar mi: {ok, value, text}
@@ -193,7 +202,7 @@
 
   const NOW = ['durdur', 'duraklat', 'devam', 'sekme_ac'];   // surmekte olan isi beklemez
   const instant = (jobs) => !!jobs && jobs.length > 0 && jobs.every((j) => NOW.indexOf(j.id) >= 0);
-  const api = { fold, SKIP, parse, instant, related, line, fit, trim, wants, CORE, coreOf, RISKY };
+  const api = { fold, SKIP, parse, hush, instant, related, line, fit, trim, wants, CORE, coreOf, RISKY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined' || !window.ACF) return;
 

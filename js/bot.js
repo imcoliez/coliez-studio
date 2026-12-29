@@ -20,12 +20,13 @@
     if (chat.msgs.length) chats = [chat].concat(chats.filter((c) => c.id !== chat.id)).slice(0, CHATS_MAX);
     while (!save(CHATS, chats) && chats.length > 1) chats = chats.slice(0, -1);   // yer dolduysa en eski sohbet gider
   }
-  function add(c, m) {
+  // own: sorulan sorunun kendi cevabi (aramada okunmakta olan cevabi yalnizca o bitirir)
+  function add(c, m, own) {
     c.msgs = B.keep(c.msgs.concat(m)); c.at = Date.now();
     if (!c.title && m.role === 'user') c.title = B.title(m.content);
     if (c === chat) store(); else save(CHATS, chats);
     drawChats();
-    if (m.role === 'assistant' && window.ACCALL) window.ACCALL.heard(m);   // sesli aramada cevap soylenir
+    if (m.role === 'assistant' && window.ACCALL) window.ACCALL.heard(m, own);   // sesli aramada cevap soylenir
   }
 
   // ---------- modele verilen bilgiler ----------
@@ -119,7 +120,7 @@
       go.forEach((k) => r.appendChild(btn('sec', `${T(TAB_NAMES[k])} ${T('sekmesini aç')}`, () => { document.querySelector(`.tab[data-tab="${k}"]`).click(); show(false); })));
       box.appendChild(r);
     }
-    if (m.cut) box.appendChild(el('small', 'botcut', T('Burada durdurdun.')));
+    if (m.cut) box.appendChild(el('small', 'botcut', T(m.broke ? 'Burada yarım kaldı. "Devam et" yazarsan sürdürürüm.' : 'Burada durdurdun.')));
     if (m.offers) {   // kendiliginden yazdigi mesajin onerileri
       const r = el('div', 'mini');
       m.offers.forEach((o) => r.appendChild(btn('sec', o, () => { if (!running) ask(o); })));
@@ -270,8 +271,9 @@
   const side = (on) => $('bot').classList.toggle('side', on);
   const fold = (on) => { $('bot').classList.toggle('nar', on); save(FOLD, on ? [1] : []); };
   $('bot').classList.toggle('nar', load(FOLD).length > 0);
-  function openChat(c) { menuFor = typing = ''; if (c === chat) { drawChats(); side(false); return; } if (running) running.stop(); chat = c; draw(); side(false); }
-  function newChat() { if (running) running.stop(); seed++; chat = { id: Date.now().toString(36), title: '', at: Date.now(), msgs: [] }; draw(); side(false); $('bot_text').focus(); }
+  const leave = () => { queue.length = 0; if (running) running.stop(); };
+  function openChat(c) { menuFor = typing = ''; if (c === chat) { drawChats(); side(false); return; } leave(); chat = c; draw(); side(false); }
+  function newChat() { leave(); seed++; chat = { id: Date.now().toString(36), title: '', at: Date.now(), msgs: [] }; draw(); side(false); $('bot_text').focus(); }
   function drawMe() {
     const box = $('bot_me');
     box.textContent = '';
@@ -283,7 +285,11 @@
     $('bot').style.display = on ? 'flex' : 'none'; document.documentElement.classList.toggle('sohbet', on);   // arkadaki sayfa kaymaz
     $('bot_open').classList.toggle('on', on);
     st.chatting(on);   // sohbet acikken model iki mesaj arasinda kapanmaz
-    if (!on) { if (window.ACCALL) window.ACCALL.hang(); if (listening) listening.stop(); return; }
+    if (!on) {
+      if (window.ACCALL && window.ACCALL.on && window.ACCALL.on()) { peek(T('Telefondayız, dokununca aramaya dönersin.'), chat); return; }   // panele bakarken arama kapanmaz
+      if (listening) listening.stop();
+      return;
+    }
     peek(null);
     if (!chat) newChat(); else if (running || list.querySelector('.botact.now')) atEnd(true); else draw();   // suren cevap / is karti yerinde kalir
     drawMe();
@@ -305,7 +311,9 @@
   }
 
   // Sormadan yazilan mesaj (js/botnudge.js): acik sohbete eklenir, sohbet bossa yeni sohbet olur; pencere kapaliysa altta gorunur
+  // Cevap yazilirken, sohbetten baslatilan is surerken ya da telefondayken araya girmez, bitmesini bekler
   function note(text, offers) {
+    if (running || doing || (window.ACCALL && window.ACCALL.on && window.ACCALL.on())) return void setTimeout(note, NOTE_WAIT, text, offers);
     const m = { role: 'assistant', content: text, offers };
     if (!chat) newChat();
     if (!chat.msgs.length) { chat.title = T('Chat Coliez yazdı'); list.textContent = ''; }
@@ -314,8 +322,18 @@
   }
 
   // ---------- soru - cevap ----------
+  const queue = [], NOTE_WAIT = 1500;   // queue: cevap yazilirken gonderilen mesajlar; cevap bitince sorulur
+  let doing = 0;   // sohbetten baslatilan suren isler
+  function pump() {
+    if (running || !queue.length) return;
+    const all = queue.splice(0), pics = all.filter((x) => x.pic);
+    all.forEach((x) => x.row.remove());
+    if (pics.length && all.length > 1) { queue.push(...all.slice(1)); return void ask(all[0].text, all[0].pic); }
+    ask(all.map((x) => x.text).join('\n'), all[0].pic);
+  }
   function setRunning(r) {
     running = r;
+    if (!r) setTimeout(pump, 0);
     $('bot').classList.toggle('think', !!r);
     if (!r) state();
   }
@@ -345,7 +363,7 @@
       return window.ACOYUN.open(table);
     }
     const idea = pic ? null : B.asksIdea(q) || B.refines(q, before && before.idea);
-    const who = idea || pic ? null : window.ACQUICK.about(q, window.ACI18N ? window.ACI18N.lang : 'tr', !!(before && before.site)), now = idea || who || pic ? null : X.parse(q);
+    const who = idea || pic ? null : window.ACQUICK.about(q, window.ACI18N ? window.ACI18N.lang : 'tr', !!(before && before.site)), now = idea || who || pic ? null : spoken(X.parse(q));
     if (!q || (running && !X.instant(now))) return;   // "dur" cevap beklerken de calisir
     if (!c.msgs.length) list.textContent = '';
     const mine = pic ? { role: 'user', content: q, pic } : { role: 'user', content: q };
@@ -360,10 +378,10 @@
       add(c, m); bubble(m); atEnd(true);
       return;
     }   // acik komut: model beklenmez
-    const hi = idea || pic ? '' : Y.dress(window.ACQUICK.reply(q, window.ACI18N ? window.ACI18N.lang : 'tr'), style);
+    const hi = idea || pic || (c.msgs.length > 2 && /^(?:aga|hey|alo|hop|pist)[\s.!?]*$/i.test(q)) ? '' : Y.dress(window.ACQUICK.reply(q, window.ACI18N ? window.ACI18N.lang : 'tr'), style);
     if (hi) { const m = { role: 'assistant', content: hi }; add(c, m); bubble(m); atEnd(true); return; }   // selam, tesekkur: hemen
     let left = false;   // Premiere'e bakilirken de "cevap yaziliyor" sayilir: ikinci mesaj ikinci cevabi baslatmaz, sohbet degisirse vazgecilir
-    if (!idea) setRunning({ stop: () => { left = true; const m = { role: 'assistant', content: T('Durduruldu.') }; add(c, m); if (c === chat) { bubble(m); atEnd(true); } setRunning(null); } });
+    if (!idea) setRunning({ stop: () => { left = true; const m = { role: 'assistant', content: T('Durduruldu.'), halt: true }; add(c, m, true); if (c === chat) { bubble(m); atEnd(true); } setRunning(null); } });
     const live = idea || pic ? null : await window.ACPRE.state().catch(() => null), said = !left && live && window.ACPRE.answer(q, live);
     if (left) return;
     if (!idea) setRunning(null);
@@ -380,9 +398,11 @@
       const m = { role: 'assistant', content: B.clean((end && end.metin) || part) || T('Durduruldu.'), src: (end && end.kaynak) || [] };
       if (idea) m.idea = idea;
       if (end && end.cut && part) m.cut = true;
+      if (m.cut && end.broke) m.broke = true;
+      if (!part && end && end.cut) m.halt = true;
       row.classList.remove('wait'); row.dataset.text = B.plain(m.content);
       if (part) pen.end(m.content, () => { extras(box, m); atEnd(); }); else { pen.stop(); paintText(p, m.content); extras(box, m); atEnd(); }
-      add(c, m); setRunning(null);
+      add(c, m, true); setRunning(null);
       if (hidden()) peek(m.content, c);
     };
     try {
@@ -402,13 +422,14 @@
         if (done) return;
         if (ev.asama === 'bot_komut') { jobs = ev.isler || []; done = true; row.remove(); setRunning(null); }
         else if (ev.asama === 'tamam') finish(ev);
-        else if (ev.asama === 'bot') { part = B.clean(ev.metin); if (!part) return; if (window.ACCALL) window.ACCALL.partial(part); if (row.classList.contains('wait')) { row.classList.remove('wait'); p.textContent = ''; } pen.to(part); state('Yazıyor'); }
+        else if (ev.asama === 'bot') { part = B.clean(ev.metin, true); if (!part) return; if (window.ACCALL) window.ACCALL.partial(part); if (row.classList.contains('wait')) { row.classList.remove('wait'); p.textContent = ''; } pen.to(part); state('Yazıyor'); }
       });
       if (jobs) return act(c, jobs, q);
       if (!done) finish(end);
       if (fact && !me.some((x) => x.toLowerCase() === fact.toLowerCase())) { me = me.concat(fact).slice(-ME_MAX); save(ME, me); drawMe(); }
     } catch (e) {
-      if (!done) { pen.stop(); row.classList.remove('wait'); p.textContent = part || (e.cancelled ? T('Durduruldu.') : `${T('Olmadı')}: ${e.message}`); setRunning(null); if (!e.cancelled) log('⚠ Chat Coliez: ' + e.message); }
+      if (!done && part && !e.cancelled) { log('⚠ Chat Coliez: ' + e.message); finish({ cut: true, broke: true }); }
+      else if (!done) { if (window.ACCALL && window.ACCALL.lost) window.ACCALL.lost(); pen.stop(); row.classList.remove('wait'); p.textContent = part || (e.cancelled ? T('Durduruldu.') : `${T('Olmadı')}: ${e.message}`); setRunning(null); if (!e.cancelled) log('⚠ Chat Coliez: ' + e.message); }
     } finally {
       for (const f of [inp, stop]) { try { fs.unlinkSync(f); } catch (e) { /* yok */ } }
       atEnd();
@@ -417,6 +438,17 @@
 
   // ---------- isleri yapma ----------
   async function act(c, jobs, q) {
+    doing++;
+    try { await work(c, jobs, q); } finally { doing--; }
+  }
+  // "dur" suren is yokken, "devam et" duraklatilmis is yokken panel komutu degildir
+  function spoken(jobs) {
+    const id = jobs && jobs.length === 1 ? jobs[0].id : '', all = window.ACALL;
+    if (id === 'devam' && !(all && all.paused && all.paused())) return null;
+    if (id === 'durdur' && !(A.isBusy() || st.isRunning() || (all && all.isRunning()))) return null;
+    return jobs;
+  }
+  async function work(c, jobs, q) {
     const list0 = X.prepare(jobs, q), risky = list0.filter((j) => j.risky);
     if (!list0.length) { const m = { role: 'assistant', content: T('Bunu panelde bulamadım. Biraz daha açık yazar mısın?') }; add(c, m); if (c === chat) { bubble(m); atEnd(true); } return; }
     const m = { role: 'assistant', content: T(risky.length ? 'Bunun geri dönüşü yok, yapayım mı?' : 'Hemen yapıyorum.'), acts: list0.map((j) => ({ name: j.name, st: '', text: '', long: !!X.coreOf(j.id) })) };
@@ -453,7 +485,7 @@
   async function listen(phone, opened, ear) {
     const quiet = phone === true;
     if (listening) return listening.stop();
-    if (running) return;
+    if (running && !quiet) return;
     const stop = path.join(dirOf(), `ses_${Date.now().toString(36)}`), wrap = $('bot'), bar = $('bot_wave');
     let end = null, spoke = false, error = '';
     fs.mkdirSync(dirOf(), { recursive: true });
@@ -463,7 +495,7 @@
     paintWave();
     wrap.classList.add('listen', 'wake'); state('Mikrofon açılıyor');
     try {
-      const run = quiet && ear ? ear : (flag, on) => st.run(st.P.mainPy(), [st.P.script('dictate.py'), '--model', $('submodel').value, '--lang', $('sublang').value, '--stop', flag], null, null, on);
+      const run = quiet && ear ? ear : (flag, on) => st.run(st.P.mainPy(), [st.P.script('dictate.py'), '--model', $('submodel').value, '--lang', $('sublang').value === 'auto' ? (window.ACI18N ? window.ACI18N.lang : 'tr') : $('sublang').value, '--stop', flag], null, null, on);
       end = await run(stop, (ev) => {
         if (ev.asama === 'ses') {   // en yeni ses sagda; dalga konustukca sola akar
           if (wrap.classList.contains('wake')) { wrap.classList.remove('wake'); state('Dinliyorum'); if (quiet && opened) opened(); }
@@ -488,13 +520,20 @@
   }
   const hush = () => { if (listening) listening.stop(); };
 
-  const submit = () => { const t = $('bot_text').value; if (!t.trim() && !P0.has()) return; if (running && !X.instant(X.parse(t))) running.stop();   // yeni soru eski cevabi beklemez
-    $('bot_text').value = ''; grow(); ask(t, P0.take()); };
+  const submit = () => { const t = $('bot_text').value; if (!t.trim() && !P0.has()) return;
+    $('bot_text').value = ''; grow();
+    if (running && X.hush(t)) return running.stop();   // "dur", "sus": cevap susar, panelin isi degil
+    if (running && !X.instant(spoken(X.parse(t)))) {   // cevap yarida kesilmez: mesaj siraya girer, cevap bitince sorulur
+      const text = t.trim(), b = bubble({ role: 'user', content: text });
+      b.row.classList.add('sirada'); queue.push({ text, pic: P0.take(), row: b.row }); atEnd(true);
+      return;
+    }
+    ask(t, P0.take()); };
   const grow = () => { const x = $('bot_text'); x.style.height = '36px'; x.style.height = Math.min(140, x.scrollHeight) + 'px'; $('bot').classList.toggle('typed', !!x.value.trim()); };
   $('bot_text').oninput = grow;
   $('bot_open').onclick = () => show($('bot').style.display === 'none');
   document.querySelectorAll('.chatopen').forEach((b) => { b.onclick = () => show(true); });   // is surerken de konusulur
-  $('bot_close').onclick = () => show(false);
+  $('bot_close').onclick = () => { if (window.ACCALL) window.ACCALL.hang(); show(false); };
   document.querySelector('.bothead .mk').replaceWith(friend(30));
   $('bot_new').onclick = newChat;
   $('bot_wipe').onclick = removeAll;
@@ -512,5 +551,5 @@
     log('✔ ' + T('Videonu okudum. Şimdi hakkında ne istersen sorabilirsin.'));
     return true;
   }, null, null, T('Videon okunuyor'));
-  window.ACBOT = { rightClick, note, running: () => !!running, show, ask, info, listen, hush, halt: () => { if (running) running.stop(); }, warm: prepare, read: readVideo };
+  window.ACBOT = { rightClick, note, running: () => !!running, acting: () => doing > 0, show, ask, info, listen, hush, halt: () => { if (running) running.stop(); }, warm: prepare, read: readVideo };
 })();

@@ -39,15 +39,16 @@ FREE_WAIT = 8                # sn: panelin kapattigi yazi modeli karti bosaltsin
 DISK_FREE = 3 << 30
 SMALL = 'voxcpm2-ses-q8.gguf'
 LETTERS_PER_SEC = 14
-LEAD_SEC = 0.12
+LEAD_SEC = 0.35              # calmadan once biriken ses: 0,12 iken yogun kartta kelime ortasinda takiliyordu
 START_LEVEL = 0.006          # bundan sessiz bas ve son atilir
 HOP = tts.RATE // 100
 LOUD_WINDOW = 20             # 10 ms'lik dilim
 ID = re.compile(r'\w{1,40}', re.ASCII)
 # Model Ingilizce adlari harf harf okuyor: soylendigi gibi yazilir (yalnizca modele giden yazida)
 SOUNDS = [(re.compile(a, re.I), b) for a, b in (
-    (r'\bcoliez', 'Koliyez'), (r'\bstudio', 'Stüdyo'), (r'\bpremiere', 'Premiyır'), (r'\byoutube', 'Yutub'), (r'\bchat\b', 'Çet'),
-    (r'\bbynogame', 'Bay no geym'), (r'\bdiscord', 'Diskord'), (r'\bshorts', 'Şorts'), (r'\bctrl\s*\+\s*z', 'kontrol zet'), (r'\bctrl\s*\+\s*s', 'kontrol es'))]
+    (r'\bx+d+\b', ''), (r'\b(\d+)\s*GB\s*/\s*(?:sn|s)\b', r'saniyede \1 gigabayt'), (r'\b(\d+)\s*MB\s*/\s*(?:sn|s)\b', r'saniyede \1 megabayt'), (r'\bfps\b', 'ef pi es'),
+    (r'\btimeline', 'taymlayn'), (r'\brender', 'rendır'), (r'\bthumbnail', 'tamneyl'), (r'\bsequence', 'sikuens'), (r'\bcoliez', 'Koliyez'), (r'\bstudio', 'Stüdyo'), (r'\bpremiere', 'Premiyır'), (r'\byoutube', 'Yutub'), (r'\bchat\b', 'Çet'),
+    (r'\bbynogame', 'Bay no geym'), (r'\bdiscord', 'Diskord'), (r'\bshorts', 'Şorts'), (r'\bctrl\s*\+\s*z\b', 'kontrol zet'), (r'\bctrl\s*\+\s*s\b', 'kontrol es'), (r'\bctrl\s*\+\s*k\b', 'kontrol ke'), (r'\bctrl\s*\+\s*', 'kontrol '), (r'\bshift\s*\+\s*', 'şift '), (r'\balt\s*\+\s*', 'alt '))]
 
 
 def say_as(text):
@@ -59,7 +60,8 @@ def say_as(text):
 class Smooth:
     """Akan sesi tts.tidy gibi duzeltir: bastaki/sondaki sessizlik atilir, ses yuksekligi esitlenir, ani yukselme kisilir"""
 
-    def __init__(self):
+    def __init__(self, usual=0.0):
+        self.usual = usual      # onceki cumlenin ham siddeti: ilk hecenin kisikligina bakip sesi firlatmasin
         self.rest, self.quiet, self.levels, self.gain, self.begun = np.zeros(0, np.float32), [], [], None, False
 
     def feed(self, x):
@@ -79,6 +81,11 @@ class Smooth:
             out.append(self._even(hop, level))
         return np.concatenate(out).astype(np.float32) if out else np.zeros(0, np.float32)
 
+    def raw(self):
+        """Bu cumlenin ham siddeti"""
+        lev = np.array(self.levels)
+        return float(np.sqrt((lev[lev > lev.max() * 0.1] ** 2).mean())) if len(lev) >= LOUD_WINDOW else 0.0
+
     def end(self):
         tail = self.quiet[:int(tts.PAD_SEC * 100)] if self.begun else []
         return np.concatenate([q * (self.gain or 1.0) for q in tail]).astype(np.float32) if tail else np.zeros(0, np.float32)
@@ -87,7 +94,9 @@ class Smooth:
         self.levels.append(level)
         lev = np.array(self.levels)
         loud = lev[lev > lev.max() * 0.1]
-        want = tts.LEVEL / float(np.sqrt((loud ** 2).mean()))
+        few = LOUD_WINDOW - len(loud) if self.usual else 0
+        known = np.concatenate([loud, np.full(few, self.usual)]) if few > 0 else loud
+        want = tts.LEVEL / float(np.sqrt((known ** 2).mean()))
         now = 20 * np.log10(float(np.sqrt((lev[-LOUD_WINDOW:] ** 2).mean())))
         over = max(0.0, now - 20 * np.log10(float(np.median(loud))) - tts.CALM_DB) * tts.CALM_RATIO if len(lev) > LOUD_WINDOW else 0.0
         want = min(want * 10 ** (-over / 20), tts.PEAK / max(1e-4, float(np.abs(hop).max())))
@@ -190,7 +199,7 @@ def hold_for(text, speed):
 
 
 def speak(mouth, key, text, voice):
-    smooth, wait, held, made, sent, first = Smooth(), hold_for(text, mouth.speed), [], 0, False, None
+    smooth, wait, held, made, sent, first = Smooth(getattr(mouth, 'usual', 0.0)), hold_for(text, mouth.speed), [], 0, False, None
 
     def send(x):
         nonlocal sent
@@ -207,6 +216,7 @@ def speak(mouth, key, text, voice):
     send(np.concatenate(held + [smooth.end()]))
     if not sent:
         raise RuntimeError('ses bos')
+    mouth.usual = smooth.raw() or smooth.usual
     if made > tts.RATE:
         mouth.speed = 0.5 * mouth.speed + 0.5 * (time.monotonic() - first) / (made / tts.RATE)
 
@@ -226,8 +236,10 @@ def serve(lines, voice, make):
                 if mouth is None:
                     mouth = make()
                 if job['metin'] == '':
-                    for _ in mouth.flow('Selam.', voice):     # ilk okuma 3-4 sn gec baslar: arama acilirken yapilir
-                        pass
+                    first = Smooth()
+                    for part in mouth.flow('Selam, nasılsın?', voice):     # ilk okuma 3-4 sn gec baslar: arama acilirken yapilir
+                        first.feed(part)
+                    mouth.usual = first.raw()
                     tts.progress(asama='tel_hazir')
                     continue
                 if not text:

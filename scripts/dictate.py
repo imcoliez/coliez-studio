@@ -27,13 +27,18 @@ NO_SPEECH = 8.0              # bu surede konusma yoksa durur
 CHECK_EVERY = 0.25
 LOOK_BACK = 12               # sn; konusma aranan son bolum
 MIN_SEC = 0.3
-KEEP_BACK = 1.1              # sn; laf kesilince sozun basi bu kadar geriden alinir
+KEEP_BACK = 0.9              # sn; laf kesilince sozun basi bu kadar geriden alinir
+CUT_QUIET = 1.5              # sn; laf kesildi sanildi ama konusan yoksa bu kadar beklenir, Chat Coliez kaldigi yerden surer
 WAIT_LOOK = 1.5              # beklerken konusma aranan son bolum
 # Kodlayiciya kisa pencere VERILMEZ (denendi): gercek konusmada kelimeler bozuluyor ("Ne bileyim farkli mi" -> "Ne viri parkli miydi")
 SURE_MIN = -0.9              # aramada: model duydugundan bu kadar emin degilse soz uydurulmaz, 'duyamadim' denir (dogru cumleler -0,75'in ustunde)
+SURE_LOW = -1.3              # emin olunan sozun yanindaki belirsiz parca bundan kotu degilse yazilir: cumlenin ortasi kaybolmasin
+SILENT_MAX = 0.6             # model bu parcada buyuk ihtimalle konusma yok diyorsa kisa veda / tesekkur uydurmadir
+POLITE = re.compile(r'(hadi )?(g[öo]r[üu][şs][üu]r[üu]z|te[şs]ekk[üu]rler|te[şs]ekk[üu]r ederim|ho[şs][çc]a ?kal[ıi]n|bye|thank you)\W*', re.I)
+KEYS = re.compile(r'\bkontrol (zet|z|es)\b(?! et)', re.I)      # "Ctrl+Z", "Ctrl+S" okundugu gibi yaziliyordu
 REPEAT_MAX = 2.4             # ayni sozu tekrar tekrar yazan cikti
 # Sessizlikte / gurultude uydurulan YouTube kaliplari: mikrofona soylenmez
-MADE_UP = re.compile(r'altyaz[ıi]\s*m\W*k|altyaz[ıi].*(haz[ıi]rla|taraf[ıi]ndan)|izledi[ğg]iniz i[çc]in te[şs]ekk[üu]r|abone olmay[ıi] (ve .*)?unutmay[ıi]n|subtitles? by|thanks? (you )?for watching', re.I)
+MADE_UP = re.compile(r'altyaz[ıi]\s*m\W*k|altyaz[ıi]\w*\s*(:|haz[ıi]rlayan|\S+ \S+ taraf[ıi]ndan)|izledi[ğg]iniz i[çc]in te[şs]ekk[üu]r|abone olmay[ıi] (ve .*)?unutmay[ıi]n\W*$|(sonraki|di[ğg]er) videoda g[öo]r[üu][şs]mek [üu]zere|subtitles? by|thanks? (you )?for watching', re.I)
 WAVE_MAPPER = 0xFFFFFFFF     # Windows'ta secili varsayilan mikrofon
 WHDR_DONE = 1
 NO_MIC = 'Mikrofon açılamadı. Mikrofonun takılı olduğunu ve Windows Ayarlar > Gizlilik > Mikrofon izninin açık olduğunu kontrol et.'
@@ -153,22 +158,25 @@ def level(np, x):
     return int(max(0, min(100, (db + 55) * 2.2)))
 
 
-def ended(spans, total, quiet=QUIET_END):
+def ended(spans, total, quiet=QUIET_END, none=NO_SPEECH):
     """spans: [(bas, son)] sn. Konusma oldu ve QUIET_END kadardir sustuysa ya da hic konusulmadiysa True."""
     if spans:
         return total - spans[-1][1] >= quiet
-    return total >= NO_SPEECH
+    return total >= none
 
 
 def kept(segs, strict):
     """Gercekten soylenen kisim. strict (arama): emin olunmayan soz yazilmaz"""
-    out = []
+    segs, out = list(segs), []
+    sure = any(s.avg_logprob >= SURE_MIN and s.text.strip() and not MADE_UP.search(s.text) for s in segs)
     for s in segs:
-        text = s.text.strip()
-        if not text or MADE_UP.search(text) or s.compression_ratio > REPEAT_MAX or (strict and s.avg_logprob < SURE_MIN):
+        text = ' '.join(t for t in re.split(r'(?<=[.!?])\s+', s.text.strip()) if not MADE_UP.search(t))     # yalnizca uydurma cumle atilir, yanindaki gercek soz kalir
+        if not text or s.compression_ratio > REPEAT_MAX or (strict and s.avg_logprob < (SURE_LOW if sure else SURE_MIN)):
+            continue
+        if getattr(s, 'no_speech_prob', 0) > SILENT_MAX and POLITE.fullmatch(text):
             continue
         out.append(text)
-    return ' '.join(out)
+    return KEYS.sub(lambda m: 'Ctrl+' + ('S' if m.group(1).lower() == 'es' else 'Z'), ' '.join(out))
 
 
 class Failed(Exception):
@@ -310,11 +318,12 @@ def hear(a, flag, box):
                 elif spans and 'lang' in box and total - live >= LIVE_EVERY and ahead.idle():
                     live = total
                     ahead.start(total, floats(raw))
-                if ended(spans, total, a.quiet) if spans or not heard else True:
+                if ended(spans, total, a.quiet, NO_SPEECH if not wait else KEEP_BACK + CUT_QUIET) if spans or not heard else True:
                     break
     finally:
         mic.close()
-    say(asama='ses_yaziliyor')
+    if heard:
+        say(asama='ses_yaziliyor')
     th.join()
     if 'error' in box:
         raise box['error']
@@ -326,7 +335,7 @@ def hear(a, flag, box):
     text = ahead.take(last)
     if text is None:
         text = write(x)
-    if not text:
+    if not text and not a.loop:      # aramada bos soz 'duyamadim' demektir
         raise Failed(NO_VOICE)
     say(asama='tamam', metin=text)
 

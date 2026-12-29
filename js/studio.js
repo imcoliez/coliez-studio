@@ -70,7 +70,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   const queues = { llm: Promise.resolve(), talk: Promise.resolve(), net: Promise.resolve(), mic: Promise.resolve() };   // mic: sesle yazma, kanal bilgisi gibi islerin bitmesini beklemez
   // onEvent: her ilerleme olayi (istege bagli)
   const cancelled = () => Object.assign(new Error(T('İptal edildi.')), { cancelled: true });   // cagiran bunu gorunce yeni is baslatmaz
-  let painting = '', asked = 0;   // suren kapak ciziminin 'ara ver' dosyasi; model acilmadan sorulmus, sirada bekleyen sohbet sayisi
+  let painting = '', asked = 0, talks = 0;   // talks: suren ya da bekleyen sohbet cevabi. suren kapak ciziminin 'ara ver' dosyasi; model acilmadan sorulmus, sirada bekleyen sohbet sayisi
   let closing = false;   // panel yenilenirken baslatilan is sahipsiz kalir ve ekran kartini tutar
   // Durdur'a basildi ama suren is henuz farkina varmadi (iki adimin arasi): yeni model isi baslatilmaz, karti bosuna doldurmaz
   const stopping = () => A.isBusy() && A.isCancelled();
@@ -82,9 +82,10 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     const q = isTalk && host && host.isOpen() ? 'talk' : isLlm || isPaint || isExam ? 'llm' : name === 'dictate.py' ? 'mic' : 'net';
     const late = isTalk && q === 'llm';
     if (late) asked++;
+    if (isTalk) talks++;
     const p = queues[q].then(async () => {
       if (late) asked--;
-      if (at !== stops || (!isTalk && q === 'llm' && stopping())) throw cancelled();
+      if (at !== stops && !isTalk || (!isTalk && q === 'llm' && stopping())) throw cancelled();
       if (isExam) {
         for (let t = null; t !== queues.talk;) { t = queues.talk; await t; }
         if (at !== stops) throw cancelled();
@@ -104,7 +105,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
       }
       return isLlm ? withModel(py, args, statId, barId, at, onEvent, isTalk) : start(py, args, statId, barId, false, '', onEvent);
     });
-    queues[q] = p.catch(() => {});
+    queues[q] = p.catch(() => {}).then(() => { if (isTalk) talks--; });
     return p;
   }
   // Yazi modeli isler arasinda acik kalir (js/warm.js); acilamazsa betik kendisi acar
@@ -127,13 +128,20 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   let calling = null;
   async function phone(used) {
     if (!host || !P.phone() || held || proc) return false;      // panelde is suruyor: acik model konusur
-    if (used === undefined) { killTree(talk); await host.close(); return true; }
+    if (used === undefined) { await talkDone(); await host.close(); return true; }
     calling = { used };
     host.ready(); host.touch();
     return true;
   }
-  function phoneOff() { if (calling) { calling = null; if (host && !proc) host.close(); } }
-  const room = () => { if (host && !held && !proc) { killTree(talk); host.close(); } };
+  // Yazilmakta olan cevap bitmeden modeli kapatilmaz: cevap yarida kalir, betik de yanina ikinci bir model acardi
+  const TALK_MAX = 30000;
+  async function talkDone() {
+    const late = Date.now() + TALK_MAX;
+    while (talks > 0 && Date.now() < late) await new Promise((r) => setTimeout(r, 50));
+    if (talks > 0) killTree(talk);
+  }
+  async function phoneOff() { if (!calling) return; calling = null; await talkDone(); if (!calling && host && !proc) host.close(); }
+  const room = async () => { if (host && !held && !proc) { await talkDone(); if (!held && !proc) host.close(); } };
   function tightNote(windowsHog) {
     if (noted || (window.ACCALL && window.ACCALL.on())) return;
     noted = true; // panel acikken bir kez
@@ -147,13 +155,13 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   }
   async function withModel(py, args, statId, barId, at, onEvent, isTalk) {
     if (!host || !hasModel()) return start(py, args, statId, barId, true, '', onEvent, false, isTalk);
-    if (calling && !isTalk) { calling = null; await host.close(); }     // panelin isi kucuk telefon modeliyle yapilmaz
+    if (calling && !isTalk) { await talkDone(); calling = null; await host.close(); }     // panelin isi kucuk telefon modeliyle yapilmaz
     host.begin();
     try {
       if (statId) { $(statId).className = 'jobstat'; $(statId).textContent = T('Yazı modeli yükleniyor'); }
       const port = isTalk || calling ? await host.ready() : await host.fresh(() => !talk && !asked && !calling);
       if (/:(dar|pencere)$/.test(port)) tightNote(/:pencere$/.test(port));
-      if (at !== stops) throw cancelled();
+      if (at !== stops && !isTalk) throw cancelled();
       return await start(py, args, statId, barId, true, port, onEvent, false, isTalk);
     } finally { host.end(); }
   }
@@ -207,7 +215,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     catch (e) { try { p.kill(); } catch (e2) { /* zaten kapandi */ } }
   }
   window.addEventListener('beforeunload', () => { closing = true; killTree(proc); killTree(net); killTree(talk); if (host) host.close(); }); // panel yenilenirse / kapanirsa model ve suren is acik kalmasin
-  function stop() { stops++; killTree(proc); killTree(net); if (host && !talk) host.close(); }   // suren sohbet cevabi isin Durdur'undan etkilenmez
+  function stop() { stops++; killTree(proc); killTree(net); if (host && !talk && !talks) host.close(); }   // suren sohbet cevabi isin Durdur'undan etkilenmez
 
   function fail(statId, e) {
     $(statId).className = 'jobstat err';

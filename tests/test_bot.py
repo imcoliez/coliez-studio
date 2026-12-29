@@ -1,4 +1,5 @@
 """Coliez Bot: istem hafizaya sigar, akis okunur, internet sonucu veri olarak eklenir, ic aga cikilmaz."""
+import re
 import json
 import os
 import sys
@@ -25,7 +26,7 @@ class MessagesTest(unittest.TestCase):
     def test_roles_alternate_and_start_with_user(self):
         got = bot.messages({'system': 'S', 'messages': [b('selam'), u('1'), u('2'), b('3'), {'role': 'system', 'content': 'x'}, u('4')]}, 16384)
         self.assertEqual([m['role'] for m in got], ['system', 'user', 'assistant', 'user'])
-        self.assertEqual(got[1]['content'], '1\n2')
+        self.assertEqual(got[1]['content'], '(Az önce sen şunu yazdın: "selam")\n1\n2')
 
     def test_fits_small_memory_and_keeps_the_question(self):
         job = {'system': 'k' * 40000, 'messages': [u('eski' * 900), b('c' * 3900), u('son soru')]}
@@ -224,10 +225,56 @@ class Live(unittest.TestCase):
             self.assertFalse(bot.garbled(x, 'selam'), x)
         self.assertFalse(bot.garbled('Привет demek selam demektir.', 'привет ne demek'))
 
+    def write(self, text, most=0, end='stop', last='data: [DONE]', asked='selam'):
+        import contextlib
+        rows = [('data: ' + json.dumps({'choices': [{'delta': {'content': p}, 'finish_reason': None}]})).encode() for p in re.findall(r'\s*\S+|\s+', text)]
+        rows += [('data: ' + json.dumps({'choices': [{'delta': {}, 'finish_reason': end}]})).encode()] if end else []
+        rows += [last.encode()] if last else []
+        opener = type('O', (), {'open': lambda s, req, timeout=0: contextlib.nullcontext(iter(rows))})()
+        return bot.write(type('L', (), {'port': 1})(), [{'role': 'user', 'content': asked}], lambda t: None, lambda: False, opener, 0.35, asked, most)
+
+    def test_good_answers_are_not_cut_in_the_middle(self):
+        for x in ('Hay aksi... Dur bir... Anlat bakalım... Ne oldu da canın sıkıldı, işten mi yoksa evden mi?', 'Ya aga! Hmm... Şey... Bence biraz uzan, sonra yine bakarız.',
+                  'Büyüyor tabii. Dr. Oetker gibi konuşmayayım. Prof. gibi analiz etmeye gerek yok. Son Shorts işi götürmüş. Devam et sen.',
+                  'Ah o müşteriler! Benimki "Bitti mi? Hadi! Olmadı! Yap!" diye on kere yazdı. Sonra her şeyi baştan yaptırdı.',
+                  'Tabii ki olur aga. Bence 2. bölüm daha iyi olmuş. Örn. Warband bölümü.'):
+            self.assertEqual(self.write(x, bot.PHONE_MOST + 1), x)
+        steps = 'Şöyle yap:\n' + '\n'.join('%d. Şu sekmeyi aç.' % i for i in range(1, 13)) + '\nBitti.'
+        self.assertEqual(self.write(steps, bot.SHORT_WORK), steps)
+        self.assertEqual(self.write('Bir. ' * 3 + ' '.join('Cümle %s.' % c for c in 'abcdefgh'), bot.SHORT_TALK).count('.'), bot.SHORT_TALK)      # durmak bilmeyen yine durur
+        self.assertEqual(bot.most_sentences('devam et', False), 0)
+
+    def test_broken_stream_is_an_error_not_an_answer(self):
+        for end, last in (('', ''), ('', 'data: {"error":{"code":500,"message":"Context size has been exceeded."}}')):
+            with self.assertRaises(OSError):
+                self.write('Render yavaşsa önce önbelleği temizle ve', end=end, last=last)
+
+    def test_full_answer_room_ends_at_a_sentence(self):
+        self.assertEqual(self.write('Ordu kale aldı. Halk sevindi. Sonra padiş', end='length'), 'Ordu kale aldı. Halk sevindi.')
+        self.assertEqual(bot.answer_max({}, 'uzun uzun anlat'), bot.LONG_MAX)
+        self.assertEqual(bot.answer_max({'phone': True}, 'uzun uzun anlat'), bot.PHONE_MAX)
+
+    def test_role_names_and_laughs(self):
+        self.assertEqual(self.write('Sen: Dinlen biraz, hak ettin.'), 'Dinlen biraz, hak ettin.')
+        x = 'Güldüm valla ' + 'haha ' * 14 + 'neyse, sen ne yaptın?'
+        self.assertEqual(self.write(x), x)
+        self.assertTrue(self.write('Önce iyi cümle.\nSonra ' + 'BİRİSİ YİĞİTİSİ ' * 30).startswith('Önce iyi cümle.\nSonra'))
+
+    def test_harmless_words_do_not_restart_the_answer(self):
+        for x in ('Bol su iç ve c vitamini al, geçer.', 'İleri gitmek için w tuşuna bas.', 'Kendini aptal gibi hissetme.', 'Salakça bir hata, geçer.'):
+            self.assertFalse(bot.garbled(x, 'selam'), x)
+        self.assertFalse(bot.garbled('Vitamin C al, geçer.', 'selam'))
+        self.assertFalse(bot.garbled('こんにちは diye yazılır.', 'japonca merhaba nasıl denir'))
+
+    def test_phone_keeps_the_last_words(self):
+        chat = [{'role': 'user' if i % 2 == 0 else 'assistant', 'content': 'x' * 300} for i in range(13)]
+        got = bot.messages({'messages': chat, 'system': 's' * 9000, 'phone': True}, 4096)
+        self.assertGreaterEqual(len(got), 6)
+
     def test_garbled_answer_is_written_again(self):
         old, temps = bot.write, []
         out = ['Sinirim t NPM. Nasılsın?', 'Sinirim tepemde. Nasılsın?']
-        bot.write = lambda llm, msgs, send, stopped, opener, temp, asked, most=0: (temps.append(temp), out[len(temps) - 1])[1]
+        bot.write = lambda llm, msgs, send, stopped, opener, temp, asked, *more: (temps.append(temp), out[len(temps) - 1])[1]
         try:
             self.assertEqual(bot.answer(None, [{'content': 'selam'}], None, lambda: False, None), out[1])
             self.assertEqual(temps[1], bot.CALM_TEMP)

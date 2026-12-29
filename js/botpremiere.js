@@ -49,7 +49,7 @@
     if (/kaç (tane )?(işaret|marker)|how many markers/.test(s)) return ['Timeline\'da {0} işaret var.', n.markCount];
     if (/(video|sequence|timeline|proje)\S*.*(kaç dakika|kaç saat|ne kadar sür|süresi)|how long is (the|my) (video|sequence|timeline)/.test(s)) return ['Süresi {0}.', at(n.end)];
     if (/(hangi|which) sequence/.test(s)) return ['Şu an "{0}" açık.', n.name];
-    if (/\bfps\b|çözünürlü|resolution/.test(s)) return ['Sequence {0}, {1} fps.', `${n.w}x${n.h}`, n.fps];
+    if (/\bfps\b|çözünürlü|resolution/.test(s) && !/oyun|düş|alam|olmalı|gta|game|drop/.test(s) && (/sequence|sekans|proje|video|timeline|bu |premiere/.test(s) || s.split(/\s+/).length <= 3)) return ['Sequence {0}, {1} fps.', `${n.w}x${n.h}`, n.fps];
     return null;
   }
   const pure = { seconds, text, at, quick };
