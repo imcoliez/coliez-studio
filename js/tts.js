@@ -1,7 +1,7 @@
 // Metni sese cevir: hazir kadin / erkek sesi (scripts/tts.py). Yazi cumlelere bolunur, her cumle ayri okunur ve listede duzeltilebilir.
 (function (root) {
   'use strict';
-  const MAX_CHARS = 20000, LONG = 230, SHORT = 14, CHUNK = 300, GAP = 0.32, GAP_PARA = 0.75, STORY = 1.5;   // STORY: hikaye tarzinda sessizlikler bu kat uzun
+  const MAX_CHARS = 20000, LONG = 230, SHORT = 14, CHUNK = 300, GAP = 0.32, GAP_PARA = 0.75, STORY = 1.5, PAUSES = 8;   // STORY: hikaye tarzinda sessizlikler bu kat uzun
   // Nokta cumle bitirmez: "Dr. Ali", "vb. seyler", "3. Bölüm", "A. Kaya"
   const ABBR = /(?:^|[\s("'])(?:dr|prof|doç|av|sn|vb|vs|vd|örn|bkz|yy|no|tel|cad|sok|mah|st|mr|mrs|\p{L}|\d{1,2})\.$/iu;
   // Uzun cumle nefes yerinden (virgul, noktali virgul, sonra bosluk) bolunur
@@ -89,6 +89,7 @@
   // todo: okunacak cumlelerin siralari. Sohbete cevap icin ara verilirse kalanlar sonra surer
   async function read(todo) {
     const me = cur, left = new Set(todo), ara = path.join(me.dir, 'ara');
+    let stuck = 0;   // hic ilerlemeden verilen aralar: model yuklenirken sorulan soru okumayi bitirmez, 'ara' dosyasi silinemezse de sonsuza gitmez
     while (left.size) {
       const mark = () => left.size + ':' + [...left].filter((i) => me.list[i].read).length, before = mark();
       let paused = false;
@@ -106,7 +107,8 @@
         if (cur === me) row(ev.i);
       });
       if (A.isCancelled()) throw Object.assign(new Error(T('İptal edildi.')), { cancelled: true });
-      if (!paused || before === mark()) break;
+      stuck = before === mark() ? stuck + 1 : 0;
+      if (!paused || stuck >= PAUSES) break;
     }
   }
   // Okunan cumleleri tek dosya yapar (degisiklik yoksa eldekini verir)

@@ -323,6 +323,7 @@ function Enable-Cep {
 }
 
 # ---------------------------------------------------------------- akış
+Lock-Setup
 $t0 = Get-Date
 Say "Coliez Studio bileşenleri ($Mode) — $RT" "Coliez Studio components ($Mode) — $RT"
 # disk ön kontrolü: eksik parçaların (ortam, ffmpeg, konuşma modelleri) sığacağı yer yoksa hiç başlama

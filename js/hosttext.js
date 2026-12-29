@@ -36,10 +36,10 @@
     ['SRT dosyasi bulunamadi.', 'SRT dosyası bulunamadı.', 'SRT file not found.'],
     ['XML dosyasi bulunamadi.', 'XML dosyası bulunamadı.', 'XML file not found.'],
     ['Ses gecisi (Constant Power) bulunamadi.', 'Ses geçişi (Constant Power) bulunamadı.', 'Audio transition (Constant Power) not found.'],
-    ['V{} kilitli.', 'V{} kilitli. Kilidini açıp tekrar dene.', 'V{} is locked. Unlock it and try again.'],
-    ['V{} yok.', 'V{} track\'i yok.', 'Track V{} does not exist.'],
     ['Video track kilitli.', 'Video track\'i kilitli. Kilidini açıp tekrar dene.', 'The video track is locked. Unlock it and try again.'],
     ['Video track yok.', 'Video track\'i yok.', 'The video track does not exist.'],
+    ['V{} kilitli.', 'V{} kilitli. Kilidini açıp tekrar dene.', 'V{} is locked. Unlock it and try again.'],
+    ['V{} yok.', 'V{} track\'i yok.', 'Track V{} does not exist.'],
     ['Yedekten sonra asil sequence\'e donulemedi; islem durduruldu.', 'Yedekten sonra asıl sequence\'e dönülemedi, işlem durduruldu.', 'Could not return to the original sequence after the backup, so the job was stopped.']
   ];
   const rx = (s) => new RegExp('^' + s.split('{}').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+)') + '$');

@@ -44,7 +44,7 @@
       old[id] = e.type === 'checkbox' ? e.checked : e.value;
       if (e.type === 'checkbox') e.checked = v; else e.value = v;
     }
-    return () => { for (const [id, v] of Object.entries(old)) { const e = $(id); if (e.type === 'checkbox') e.checked = v; else e.value = v; } };
+    return Object.assign(() => { for (const [id, v] of Object.entries(old)) { const e = $(id); if (e.type === 'checkbox') e.checked = v; else e.value = v; } }, { old });
   }
 
   // Calisma boyunca gecici ayarlar; duraklatinca kisinin kendi ayarlari geri gelir, surunce yeniden uygulanir
@@ -52,6 +52,8 @@
   const hold = (map) => { held.push({ map, undo: override(map) }); };
   const letGo = () => { for (const h of held.slice().reverse()) if (h.undo) { h.undo(); h.undo = null; } };
   const holdAgain = () => { for (const h of held) if (!h.undo) h.undo = override(h.map); };
+  // gecici deger tutulurken kisinin kendi ayari (main.js kaydederken bunu yazar); ilk tutulan en eskisidir
+  const own = () => held.reduceRight((o, h) => Object.assign(o, h.undo && h.undo.old), {});
 
   // Adim listesinde canli durum (yalnizca gorunum): 'now' calisiyor, 'ok' bitti, 'bad' sorunlu
   const STEP_KEYS = [['Kesim', 'cut'], ['Küfürler aranıyor', 'cens'], ['Sansür', 'cens'], ['Altyazı (timeline)', 'tlsubs'], ['Zoom', 'zoom'], ['Başa fragman', 'teaser'], ['Abone paneli', 'calls'],
@@ -144,6 +146,7 @@
   async function runAll(o) {
     const batch = !!(o && o.batch === true);
     if (A.isBusy() || running) return null;
+    if (window.ACEXAM && window.ACEXAM.isRunning()) { log('ℹ ' + T('Önce çalışan iş bitsin.')); return null; }   // iki is ayni anda ekran kartina model yuklemesin
     running = true;
     if (window.ACFOCUS) window.ACFOCUS.start();
     const want = {};
@@ -451,5 +454,5 @@
   function pauseText(s) { $('all_pause').textContent = $('bpause').textContent = T(s); }
   $('bpause').onclick = () => $('all_pause').onclick();
   $('all_go').onclick = () => runAll();
-  window.ACALL = { runAll, isRunning: () => running, paused: () => pauseReq || !!resumeFn };
+  window.ACALL = { runAll, own, isRunning: () => running, paused: () => pauseReq || !!resumeFn };
 })();

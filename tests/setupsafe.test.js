@@ -246,3 +246,77 @@ test('setup puts the parts into the installed panel, not into the temporary pack
   assert.ok(load > 0 && set > load && use > set);
   assert.equal(s.split('common.ps1').length, 2);
 });
+
+test('disk full while appending a resumed piece: the piece is left as it was, not half appended', WIN, () => {
+  const out = runPs(`
+    foreach ($n in 'Get-Len', 'Join-Tmp') { Invoke-Expression (Get-AiFunction $n) }
+    $p = Join-Path $RT 'm.p1'; [IO.File]::WriteAllText($p, 'x' * 10)
+    [IO.File]::WriteAllText("$p.tmp", 'y' * 3MB)
+    # okuma yarida hata verir (dolu diskte yazma gibi): ilk parcalar coktan eklenmistir
+    $h = [IO.File]::Open("$p.tmp", 'Open', 'Read', 'ReadWrite'); $h.Lock(2MB, 1MB)
+    try { [void](Join-Tmp $p 4MB); "HATA=yok" } catch { "HATA=var" }
+    $h.Unlock(2MB, 1MB); $h.Dispose()
+    "BOY=$(Get-Len $p) TMP=$(Get-Len "$p.tmp")"
+    "SONRA=$(Join-Tmp $p 4MB) $(Get-Len $p)"`);
+  assert.match(out, /HATA=var/);
+  assert.match(out, /BOY=10 TMP=3145728/);
+  assert.match(out, /SONRA=True 3145738/);
+});
+
+test('an update retried after it was cut off keeps the good backup of the old version', WIN, () => {
+  const out = runPs(`
+    ${take('update-extension.ps1', 'Copy-Tree', 'Get-ExtVersion', 'Backup-Current')}
+    $ExtDir = Join-Path $RT 'kurulu'
+    New-Item -ItemType Directory -Force -Path "$ExtDir\\CSXS", "$ExtDir\\js" | Out-Null
+    '<ExtensionManifest ExtensionBundleVersion="2.0.0" />' | Set-Content "$ExtDir\\CSXS\\manifest.xml"
+    'eski' | Set-Content "$ExtDir\\js\\main.js"
+    $bak = Backup-Current '2.0.0'
+    'yarim kalan yeni surum' | Set-Content "$ExtDir\\js\\main.js"   # kopya yarida kesildi: surum numarasi hala eski
+    $bak = Backup-Current '2.0.0'
+    "YEDEK=$((Get-Content "$bak\\js\\main.js" -Raw).Trim())"
+    "PTR=$(Read-Ptr 'ext.prev.txt')"`);
+  assert.match(out, /YEDEK=eski\r?\n/);
+  assert.match(out, /PTR=2\.0\.0\|.*ext-backup\\2\.0\.0/);
+});
+
+test('two setups at the same time take turns: one never removes what the other is installing', WIN, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coliez iki kurulum-'));
+  try {
+    const script = path.join(dir, 't.ps1');
+    fs.writeFileSync(script, '\uFEFF' + [
+      'param([int]$Sn)',
+      "$ErrorActionPreference = 'Stop'",
+      `. '${path.join(ROOT, 'scripts', 'common.ps1')}'`,
+      take('setup-runtime.ps1', 'Install-Fw'),
+      "if (Get-Command Lock-Setup -ErrorAction SilentlyContinue) { Lock-Setup }",
+      "$Mode = 'update'",
+      "function Get-Core { [pscustomobject]@{ faster_whisper = [pscustomobject]@{ version = '9.9' } } }",
+      'function Test-Fw($p) { $script:Out = "FWOK 9.9"; return [bool]($p -and (Test-Path $p)) }',
+      "function Get-Uv { return 'uv' }",
+      'function New-FwEnv { $d = Join-Path $RT "env-$PID"; New-Item -ItemType Directory -Force -Path "$d\\Scripts" | Out-Null; "" | Set-Content "$d\\Scripts\\python.exe"; "" | Set-Content (Join-Path $RT "basladi-$Sn"); Start-Sleep -Seconds $Sn; return "$d\\Scripts\\python.exe" }',
+      '$py = Install-Fw',
+      '"SONUC=$([bool]($py -and (Test-Path $py)))"'
+    ].join('\r\n'), 'utf8');
+    const go = (sn) => new Promise((res) => {
+      let out = '';
+      const p = cp.spawn(PS, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Sn', String(sn)], { windowsHide: true, env: Object.assign({}, process.env, { LOCALAPPDATA: dir }) });
+      p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
+      p.on('close', () => res(out));
+    });
+    const first = go(5);
+    const flag = path.join(dir, 'ColiezAutoCut', 'runtime', 'basladi-5');
+    for (let i = 0; i < 300 && !fs.existsSync(flag); i++) await new Promise((r) => setTimeout(r, 100));
+    const second = go(1);
+    const [a, b] = await Promise.all([first, second]);
+    assert.match(a, /SONUC=True/, a);
+    assert.match(b, /SONUC=True/, b);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('every script that installs takes the setup lock, a plan check and a rollback do not wait', () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, 'scripts', f), 'utf8');
+  assert.match(read('setup-runtime.ps1'), /^Lock-Setup/m);
+  assert.match(read('setup-ai.ps1'), /^if \(\$Check\) \{ exit 0 \}\r?\nLock-Setup/m);
+  const up = read('update-extension.ps1');
+  assert.ok(up.indexOf('\nLock-Setup') > up.indexOf('if ($Rollback) {') && up.indexOf('\nLock-Setup') > up.indexOf('if ($CheckOnly)'));
+});

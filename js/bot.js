@@ -178,11 +178,11 @@
     const two = el('div', 'bottwo'); two.append(group('Hızlı işler', DO), group('Fikir al', TALK)); h.appendChild(two);
     list.appendChild(h);
   }
-  const waiting = new Map();   // sohbet -> onay bekleyen sorunun satiri
+  const waiting = new Map();   // sohbet -> onay bekleyen sorunun satiri ve 'hayir'i
   function draw() {
     list.textContent = '';
     if (chat.msgs.length) chat.msgs.forEach(bubble); else if (!waiting.has(chat)) hello();
-    if (waiting.has(chat)) list.appendChild(waiting.get(chat));   // cevap bekleyen 'emin misin' sorusu kaybolmaz
+    if (waiting.has(chat)) list.appendChild(waiting.get(chat).row);   // cevap bekleyen 'emin misin' sorusu kaybolmaz
     atEnd(true); drawChats();
   }
   // ---------- kenardaki sohbet listesi: gruplar (kisinin kendi actigi), sonra gune gore; her baslik daraltilabilir ----------
@@ -190,7 +190,9 @@
   const saveChats = () => { save(CHATS, chats); drawChats(); };
   // Cevap yazan betik hala aciksa 'dur' isareti ve soru dosyasi silinmez; betik kapaninca temizlenir
   const wipeFiles = () => { if (talks || listening) { wipeLater = true; return; } wipeLater = false; if (window.ACCLEAN) window.ACCLEAN.chats(); };
-  function removeChat(c) { if (running && c === chat) running.stop(); wipeFiles(); chats = chats.filter((x) => x.id !== c.id); save(CHATS, chats); if (chat.id === c.id) newChat(); else drawChats(); }
+  // Silinen sohbette 'emin misin' bekleyen is 'hayir' sayilir: yoksa hep suruyor gorunur, kendiliginden mesajlar susardi
+  const refuse = (w, c) => { waiting.delete(c); w.no(); };
+  function removeChat(c) { if (running && c === chat) running.stop(); if (waiting.has(c)) refuse(waiting.get(c), c); wipeFiles(); chats = chats.filter((x) => x.id !== c.id); save(CHATS, chats); if (chat.id === c.id) newChat(); else drawChats(); }
   // Tek tikla silinir; yanlis basilirsa birkac saniye geri alinabilir
   const UNDO_MS = 8000;
   let undoTimer = 0;
@@ -203,6 +205,7 @@
   function removeAll() {
     if (!chats.length) return;
     if (running) running.stop();   // once durur: yarim cevap silinen sohbeti geri getirmesin
+    waiting.forEach(refuse);
     const old = chats;
     wipeFiles();
     chats = []; save(CHATS, chats); newChat();
@@ -458,7 +461,7 @@
     const { box, p } = bubble(m); atEnd(true);
     if (window.ACCALL && !risky.length) window.ACCALL.working(m.content);
     if (risky.length) {
-      const yes = await new Promise((res) => { const r = el('div', 'mini'), ok = () => { r.remove(); res(true); }, no = () => { r.remove(); res(false); }; r.append(btn('', T('Evet, yap'), ok), btn('sec', T('Vazgeç'), no)); box.appendChild(r); atEnd(true); waiting.set(c, box.closest('.botmsg')); if (window.ACCALL) window.ACCALL.confirm(ok, no); });
+      const yes = await new Promise((res) => { const r = el('div', 'mini'), ok = () => { r.remove(); res(true); }, no = () => { r.remove(); res(false); }; r.append(btn('', T('Evet, yap'), ok), btn('sec', T('Vazgeç'), no)); box.appendChild(r); atEnd(true); waiting.set(c, { row: box.closest('.botmsg'), no }); if (window.ACCALL) window.ACCALL.confirm(ok, no); });
       waiting.delete(c);
       if (!yes) { m.acts.forEach((x) => { x.st = 'bad'; x.text = T('Vazgeçildi'); }); m.content = p.textContent = T('Tamam, dokunmadım.'); drawActs(box, m); add(c, m); return; }
       p.textContent = T('Hemen yapıyorum.');
@@ -517,21 +520,25 @@
     try { fs.unlinkSync(stop); } catch (e) { /* yok */ }
     if (live) live.row.remove();
     const said = end && String(end.metin || '').trim();
-    if (said && !quiet && wrap.style.display !== 'none') ask(said);
+    if (said && !quiet && wrap.style.display !== 'none') send(said, () => '');
     else if (live && !chat.msgs.length) draw();
     if (quiet) return { said: said || '', spoke, silent: /Ses duyulmadı|hear anything/.test(error), error: T(error) };
   }
   const hush = () => { if (listening) listening.stop(); };
 
-  const submit = () => { const t = $('bot_text').value; if (!t.trim() && !P0.has()) return;
-    $('bot_text').value = ''; grow();
+  // Yazilan ya da mikrofona soylenen mesaj; take: gorseli alan islev
+  function send(t, take) {
     if (running && X.hush(t)) return running.stop();   // "dur", "sus": cevap susar, panelin isi degil
     if (running && !X.instant(spoken(X.parse(t)))) {   // cevap yarida kesilmez: mesaj siraya girer, cevap bitince sorulur
       const text = t.trim(), b = bubble({ role: 'user', content: text });
-      b.row.classList.add('sirada'); queue.push({ text, pic: P0.take(), row: b.row }); atEnd(true);
+      b.row.classList.add('sirada'); queue.push({ text, pic: take(), row: b.row }); atEnd(true);
       return;
     }
-    ask(t, P0.take()); };
+    ask(t, take());
+  }
+  const submit = () => { const t = $('bot_text').value; if (!t.trim() && !P0.has()) return;
+    $('bot_text').value = ''; grow();
+    send(t, P0.take); };
   const grow = () => { const x = $('bot_text'); x.style.height = '36px'; x.style.height = Math.min(140, x.scrollHeight) + 'px'; $('bot').classList.toggle('typed', !!x.value.trim()); };
   $('bot_text').oninput = grow;
   $('bot_open').onclick = () => show($('bot').style.display === 'none');

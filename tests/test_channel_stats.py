@@ -96,6 +96,19 @@ class ChannelStatsTest(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual([x['id'] for x in got['shorts']], ['s1'])
 
+    def test_a_broken_video_list_does_not_shrink_the_saved_one_to_the_feed(self):
+        boom = mock.Mock(side_effect=OSError('timed out'))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(cs.ci, 'save_image', return_value=''), \
+                mock.patch.object(cs, 'about', return_value=cs.parse_about(PAGE)), mock.patch.object(cs, 'feed', return_value=cs.parse_feed(FEED)):
+            with mock.patch.object(cs, 'long_list', return_value=LONGS):
+                cs.collect('@a', 'y', d, 'tr')
+            with mock.patch.object(cs, 'long_list', boom):
+                cs.collect('@a', 'y', d, 'tr')
+            with open(os.path.join(d, 'istatistik.json'), encoding='utf-8') as fh:
+                got = json.load(fh)
+        self.assertEqual(sorted(x['id'] for x in got['uzun']), ['v0', 'v1'])
+        self.assertEqual([x['id'] for x in got['shorts']], ['s1'])
+
 
 if __name__ == '__main__':
     unittest.main()

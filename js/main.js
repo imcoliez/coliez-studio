@@ -251,8 +251,8 @@
     'cens', 'censinsult', 'censreview', 'censmute', 'censduck', 'censmark', 'censpad'];
   function saveSettings() {
     try {
-      const o = {};
-      FIELDS.forEach((id) => { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; });
+      const o = {}, own = window.ACALL ? window.ACALL.own() : {};   // "Hepsini yap"in gecici degerleri kaydedilmez
+      FIELDS.forEach((id) => { const e = $(id); o[id] = id in own ? own[id] : e.type === 'checkbox' ? e.checked : e.value; });
       o._v = SETTINGS_VER;
       localStorage.setItem('coliezautocut', JSON.stringify(o));
     } catch (e) {}
@@ -350,7 +350,8 @@
       const r = await runProc(ffmpegPath(), ['-hide_banner', '-nostdin', '-i', file], { keep: 60000 });
       pr = D.parseProbe(r.text);
     } catch (e) {}
-    probeCache.set(file, pr);
+    // Durdur'la yarida kesilen ya da hic okunamayan sonuc saklanmaz: yoksa dosya panel kapanana kadar "ses yok" sayilir
+    if (!cancel && (pr.duration || pr.video || pr.audio.length)) probeCache.set(file, pr);
     return pr;
   }
 
@@ -475,6 +476,7 @@
       let off = 4 + hl;
       const take = (Ctor, count) => {
         const bytes = count * Ctor.BYTES_PER_ELEMENT;
+        if (off + bytes > buf.length) throw new Error('yarim onbellek'); // kisa olcum "tamami bu" sayilmasin
         const ab = buf.buffer.slice(buf.byteOffset + off, buf.byteOffset + off + bytes);
         off += bytes;
         return new Ctor(ab);
@@ -937,6 +939,8 @@
       }
       await ensureSeq(info.seqId);
       const endAt = parseFloat(await evalJSX('getSeqEnd()'));
+      // olcum bellekteyken dinleme yapilmaz: Durdur burada da gecerli, yoksa tek tus kesime gecerdi
+      if (cancel) throw new Error(T('İptal edildi.'));
       state = { seqId: info.seqId, fps: info.fps, clips: usable, endAt, tracks: f.tracks, analyzeMs: Date.now() - anT0 };
       log(`${usable.length} klip analiz edildi.`);
       busy = false;
@@ -2779,8 +2783,10 @@
     $('extrollback').style.display = prev && prev !== VERSION ? '' : 'none';
     $('extrollback').textContent = `↶ ${T('Önceki sürüme dön')} (v${prev})`;
   }
+  // Duraklatilan 'Hepsini yap' / toplu is mesgul gorunmez ama surer: panel yenilenirse kaybolur
+  const chained = () => busy || [window.ACALL, window.ACBATCH].some((x) => !!(x && x.isRunning()));
   $('extrollback').onclick = async () => {
-    if (busy) return;
+    if (chained()) { log('ℹ ' + T('Önce çalışan iş bitsin.')); return; }
     busy = true; setButtons();
     try {
       const r = await runPs('update-extension.ps1', ['-Rollback']);
@@ -2899,7 +2905,7 @@
   }
   $('updcheck').onclick = manualUpdateCheck;
   $('updcheck2').onclick = manualUpdateCheck;
-  $('updnow').onclick = () => { if (busy) { log('ℹ ' + T('Önce çalışan iş bitsin.')); return; } $('updbar').style.display = 'none'; $('updateall').onclick(); };
+  $('updnow').onclick = () => { if (chained()) { log('ℹ ' + T('Önce çalışan iş bitsin.')); return; } $('updbar').style.display = 'none'; $('updateall').onclick(); };
   $('updlater').onclick = () => { $('updbar').style.display = 'none'; };
   setTimeout(() => { checkUpdates(false).catch(() => {}); }, 8000);
   // Panelden guncelleyen ya da Kur.bat ile kuran kisi: yapay zeka parcalarini yalnizca kurulum programi getirir
@@ -2917,7 +2923,7 @@
     } catch (e) { return null; }
   }
   $('updateall').onclick = async () => {
-    if (busy) return;
+    if (chained()) { log('ℹ ' + T('Önce çalışan iş bitsin.')); return; }
     if (process.platform !== 'win32') { log('⚠ Otomatik kurulum şimdilik sadece Windows\'ta.'); return; }
     busy = true; setButtons();
     try {
@@ -3132,7 +3138,7 @@
   // Arayuz dili: secim kaydedilir, panel yeniden yuklenir
   if ($('uilang')) {
     $('uilang').value = (window.ACI18N && window.ACI18N.pref()) || 'auto';
-    $('uilang').onchange = () => { if (window.ACI18N) window.ACI18N.setPref($('uilang').value); setTimeout(() => location.reload(), 50); };
+    $('uilang').onchange = () => { if (window.ACI18N) window.ACI18N.setPref($('uilang').value); if (chained()) log('ℹ ' + T('Önce çalışan iş bitsin.')); else setTimeout(() => location.reload(), 50); };
   }
   $('copylog').onclick = () => {
     const t = document.createElement('textarea');

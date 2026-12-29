@@ -32,3 +32,10 @@ test('a thrown host error is shown as a plain sentence, without "Error:"', () =>
   const r = JSON.parse(require('../js/hosttext.js').reply('{"error":"Error: Aktif sequence yok."}', 'tr')).error;
   assert.ok(/^Açık bir sequence yok/.test(r));
 });
+test('a video track message is not taken for the V{number} message', () => {
+  assert.equal(H.sentence('Video track yok.', 'tr'), 'Video track\'i yok.');
+  assert.equal(H.sentence('Video track yok.', 'en'), 'The video track does not exist.');
+  assert.equal(H.sentence('Video track kilitli.', 'en'), 'The video track is locked. Unlock it and try again.');
+  assert.equal(H.sentence('V3 yok.', 'tr'), 'V3 track\'i yok.');
+  assert.equal(H.sentence('V3 kilitli.', 'en'), 'V3 is locked. Unlock it and try again.');
+});

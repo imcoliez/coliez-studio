@@ -149,3 +149,12 @@ test('batch: refuses to start while "do it all" is running or paused, so the PC 
   assert.ok(run.indexOf('ACALL.isRunning()') > 0 && run.indexOf('ACALL.isRunning()') < run.indexOf('running = true'));
   assert.match(src, /path\.normalize\(/);
 });
+test('a paused run still counts as running: no reload, update or "try everything" next to it; and no run during the trial', async () => {
+  const p = panel(['zoom'], { win: { ACEXAM: { isRunning: () => true } } });
+  assert.strictEqual(await p.run(), null); assert.deepStrictEqual(p.calls, []); assert.ok(p.logs.some((x) => /Önce çalışan iş bitsin/.test(x)));
+  const read = (f) => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), main = read('main.js');
+  const chained = new Function('window', 'busy', main.match(/const chained = ([^\n]+);/)[0] + ' return chained();'), on = { isRunning: () => true }, off = { isRunning: () => false };
+  assert.deepStrictEqual([chained({ ACALL: on }, false), chained({ ACBATCH: on, ACALL: off }, false), chained({ ACALL: off }, false), chained({}, true)], [true, true, false, true]);
+  for (const id of ['updnow', 'updateall', 'extrollback', 'uilang']) assert.match(main.slice(main.search(new RegExp(`\\$\\('${id}'\\)\\.on(click|change) = `))).slice(0, 220), /chained\(\)/, id);
+  for (const f of ['exam.js', 'ctxmenu.js']) assert.match(read(f), /ACALL\).*ACBATCH\)/, f);
+});

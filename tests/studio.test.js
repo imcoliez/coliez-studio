@@ -181,3 +181,54 @@ test('shortPanelSpot: every Short gets a panel, at the call if there is one, nev
   for (const d of [15, 90]) { const s = C.shortPanelSpot([], o(d)); assert.ok(s.at >= 3.3 && s.at + s.dur <= d - 2.5, String(d)); }
   assert.strictEqual(C.shortPanelSpot([], o(4)), null);
 });
+
+// studio.js panelin kendisinde calisir: sahte panel, sahte surecler (hicbir program acilmaz)
+function fakePanel() {
+  const vm = require('vm'), fs = require('fs'), path = require('path'), EventEmitter = require('events');
+  const spawned = [];
+  const spawn = (exe, args) => {
+    const p = new EventEmitter();
+    p.pid = 100 + spawned.length; p.args = args; p.stdout = new EventEmitter(); p.stderr = new EventEmitter(); p.stdin = Object.assign(new EventEmitter(), { write() {} });
+    spawned.push(p);
+    return p;
+  };
+  const el = () => ({ style: {}, value: '', addEventListener() {}, classList: { add() {}, remove() {} } });
+  const els = {};
+  const window = { ACSTUDIOCORE: C, ACWARM: require('../js/warm.js'), addEventListener() {},
+    ACF: { $: (id) => els[id] || (els[id] = el()), T: (s) => s, log() {}, isBusy: () => false, isCancelled: () => false, extDir: () => 'X', outDir: () => 'X', setProgress() {} } };
+  const os = require('os');
+  const fakes = { child_process: { spawn }, fs: Object.assign({}, fs, { existsSync: () => true, readFileSync: () => 'C:\\x.exe', writeFileSync() {}, unlinkSync() {} }), os: Object.assign({}, os, { totalmem: () => 32e9 }) };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'studio.js'), 'utf8'), { window, document: { getElementById: el }, localStorage: { getItem: () => null, setItem() {} },
+    require: (n) => fakes[n] || require(n), process, console, setTimeout: () => 0, clearTimeout() {}, Promise, Date, JSON, Math, Object, Set, Error, Array, String });
+  const script = (p) => p.args.map((a) => path.basename(String(a))).find((a) => /\.py$/.test(a));
+  const killed = () => spawned.filter((p) => /taskkill/.test(String(p.args[0])) || p.args[0] === '/PID').map((p) => +p.args[1]);
+  return { st: window.ACSTUDIO, spawned, script, killed, tick: () => new Promise((r) => setImmediate(r)) };
+}
+
+test('Stop kills every running job, not only the one started last on the shared slot', async () => {
+  const f = fakePanel();
+  f.st.run('py', ['exam.py'], null, null).catch(() => {});
+  await f.tick(); await f.tick();
+  f.st.run('py', ['channel_info.py'], null, null).catch(() => {});   // gunluk kanal yenilemesi deneme surerken gelir
+  await f.tick(); await f.tick();
+  const jobs = f.spawned.filter((p) => f.script(p));
+  assert.deepStrictEqual(jobs.map(f.script), ['exam.py', 'channel_info.py']);
+  assert.strictEqual(f.st.isRunning(), true);
+  f.st.stop();
+  assert.deepStrictEqual(f.killed().sort(), jobs.map((p) => p.pid).sort());
+});
+
+test('a voice call does not open a second model while every feature is being tried or repaired', async () => {
+  const f = fakePanel();
+  f.st.run('py', ['exam.py'], null, null).catch(() => {});
+  await f.tick(); await f.tick();
+  assert.strictEqual(await f.st.phone(0), false);
+  assert.strictEqual(f.spawned.filter((p) => f.script(p) === 'llm.py').length, 0);
+  const g = fakePanel();
+  let done;
+  g.st.alone(() => new Promise((r) => { done = r; }));
+  await g.tick(); await g.tick(); await g.tick();
+  assert.strictEqual(await g.st.phone(0), false);
+  assert.strictEqual(g.spawned.length, 0);
+  done();
+});

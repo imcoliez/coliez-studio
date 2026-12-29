@@ -354,6 +354,7 @@
         show(Object.assign({}, m, { frame, raw, pic, mask, saved: pic, out: path.join(dir, n.replace(/\.json$/i, '.jpg')), grab: null }));
       } catch (e) { window.ACF.log('⚠ ' + T('Kapak açılamadı: ') + n); }
     }
+    if (!covers.length) throw new Error(T('Kapak açılamadı: ') + names.join(', '));
     return covers.length;
   }
 

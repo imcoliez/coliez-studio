@@ -180,6 +180,21 @@ function Sort-Urls([string[]]$Urls) {
   return @(@($Urls | Where-Object { Get-KitFile $_ }) + @($Urls | Where-Object { -not (Get-KitFile $_) }))
 }
 
+# Aynı anda tek kurulum (ikinci Kur.bat, panel + kurulum programı): ikisi aynı parça dosyalarını yazıyor, biri ötekinin
+# kurmakta olduğu ortamı siliyordu. İkincisi bekler; kilit, süreç kapanınca Windows tarafından bırakılır.
+function Lock-Setup {
+  $h = [Security.Cryptography.SHA256]::Create()
+  try { $id = ([BitConverter]::ToString($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($RT.ToLowerInvariant()))) -replace '-', '').Substring(0, 16) } finally { $h.Dispose() }
+  $m = New-Object Threading.Mutex($false, "Local\ColiezStudioKurulumBetik-$id")
+  try {
+    if (-not $m.WaitOne(0)) {
+      Say '  Başka bir kurulum sürüyor, onun bitmesi bekleniyor...' '  Another setup is running, waiting for it to finish...'
+      [void]$m.WaitOne()
+    }
+  } catch [Threading.AbandonedMutexException] { }   # öteki kurulum kapatılmış: kilit artık bizim
+  $global:ColiezSetupLock = $m
+}
+
 # 5 sn'lik https denemesi: internet yoksa kurulum dakikalarca beklemeden açıkça söyler
 function Test-Online {
   if (@(Get-KitDirs).Count) { return $true }   # her şey yedek klasöründe

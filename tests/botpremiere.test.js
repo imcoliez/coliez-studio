@@ -35,3 +35,11 @@ test('kisa proje sorulari modelsiz cevaplanir, digerleri modele kalir', () => {
   for (const k of ['imleci nasıl oynatırım', 'selam', 'bu video niye kısa', 'warband kaç yılında çıktı', '']) assert.equal(P.quick(k, d), null, k);
   assert.equal(P.quick('imleç nerede', null), null);
 });
+
+test('isaretin adi zaman yazisindan arta kalandir', async () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path'), sent = [];
+  const window = { ACF: { T: (x) => x, evalJSX: async (c) => { sent.push(c); return 'OK'; } } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/botpremiere.js'), 'utf8'), { window, setTimeout });
+  const ok = { '12:30': '""', '5 dakika': '""', '12 dakika 30 saniye': '""', "5 dk'ya": '""', '1:05 giriş': '"giriş"', "12:30'a mola": '"mola"', '2 dakika: en komik an': '"en komik an"', 'en komik an': '"en komik an"' };
+  for (const [v, note] of Object.entries(ok)) { sent.length = 0; await window.ACPRE.mark(v); assert.equal(sent[0].replace(/^botMark\([-\d.]+,|\)$/g, ''), note, v); }
+});

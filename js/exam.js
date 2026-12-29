@@ -28,7 +28,8 @@
     b.onclick = repair; box.appendChild(b);
   }
   const free = () => {
-    if (!going && !A.isBusy() && !st.isRunning()) return true;
+    const on = (x) => !!(x && x.isRunning());   // duraklatilan 'Hepsini yap' ve toplu is de sayilir
+    if (!going && !A.isBusy() && !st.isRunning() && !on(window.ACALL) && !on(window.ACBATCH)) return true;
     log('ℹ ' + T('Panelde bir iş sürüyor, bitince dene.'));
     return false;
   };
@@ -62,5 +63,5 @@
     draw(rows(saved()));
   }
   draw(rows(saved()));
-  window.ACEXAM = { start, repair };
+  window.ACEXAM = { start, repair, isRunning: () => going };
 })();

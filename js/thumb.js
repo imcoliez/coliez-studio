@@ -162,18 +162,21 @@
   }
   // Yatay kaynak: tam kare doldurulur (kirpilir). Dikey kaynak (telefon kaydi): ortadan kirpmak kafayi / yaziyi keserdi,
   // goruntunun tamami bulanik arka planin ortasina oturtulur.
+  // Tek resimde -ss kare vermez (-loop gerekir); RGB resim de tam aralik istenmeden jpg'e yazilamaz (js/viral.js ile ayni)
+  const STILL = /\.(webp|png|jpe?g|bmp|tiff?)$/i, JPG_PIX = ',format=yuvj420p';
+  const frameInput = (media, at) => [...(STILL.test(media) ? ['-loop', '1'] : ['-ss', at.toFixed(3)]), '-i', media];
   async function frameFilter(media, input, outLabel) {
     const pr = await A.probeMedia(media);
     const portrait = !!(pr && pr.video && pr.video.h > pr.video.w);
-    if (!portrait) return `[${input}]scale=${TW}:${TH}:force_original_aspect_ratio=increase,crop=${TW}:${TH}[${outLabel}]`;
+    if (!portrait) return `[${input}]scale=${TW}:${TH}:force_original_aspect_ratio=increase,crop=${TW}:${TH}${JPG_PIX}[${outLabel}]`;
     return `[${input}]split[${outLabel}b][${outLabel}f];[${outLabel}b]scale=${TW}:${TH}:force_original_aspect_ratio=increase,crop=${TW}:${TH},boxblur=20:2,eq=brightness=-0.08[${outLabel}g];` +
-      `[${outLabel}f]scale=-2:${TH}[${outLabel}p];[${outLabel}g][${outLabel}p]overlay=(W-w)/2:0[${outLabel}]`;
+      `[${outLabel}f]scale=-2:${TH}[${outLabel}p];[${outLabel}g][${outLabel}p]overlay=(W-w)/2:0${JPG_PIX}[${outLabel}]`;
   }
   async function grabFrame(vr, t, file, later) {
     const p = U.piecesOf(vr.pic || vr.f.clips, t, t + 0.1)[0];
     if (!p) throw new Error(T('Bu aralıkta klip yok.'));
     try { fs.unlinkSync(file); } catch (e) { /* yok */ }   // ffmpeg bos donerse onceki karenin dosyasi bu kare sanilmasin
-    const r = await A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', '-ss', Math.max(0, p.m0 + (later || 0)).toFixed(3), '-i', p.media,
+    const r = await A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', ...frameInput(p.media, Math.max(0, p.m0 + (later || 0))),
       '-filter_complex', await frameFilter(p.media, '0:v', 'o'), '-map', '[o]', '-frames:v', '1', '-q:v', '2', file]);
     if (r.code !== 0 || !fs.existsSync(file)) throw new Error(T('Kare alınamadı: ') + String(r.text).slice(-200));
     return file;
@@ -187,15 +190,15 @@
       if (!p) continue;
       const k = idx.length, file = `${base}_${i}.jpg`;
       try { fs.unlinkSync(file); } catch (e) { /* yok: yarida kalan calismanin karesi bu kare sanilmasin */ }
-      ins.push('-ss', p.m0.toFixed(3), '-i', p.media);
+      ins.push(...frameInput(p.media, p.m0));
       fc.push(await frameFilter(p.media, `${k}:v`, `o${k}`));
       outs.push('-map', `[o${k}]`, '-frames:v', '1', '-q:v', '2', file);
       idx.push([i, file]);
     }
     if (!idx.length) return files;
     const r = await A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', ...ins, '-filter_complex', fc.join(';'), ...outs]);
-    if (r.code !== 0) { // bir aday bozuksa tek tek (eski yol)
-      for (const [i, file] of idx) { try { files[i] = await grabFrame(vr, times[i], file); } catch (e) { /* aday atlanir */ } }
+    if (r.code !== 0) { // bir aday bozuksa tek tek (eski yol); Durdur'da yeni ffmpeg acilmaz
+      for (const [i, file] of idx) { checkCancel(); try { files[i] = await grabFrame(vr, times[i], file); } catch (e) { /* aday atlanir */ } }
       return files;
     }
     for (const [i, file] of idx) if (fs.existsSync(file)) files[i] = file;
@@ -667,29 +670,34 @@
     d.big = buf.length > YT_MAX_BYTES;
     return file;
   }
+  const warnBig = () => { if (thumbs.some((d) => d.big)) log('⚠ ' + T('Bazı kapaklar 2 MB\'tan büyük (YouTube sınırı): Kayıt biçimini JPG yap.')); };
   function saveAll() {
     if (!thDir || !thumbs.length) return [];
     const files = thumbs.map(saveThumb).filter(Boolean);
-    if (thumbs.some((d) => d.big)) log('⚠ ' + T('Bazı kapaklar 2 MB\'tan büyük (YouTube sınırı): Kayıt biçimini JPG yap.'));
+    warnBig();
     return files;
   }
   function exportPicked() {
     if (!thDir) return [];
+    const files = [];
     thumbs.forEach((d) => {
-      if (d.exp) { writeThumb(d); d.saved = true; return; }
+      if (d.exp) { files.push(writeThumb(d)); d.saved = true; return; }
       if (!d.saved) return;
       d.saved = false;   // secimden cikarilan: bu calismada yazilan dosyasi da kalkar
       for (const x of ['png', 'jpg']) { try { fs.unlinkSync(fileOf(d, x)); } catch (e) { /* yok */ } }
     });
     pickUi();
-    return saveAll();
+    warnBig();
+    return files;
   }
   let saveTimer = null;
   const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveAll, 700); };
   // Kaydirici surerken yalnizca secili kapak cizilir, digerleri durunca: 10 kapak her adimda bastan cizilmez
   let restTimer = null;
   const REST_WAIT = 160;
+  let resetting = false;   // ayarlar sifirlanirken her ayar icin ayri cizilmez, sonunda bir kez
   const rerenderAll = () => {
+    if (resetting) return;
     readSettings();
     if (thumbs[selected]) render(thumbs[selected].cv, thumbs[selected]);
     clearTimeout(restTimer);
@@ -963,6 +971,7 @@
   U.showVal('th_tint', (v) => (+v > 0 ? T('sıcak') + ' ' : +v < 0 ? T('soğuk') + ' ' : '') + Math.abs(+v));
   readSettings();
   $('th_setreset').onclick = () => {
+    resetting = true;
     for (const id of SET_IDS) {
       const e = $(id);
       if (e.type === 'checkbox') e.checked = e.defaultChecked;
@@ -970,6 +979,8 @@
       else e.value = e.defaultValue;
       e.dispatchEvent(new Event(e.type === 'checkbox' || e.tagName === 'SELECT' ? 'change' : 'input'));
     }
+    resetting = false;
+    rerenderAll();
   };
   // Secili kapagin karesini ileri / geri al
   let shifting = false;   // art arda basinca iki is ayni dosyaya yazmasin

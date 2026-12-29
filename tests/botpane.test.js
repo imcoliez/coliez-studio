@@ -134,3 +134,29 @@ test('sırada birden çok görselli mesaj varsa hepsi sırayla sorulur, hiçbiri
   for (let i = 1; i < 3; i++) { for (let n = 0; n < 40 && w.talks.length <= i; n++) { w.seen(); await tick(); } assert.equal(w.talks.length, i + 1, `${i}. soru`); w.talks[i].res({ asama: 'tamam', metin: `Cevap ${i}` }); await tick(20); }
   assert.deepEqual(w.saved()[0].msgs.filter((m) => m.role === 'user').map((m) => m.content), ['bana uzun bir hikaye anlat', 'bu kapak nasıl', 'peki bu nasıl']);
 });
+
+test('mikrofon dinlerken yazılı soru sorulduysa söylenen söz kaybolmaz, sırasını bekler', async () => {
+  const w = chat(), run = w.window.ACSTUDIO.run;
+  let heard;
+  w.window.ACSTUDIO.run = (py, a, ...more) => (a[0] === 'dictate.py' ? new Promise((r) => { heard = r; }) : run(py, a, ...more));
+  w.bot.show(true); w.bot.listen();
+  w.$('bot_text').value = 'bana uzun bir hikaye anlat'; w.$('bot_send').onclick(); w.seen(); await tick();
+  heard({ asama: 'tamam', metin: 'bir de fıkra anlat' }); await tick();
+  assert.match(w.$('bot_list').textContent, /bir de fıkra anlat/);
+  w.talks[0].res({ asama: 'tamam', metin: 'Hikaye bitti.' });
+  for (let n = 0; n < 60 && w.talks.length < 2; n++) { await tick(); w.seen(); }
+  assert.equal(w.talks.length, 2);
+  assert.deepEqual(w.saved()[0].msgs.map((m) => m.content), ['bana uzun bir hikaye anlat', 'Hikaye bitti.', 'bir de fıkra anlat']);
+});
+test('onay bekleyen sohbet silinince iş "sürüyor" diye kalmaz (kendiliğinden mesajlar susmasın)', async () => {
+  for (const wipe of [(w) => w.$('bot_wipe').onclick(), (w) => w.bot.rightClick({ closest: (s) => (s === '.botchat' ? { dataset: { id: w.saved()[0].id } } : null) }).find((x) => x.del).f()]) {
+    const w = chat();
+    w.window.ACBOTACTS.prepare = () => [{ id: 'x', name: 'x', deger: '', risky: true }];
+    w.bot.show(true); w.bot.ask('10 kapak yap'); await tick();
+    assert.equal(w.bot.acting(), true);
+    wipe(w); await tick();
+    assert.equal(w.bot.acting(), false);
+    assert.deepEqual(w.saved(), []);
+    assert.doesNotMatch(w.$('bot_list').textContent, /dokunmadım/);
+  }
+});

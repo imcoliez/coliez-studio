@@ -47,6 +47,7 @@ MUTED = 'Mikrofondan hiç ses gelmiyor. Kapalı olabilir ya da Windows Ayarlar >
 NO_VOICE = 'Ses duyulmadı. Mikrofona biraz daha yakın konuşup yeniden dene.'
 
 
+NO_MODEL = 'Ses yazıya dökülemedi: konuşma modeli açılmadı. Kurulumu çalıştır.'
 WAIT = 'BEKLE '
 
 
@@ -241,6 +242,12 @@ def main():
                 hear(a, line.strip(), box)
             except Failed as e:
                 say(asama='hata', mesaj=str(e))
+            except BaseException as e:  # noqa: BLE001
+                if box.get('error') is not e:
+                    raise
+                print(e, file=sys.stderr, flush=True)     # panel sessizce yeniden yeniden baslatiyordu: soylenir, sonraki denemede model bastan yuklenir
+                say(asama='hata', mesaj=NO_MODEL)
+                return
         return
     try:
         hear(a, a.stop, box)

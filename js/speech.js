@@ -73,11 +73,13 @@
   // Uzatilmis yazim: "ammına" -> "amına", "siktirrr" -> "siktir", "fuuuck" -> "fuck"
   const collapse = (w) => w.replace(/(\p{L})\1+/gu, '$1');
 
+  // Yildizla sarilmis sahne notu ("*Müzik*", "*gülme") kufur degildir
+  const NOTE = /^[^\p{L}*]*(\*{1,2})\p{L}[^*]*\1?[^\p{L}*]*$/u;
   // Whisper bazen kufuru kendisi yildizlar ("s***"): onu da kufur say.
   // Kelime hem oldugu gibi hem harf tekrarlari sadelestirilerek denenir; istisna ikisinden birine uyarsa kufur degildir.
   function isProfane(word, rules) {
     const raw = String(word || '');
-    if (/\p{L}\*+/u.test(raw)) return true;
+    if (/\p{L}\*+/u.test(raw) && !NOTE.test(raw)) return true;
     const w = cleanWord(raw).replace(/\*/g, '');
     if (!w) return false;
     const forms = [w, collapse(w)];

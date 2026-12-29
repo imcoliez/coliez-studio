@@ -90,11 +90,14 @@
     const x = [];
     for (let j = Math.max(0, i - QUIET.around * bw), n = Math.min(db.length, i + (QUIET.around + 1) * bw); j < n; j += 3) if (db[j] > -99) x.push(db[j]);
     if (!x.length) return -60;
-    x.sort((a, b) => a - b);
-    return x[Math.floor(x.length * 0.1)];
+    const sorted = Float32Array.from(x).sort(); // karsilastirma islevli siralamadan cok daha hizli, sonuc ayni
+    return sorted[Math.floor(sorted.length * 0.1)];
   }
+  // blok tabanlari ses basina saklanir: binlerce parcali timeline'da her parca ayni olcumu yinelemesin
+  const floorsOf = new WeakMap();
   function quietSpeech(db, cuts) {
-    const bw = Math.round(QUIET.blockSec / WIN), floors = new Map(), found = [];
+    const bw = Math.round(QUIET.blockSec / WIN), floors = floorsOf.get(db) || new Map(), found = [];
+    floorsOf.set(db, floors);
     const floorAt = (i) => {
       const k = Math.floor(i / bw);
       if (!floors.has(k)) floors.set(k, localFloor(db, k * bw, bw));
@@ -141,18 +144,25 @@
   const FRE = new Float64Array(NFFT), FIM = new Float64Array(NFFT);
   // xw (FRF ornek, pencereli) -> guc spektrumu P[0..NFFT/2)
   function powerSpectrum(xw, P) {
-    for (let i = 0; i < NFFT; i++) { FRE[BREV[i]] = i < FRF ? xw[i] : 0; FIM[BREV[i]] = 0; }
-    for (let size = 2; size <= NFFT; size <<= 1) {
+    const re = FRE, im = FIM;
+    for (let i = 0; i < NFFT; i++) { const r = BREV[i]; re[r] = i < FRF ? xw[i] : 0; im[r] = 0; }
+    for (let i = 0; i < NFFT; i += 2) { // ilk asama: carpan 1, carpim gerekmez
+      const tr = re[i + 1], ti = im[i + 1], x = re[i], y = im[i];
+      re[i + 1] = x - tr; im[i + 1] = y - ti; re[i] = x + tr; im[i] = y + ti;
+    }
+    // ayni carpani kullanan kelebekler art arda: sonuc birebir ayni, ~3 kat hizli (uzun videoda dolgu taramasi)
+    for (let size = 4; size <= NFFT; size <<= 1) {
       const half = size >> 1, step = NFFT / size;
-      for (let start = 0; start < NFFT; start += size) {
-        for (let k = 0, t = 0; k < half; k++, t += step) {
-          const i = start + k, j = i + half;
-          const tr = FRE[j] * FCOS[t] - FIM[j] * FSIN[t], ti = FRE[j] * FSIN[t] + FIM[j] * FCOS[t];
-          FRE[j] = FRE[i] - tr; FIM[j] = FIM[i] - ti; FRE[i] += tr; FIM[i] += ti;
+      for (let k = 0, t = 0; k < half; k++, t += step) {
+        const c = FCOS[t], s = FSIN[t];
+        for (let i = k; i < NFFT; i += size) {
+          const j = i + half, u = re[j], w = im[j];
+          const tr = u * c - w * s, ti = u * s + w * c, x = re[i], y = im[i];
+          re[j] = x - tr; im[j] = y - ti; re[i] = x + tr; im[i] = y + ti;
         }
       }
     }
-    for (let k = 0; k < NFFT / 2; k++) P[k] = FRE[k] * FRE[k] + FIM[k] * FIM[k];
+    for (let k = 0; k < NFFT / 2; k++) P[k] = re[k] * re[k] + im[k] * im[k];
   }
 
   // Seviyeler: siki = konusmayi yememek icin en temkinli

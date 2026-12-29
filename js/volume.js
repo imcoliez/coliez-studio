@@ -28,6 +28,9 @@
   function watch(a) {
     if (!a || !a.addEventListener || known.has(a)) return a;
     known.add(a);
+    // susturulan sesin play()'i reddedilmesin: cagiran "Ses calinamadi" diye hata yazdiriyordu
+    const start = a.play;
+    if (start) a.play = function () { if (away) return Promise.resolve(); const p = start.apply(a, arguments); return p && p.catch ? p.catch((e) => { if (!e || e.name !== 'AbortError') throw e; }) : p; };
     a.addEventListener('play', () => { if (away) { a.pause(); return; } live.add(a); if (!timer) { head = null; timer = setInterval(poll, POLL); } });
     ['pause', 'ended'].forEach((n) => a.addEventListener(n, () => live.delete(a)));
     return a;

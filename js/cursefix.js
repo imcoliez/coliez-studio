@@ -16,6 +16,7 @@
   const VOWEL = 'aeıioöuü', KIN = {};
   ['bp', 'dt', 'kgğ', 'cçj', 'sşz', 'vf', 'mn'].forEach((g) => [...g].forEach((c) => { KIN[c] = g[0]; }));
   const bones = (w) => [...w].filter((c) => !VOWEL.includes(c)).map((c) => KIN[c] || c).join('').replace(/(.)\1+/g, '$1');
+  const BONES = CURSES.map(bones);   // supheli her soz icin yeniden hesaplanmasin
   const DOUBT = 0.6, PHRASE = ['amına koyayım', 'amına koyim', 'amına koydum'], DOUBT_CURSE = 0.6, MAX_ITEMS = 60, CTX = 7;
   const CLEAR = 1, GAIN_NEW = 2, GAIN_PHRASE = 1.5, GAIN_OUT = 1.5, GAIN_SAME = 0.5;   // log olasilik payi: yeni kufur yazmak en zoru
 
@@ -38,7 +39,7 @@
     if (bad) return p < DOUBT_CURSE ? (TWINS[w] || []) : [];
     if (p >= DOUBT || w.length < 3 || PLAIN.test(w)) return [];
     const b = bones(w);
-    return b.length < 2 ? [] : CURSES.filter((c) => c !== w && bones(c) === b && Math.abs(c.length - w.length) <= 2 && c[0] === w[0]);
+    return b.length < 2 ? [] : CURSES.filter((c, i) => c !== w && BONES[i] === b && Math.abs(c.length - w.length) <= 2 && c[0] === w[0]);
   }
   // 'Ama ne koyup' / 'yanına koyayım': iki uc soze dagilmis 'amına koyayım'. Donus: kac kelime (0: degil)
   function phrase(ws, k) {

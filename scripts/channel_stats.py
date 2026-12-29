@@ -164,7 +164,9 @@ def collect(ch, ytdlp, out, lang):
         raise RuntimeError('Kanal istatistikleri alınamadı. İnternet bağlantını kontrol et.')
     same = old if old.get('id') == cid and cid else {}
     listed = bool(longs)
-    longs, shorts = merge(rss, longs) if longs or rss else (same.get('uzun', []), same.get('shorts', []))
+    if not listed:      # yt-dlp okunamadi: RSS'teki son 15 video kayitli uzun listenin yerine gecmez, ustune eklenir
+        longs = same.get('uzun', [])
+    longs, shorts = merge(rss, longs) if listed or rss else (longs, same.get('shorts', []))
     if not rss and listed:
         # YouTube'un RSS adresi calisan kanalda da 404 donebiliyor: "Kanal bulunamadi" yazilmaz, Shorts da bos kalmaz
         errors[:] = [e for e in errors if not e.startswith('rss:')]

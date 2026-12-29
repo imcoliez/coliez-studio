@@ -193,8 +193,13 @@ function Join-Tmp([string]$Path, [int64]$Len) {
   if ($add -gt 0 -and $fits) {
     if ($have -eq 0) { Move-Item $tmp $Path -Force }   # ilk deneme: kopyalamadan yerine taşı
     else {
-      $o = New-Object IO.FileStream($Path, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::None, 1MB)
-      try { $i = [IO.File]::OpenRead($tmp); try { $i.CopyTo($o, 1MB) } finally { $i.Dispose() } } finally { $o.Dispose() }
+      $o = New-Object IO.FileStream($Path, [IO.FileMode]::Open, [IO.FileAccess]::Write, [IO.FileShare]::None, 1MB)
+      try {
+        [void]$o.Seek(0, [IO.SeekOrigin]::End)
+        $i = [IO.File]::OpenRead($tmp)
+        # yazma yarıda kalırsa (disk doldu) parça eski boyuna kırpılır: yarım ek sonraki denemede iki kez eklenirdi
+        try { $i.CopyTo($o, 1MB); $o.Flush() } catch { try { $o.SetLength($have) } catch { }; throw } finally { $i.Dispose() }
+      } finally { $o.Dispose() }
     }
   }
   Remove-Item $tmp -Force -ErrorAction SilentlyContinue
@@ -625,6 +630,7 @@ if ($noteText) { Say "  Not: $($script:Note[0])" "  Note: $($script:Note[1])" }
 Say "Ekran kartı: $($gpu.name) → $kind" "Graphics card: $($gpu.name) → $kind"
 Say "İndirilecek: ~$dlGb GB · Gereken disk: ~$diskGb GB · Boş: $freeGb GB ($($drive.Name):)" "Download: ~$dlGb GB · Disk needed: ~$diskGb GB · Free: $freeGb GB ($($drive.Name):)"
 if ($Check) { exit 0 }
+Lock-Setup
 # Yer yalnızca isteğe bağlı parçalara yetmiyorsa ya da internet yokken yalnızca onlar eksikse: kurulum onlarsız sürer
 $offline = ($coreDl -eq 0 -and ($paintDl + $ttsDl) -gt 0 -and $Curl -and -not (Test-Online))
 if ($ttsDl -gt 0 -and $freeGb -lt $diskGb + 1 -and ($coreDl -eq 0 -or $freeGb -ge $coreDiskGb + 1)) { $script:Tts = 'space' }

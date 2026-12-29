@@ -52,6 +52,14 @@
     if (/\bfps\b|çözünürlü|resolution/.test(s) && !/oyun|düş|alam|olmalı|gta|game|drop/.test(s) && (/sequence|sekans|proje|video|timeline|bu |premiere/.test(s) || s.split(/\s+/).length <= 3)) return ['Sequence {0}, {1} fps.', `${n.w}x${n.h}`, n.fps];
     return null;
   }
+  // Isaretin adi: yazinin basindaki zaman ("5 dakika", "1:05'e") atildiktan sonra kalan
+  const LEAD = /^\s*(?:\d+(?::\d+)+(?:\s*['’]?\p{L}{1,2}(?=\s|$))?|\d+(?:[.,]\d+)?(?:\s*(?:(?:saniye|saat|dakika)\p{L}{0,3}|(?:sn|dk|sa|seconds?|sec|minutes?|min|hours?|s|h|m)(?:['’]\p{L}{1,3})?)(?![\p{L}'’])|\s*['’]?\p{L}{1,2}(?=\s|$))?)/iu;
+  function markName(v) {
+    let s = String(v), first = true;
+    // ilk parca ciplak sayi olabilir; sonrakiler yalnizca birimli zaman ("12 dakika 30 saniye")
+    for (let m = LEAD.exec(s); m && (first || /(?:saniye|saat|dakika|sn|dk|sec|min|hour)/i.test(m[0])); m = LEAD.exec(s)) { s = s.slice(m[0].length); first = false; }
+    return s.replace(/^[\s:,.\-]+/, '').trim();
+  }
   const pure = { seconds, text, at, quick };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof window === 'undefined' || !window.ACF) return;
@@ -69,7 +77,7 @@
   window.ACPRE = {
     state, text, answer,
     go: (v) => call(`botGo(${time(v)})`),
-    mark: (v) => { const s = seconds(v), note = s === null ? v : String(v).replace(/^\s*\d[\d:]*(?:\s*['’]?[\p{L}]{1,2}(?=\s|$))?/u, '').trim(); return call(`botMark(${s === null ? -1 : s},${JSON.stringify(String(note || '').slice(0, 80))})`); },
+    mark: (v) => { const s = seconds(v), note = s === null ? v : markName(v); return call(`botMark(${s === null ? -1 : s},${JSON.stringify(String(note || '').slice(0, 80))})`); },
     save: () => call('botSave()'),
     open: (v) => { if (!v) throw new Error(T('Açılacak sequence adını yaz.')); return call(`botOpen(${JSON.stringify(String(v))})`); }
   };

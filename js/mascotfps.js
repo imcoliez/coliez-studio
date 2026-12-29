@@ -14,14 +14,15 @@
     }
     return n;
   }
-  if (typeof window === 'undefined') { module.exports = { drive }; return; }   // panelde de 'module' vardir: test ortami pencerenin yoklugundan anlasilir
+  // oyun masasi (.oyun) disarida: oradakileri js/oyun-vitrin.js yurutur, ikisi birden yurutunce iki kat hizli oynuyordu
+  const figure = (a) => { const t = a.effect && a.effect.target; return !!(t && t.closest && t.closest('svg') && !t.closest('.oyun')); };
+  if (typeof window === 'undefined') { module.exports = { drive, figure }; return; }   // panelde de 'module' vardir: test ortami pencerenin yoklugundan anlasilir
   const d = root.document, mine = new WeakSet();
   if (!d.getAnimations) return;
   let last = Date.now();
-  const inFigure = (a) => { const t = a.effect && a.effect.target; return !!(t && t.closest && t.closest('svg')); };
   function tick() {
     const now = Date.now(), dt = Math.min(MAX_GAP, now - last); last = now;
-    if (!d.hidden) drive(d.getAnimations().filter(inFigure), mine, dt);
+    if (!d.hidden) drive(d.getAnimations().filter(figure), mine, dt);
     setTimeout(tick, root.ACF && root.ACF.isBusy() ? BUSY_MS : d.hasFocus() ? STEP_MS : AWAY_MS);
   }
   tick();

@@ -77,3 +77,22 @@ test('render: the file is measured again even when the same name was rendered be
   assert.match(src, /probeAgain\(out\);[^\n]*\n\s*const got = await A\.probeMedia\(out\)/);
   assert.match(src, /probeAgain\(tmp\);\s*const okLen/);
 });
+test('batch: Stop pressed between a finished video and its render does not start the render', async () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path'), els = {}, rendered = [];
+  const el = () => ({ style: {}, addEventListener() {}, appendChild() {}, checked: false });
+  const $ = (id) => els[id] || (els[id] = el());
+  let busy = false;
+  const A = { $, T: (x) => x, log() {}, fmt: String, isBusy: () => busy, isCancelled: () => false, resetCancel() {}, ensureSeq: async () => {}, playDone() {}, sourceJob: async (fn) => { await fn(); } };
+  const window = {
+    ACF: A, ACTOOLS_UI: { bindPrefs() {}, el, jsx: async () => [] },
+    ACRENDER: { render: async () => { rendered.push(1); return { file: 'x.mp4' }; } },
+    ACALL: { isRunning: () => false, runAll: async () => { busy = true; setTimeout(() => { $('ba_stop').onclick(); busy = false; }, 20); return { seqId: 's', bad: 0 }; } }
+  };
+  A.evalJSX = async () => JSON.stringify({ list: [{ id: 's', name: 'v', len: 5, open: true }] });
+  $('ba_render').checked = true;
+  $('stop').onclick = () => {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/batch.js'), 'utf8'), { window, require, setTimeout, document: { createElement: el } });
+  await window.ACBATCH.scan();
+  await window.ACBATCH.run();
+  assert.equal(rendered.length, 0);
+});

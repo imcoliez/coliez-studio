@@ -44,3 +44,23 @@ test('sound balancing is gone everywhere: no step changes the sound level of the
   for (const f of ['index.html', 'js/allinone.js', 'js/finalcheck.js', 'js/i18n.js', 'jsx/tools.jsx', 'README.md']) assert.doesNotMatch(read(f), /all_even|fc_even|ACLOUD|loudness\.js|toolLevel|Sesi dengele|Ses dengeleme'/, f);
   assert.ok(!fs.existsSync(path.join(__dirname, '../js/loudness.js')));
 });
+// Premiere'e gecince susturulan ses, cagiran tarafta "Ses calinamadi: play() was interrupted by pause()" hatasi yazdiriyordu
+test('a hushed sound never makes play() fail for the caller', async () => {
+  const vm = require('vm'), on = {};
+  const root = { addEventListener: (n, f) => { on[n] = f; } };
+  const sb = { window: root, WeakSet, Set, setInterval: () => 1, clearInterval: () => {} };
+  vm.createContext(sb); vm.runInContext(read('js/volume.js'), sb);
+  // tarayici gibi: ses yuklenirken pause() gelirse bekleyen play() AbortError ile reddedilir
+  const player = () => { const ev = {}; let fail = null; const a = { started: 0, addEventListener: (n, f) => { ev[n] = f; }, play() { a.started++; const p = new Promise((res, rej) => { fail = rej; }); ev.play(); return p; }, pause() { if (fail) { fail(Object.assign(new Error('interrupted by pause()'), { name: 'AbortError' })); fail = null; } } }; return a; };
+  on.blur();
+  const late = root.ACVOL.watch(player());
+  await late.play();
+  assert.equal(late.started, 0, 'kisi Premiere\'deyken hic baslamaz');
+  on.pointerdown();
+  const loading = root.ACVOL.watch(player()), p = loading.play();
+  on.blur();
+  await p;
+  const broken = root.ACVOL.watch({ addEventListener: () => {}, play: () => Promise.reject(Object.assign(new Error('bozuk dosya'), { name: 'NotSupportedError' })), pause: () => {} });
+  on.pointerdown();
+  await assert.rejects(broken.play(), /bozuk dosya/, 'gercek hata yine soylenir');
+});

@@ -812,12 +812,15 @@
   const STILL_PROBE = 0.5;   // sn
   const COVER_SPARE = [0.4, 0.7];
   const COVER_SPREAD = [-0.8, 0, 0.7];   // her vurgu aninin cevresinde: en net kare secilir
+  // Tek resimde -ss kare vermez (-loop gerekir); RGB resim de tam aralik istenmeden jpg'e yazilamaz
+  const frameInput = (p, at) => [...(STILL.test(p.media) ? ['-loop', '1'] : ['-ss', at.toFixed(3)]), '-i', p.media];
+  const JPG_PIX = ',format=yuvj420p';
   // Klibin t anindaki dikey kare (Shorts kadraji, altyazisiz)
   async function grabVertical(t, file, clips) {
     const C = window.ACSHCOVER, p = piecesOf(clips || picOf(vrState), t, t + 0.1)[0];
     if (!p) return null;
     const vf = X.shortsFilter({ w: C.CW, h: C.CH, mode: $('vr_bg').value, zoom: (+$('vr_zoom').value || 100) / 100, fx: +$('vr_focus').value / 100, input: '0:v' });
-    const r = await A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', '-ss', p.m0.toFixed(3), '-i', p.media, '-filter_complex', vf + '[o]', '-map', '[o]', '-frames:v', '1', '-q:v', '2', file]);
+    const r = await A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', ...frameInput(p, p.m0), '-filter_complex', vf + JPG_PIX + '[o]', '-map', '[o]', '-frames:v', '1', '-q:v', '2', file]);
     return r.code === 0 && fs.existsSync(file) ? file : null;
   }
   // Birden cok dikey kare TEK ffmpeg sureciyle (her kare ayri giris + cikis): kare basina surec acmaktan hizli
@@ -827,13 +830,13 @@
       const p = piecesOf(clips || picOf(vrState), x.t, x.t + 0.1)[0];
       if (!p) return;
       const k = got.length * 2;
-      ins.push('-ss', p.m0.toFixed(3), '-i', p.media);
-      fc.push(X.shortsFilter({ w: C.CW, h: C.CH, mode: $('vr_bg').value, zoom: (+$('vr_zoom').value || 100) / 100, fx: +$('vr_focus').value / 100, input: `${k}:v` }) + `[o${k}]`);
+      ins.push(...frameInput(p, p.m0));
+      fc.push(X.shortsFilter({ w: C.CW, h: C.CH, mode: $('vr_bg').value, zoom: (+$('vr_zoom').value || 100) / 100, fx: +$('vr_focus').value / 100, input: `${k}:v` }) + JPG_PIX + `[o${k}]`);
       outs.push('-map', `[o${k}]`, '-frames:v', '1', '-q:v', '2', x.file);
       // yarim saniye sonrasi kucuk boy: goruntu hic degismediyse kare menu / harita / yukleme ekranidir
       x.probe = x.file.replace(/\.jpg$/i, '_s.jpg');
-      ins.push('-ss', (p.m0 + STILL_PROBE).toFixed(3), '-i', p.media);
-      fc.push(X.shortsFilter({ w: C.CW, h: C.CH, mode: $('vr_bg').value, zoom: (+$('vr_zoom').value || 100) / 100, fx: +$('vr_focus').value / 100, input: `${k + 1}:v` }) + `,scale=108:192[o${k + 1}]`);
+      ins.push(...frameInput(p, p.m0 + STILL_PROBE));
+      fc.push(X.shortsFilter({ w: C.CW, h: C.CH, mode: $('vr_bg').value, zoom: (+$('vr_zoom').value || 100) / 100, fx: +$('vr_focus').value / 100, input: `${k + 1}:v` }) + `,scale=108:192${JPG_PIX}[o${k + 1}]`);
       outs.push('-map', `[o${k + 1}]`, '-frames:v', '1', '-q:v', '2', x.probe);
       got.push(x);
     });
@@ -897,7 +900,9 @@
     // Islemcide calisan model kodlamayi yavaslatir: orada eskisi gibi sonda yazilir
     const st = window.ACSTUDIO, slowAi = () => !window.ACMETA || !st || !st.P || /[\\/]cpu[\\/]/i.test(st.P.llama());
     let tallErr = null;
-    const tall = slowAi() ? null : describeShorts(dir, game, items).catch((e) => { tallErr = e; });
+    // daha once cikmis Shorts'lar da listede: tek Shorts yeniden cikarilinca ortak aciklama yalnizca onu anlatmasin
+    const described = () => vrState.items.filter((it) => it.base && fs.existsSync(path.join(dir, it.base + '.mp4')));
+    const tall = slowAi() ? null : describeShorts(dir, game, vrState.items.filter((it) => items.includes(it) || described().includes(it))).catch((e) => { tallErr = e; });
     if (hooks && hooks.ready) hooks.ready();   // yazi modeli bosta: baska yazi isi Shorts kodlanirken yurur
     // ekran karti kodlayicisinda 2 Shorts ayni anda, libx264'te tek tek (x264 zaten tum cekirdekleri kullanir)
     const encRef = await pickEncoder();
@@ -941,7 +946,8 @@
     };
     // Durdur'da ya da hicbiri olmayinca digerleri yeni is almaz; hepsi bitince hata iletilir
     await Promise.all(Array.from({ length: conc }, () => worker().catch((e) => { if (!firstErr) firstErr = e; })));
-    if (firstErr) throw firstErr;
+    // hata ile bitiyorsa suren aciklama sahipsiz kalmasin (Durdur'da surec zaten kapatilir)
+    if (firstErr) { if (tall && !A.isCancelled()) await tall; throw firstErr; }
     if (A.isCancelled()) throw new Error(T('İptal edildi.'));
     if ($('vr_cover').checked && window.ACSHCOVER) await window.ACSHCOVER.paintAll(game);
     if (done) {
@@ -949,7 +955,7 @@
       if (tall) await tall;
       if (tallErr) throw tallErr;
       // cikmayan Shorts varsa aciklama yalnizca cikanlarla yeniden yazilir
-      if (!tall || fails.length) await describeShorts(dir, game, vrState.items.filter((it) => it.base && fs.existsSync(path.join(dir, it.base + '.mp4'))));
+      if (!tall || fails.length) await describeShorts(dir, game, described());
     }
     A.setProgress(1);
     vrState.dir = dir;

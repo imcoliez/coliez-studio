@@ -66,3 +66,24 @@ for (const [name, kind] of [['Shorts', 'moments.py'], ['Başlık', 'video_meta.p
     if (kind === 'video_meta.py') assert.ok(rows.some((r) => /Başlık/.test(r.name) && !r.ok), JSON.stringify(rows));
   });
 }
+
+// "Hepsini yap" bazi ayarlari gecici degistirir: o sirada kisi baska bir ayara dokunursa gecici degerler kalici olmamali
+test('a setting changed during the run does not save the temporary values', async (t) => {
+  let k = null, touched = false;
+  k = await panel(t, { channel: 'Deniz', say: SAY, set: FAST, onSpawn: (r) => { if (!touched && r.kind === 'video_meta.py') { touched = true; k.$('donevol').dispatchEvent(new k.win.Event('input')); } } });
+  await k.run();
+  assert.ok(touched, 'ayara dokunuldu');
+  const saved = JSON.parse(k.store.get('coliezautocut'));
+  assert.deepStrictEqual(SET.filter((id) => id in saved).map((id) => saved[id]), SET.filter((id) => id in saved).map((id) => { const e = k.$(id); return e.type === 'checkbox' ? e.checked : e.value; }));
+});
+
+// Durdur, dosya okunurken (ffmpeg -i) gelirse yarim kalan "ses yok" sonucu saklanmamali
+test('stop while a file is being probed: the next run reads it again', async (t) => {
+  let k = null, done = false;
+  k = await panel(t, { channel: 'Deniz', say: SAY, set: FAST, onSpawn: (r) => { if (!done && r.kind === 'ffmpeg' && r.args.includes('-hide_banner') && r.args[r.args.length - 2] === '-i') { done = true; k.$('all_stop').onclick(); } } });
+  await k.run();
+  assert.ok(done, 'dosya okunurken durduruldu');
+  k.W.active = k.main;
+  await k.run();
+  assert.match(k.sum(), /Hepsi bitti/, k.log().slice(-900));
+});

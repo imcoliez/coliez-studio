@@ -9,7 +9,7 @@ function panel(t, opt = {}) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const els = {}, store = {}, st = { cancel: false, status: null }, logs = [], learned = [], shorts = [], texts = [], runs = [], doc = { activeElement: null };
   const ctx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (x) => { texts.push(x); } : k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
-  const mk = () => { const on = {}; return { checked: false, value: '', textContent: '', className: '', style: {}, dataset: {}, options: [], width: 1280, height: 720, classList: { add() {}, remove() {}, toggle() {} }, getContext: ctx, append() {}, appendChild() {}, closest() { return this; },
+  const mk = () => { const on = {}; return { checked: false, value: '', textContent: '', className: '', style: {}, dataset: {}, options: [], width: 1280, height: 720, classList: { add() {}, remove() {}, toggle() {} }, getContext: ctx, toDataURL: () => { st.enc = (st.enc || 0) + 1; return 'data:image/png;base64,AAAA'; }, append() {}, appendChild() {}, closest() { return this; },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener(n, f) { (on[n] = on[n] || []).push(f); }, dispatchEvent(e) { (on[e.type] || []).forEach((f) => f(e)); } }; };
   const $ = (id) => els[id] || (els[id] = mk());
   $('th_n').value = String(opt.count || 2); $('th_mark').value = 'none'; $('th_fmt').value = 'png';
@@ -27,10 +27,10 @@ function panel(t, opt = {}) {
       return { code: 0, text: '' };
     } };
   const vrOf = (f) => ({ seqId: f.info.seqId, name: f.name, end: opt.end || 300, f, lv: [], words: [], len: 30, n: +$('th_n').value, items: opt.items || [{ s: 20, e: 40, hit: 28, hitEnd: 30 }, { s: 100, e: 120, hit: 108, hitEnd: 110 }] });
-  const U = { bindPrefs() {}, showVal() {}, getVr: () => null, findVr: async (f) => vrOf(f), momentLine: () => 'yazı', piecesOf: (clips, a) => (opt.gap && opt.gap(a) ? [] : [{ media: clips[0].media, m0: a }]) };
+  const U = { bindPrefs: (k, ids, cb) => ids.forEach((id) => { $(id).addEventListener('input', () => cb(id)); $(id).addEventListener('change', () => cb(id)); }), showVal() {}, getVr: () => null, findVr: async (f) => vrOf(f), momentLine: () => 'yazı', piecesOf: (clips, a) => (opt.gap && opt.gap(a) ? [] : [{ media: clips[0].media, m0: a }]) };
   const P = Object.assign({ ready: () => false, picks: () => [], learn: (...a) => learned.push(a), glowOf: () => null, glance: async () => {}, hint: () => null, subjectFor: () => null, editor: () => ({ sync() {}, grab: () => '', part() {} }) }, opt.P);
   const win = { ACF: A, ACTOOLS: { trimWords: (x) => x }, ACTOOLS_UI: U, ACPAINT: P, ACSUBJECT: Object.assign({}, require('../js/subject.js'), { fixedCamera: () => false, pasted: () => false }), ACCOVERPARTS: { get: () => ({ x: 0, y: 0, s: 1, t: '', tilt: 0 }), set() {}, unmove() {} }, ACCOVERSTYLE: require('../js/coverstyle.js'),
-    ACSCENETEXT: { spotsOf: () => [1, 2], draw: () => ({ rows: [], spot: 0 }), tagSize: () => ({ w: 1, h: 1 }), cornerAt: () => ({ x: 0, y: 0 }), tag() {} },
+    ACSCENETEXT: { spotsOf: () => [1, 2], draw: () => { st.draws = (st.draws || 0) + 1; return { rows: [], spot: 0 }; }, tagSize: () => ({ w: 1, h: 1 }), cornerAt: () => ({ x: 0, y: 0 }), tag() {} },
     ACLOGO: Object.assign({}, require('../js/logo-finder.js'), { suggestGames: async () => [], findLogos: opt.findLogos || (async (g) => [{ file: VA + g, source: 's', title: g }]) }),
     ACSHCOVER: { splitLines: (l) => [l], frameScore: () => 1, stillPenalties: (c) => c.map((x) => (opt.still && opt.still(x.t) ? 80 : 0)), autoGrade: () => ({ b: 100, c: 100, s: 100 }), setLogo: async (img, g) => { shorts.push([img, g]); } } };
   function Image() { this.width = 1280; this.height = 720; Object.defineProperty(this, 'src', { set(v) { this.from = v; setImmediate(() => this.onload && this.onload()); } }); }
@@ -241,4 +241,35 @@ test('settings cannot be stored (storage full): the covers are not lost', async 
   p.st.full = true;
   await p.go('A', VA);
   assert.strictEqual((p.TH.brief() || { covers: [] }).covers.length, 2, String(p.st.status));
+});
+
+test('cancel while the frames are being taken starts no more ffmpeg', async (t) => {
+  let after = -1;
+  const p = panel(t, { onRun: (st) => { if (after < 0) { st.cancel = true; after = 0; } else after++; }, fail: () => true });   // Durdur ffmpeg'i oldurur: cikis kodu 0 degil
+  assert.match(String((await p.go('A', VA)).message), /İptal/);
+  assert.strictEqual(after, 0);
+});
+test('saving the picked covers encodes each one once', async (t) => {
+  const p = panel(t);
+  await p.go('A', VA);
+  const boxes = [];
+  p.$('th_list').appendChild = (c) => boxes.push(c);
+  p.$('th_layout').onclick();
+  p.TH.current().cv.onmousedown({ preventDefault() {}, clientX: 0, clientY: 0 });
+  p.st.enc = 0;
+  p.$('th_save').onclick();
+  assert.strictEqual(fs.readdirSync(path.join(p.dir, 'A')).filter((n) => /^kapak_/.test(n)).length, 1);
+  assert.strictEqual(p.st.enc, 1);
+});
+test('resetting the settings draws the selected cover once, not once per setting', async (t) => {
+  const p = panel(t);
+  await p.go('A', VA);
+  p.st.draws = 0;
+  p.$('th_setreset').onclick();
+  assert.strictEqual(p.st.draws, 1);
+});
+test('a picture lying on the video track gives cover frames too (looped input, full range)', async (t) => {
+  const p = panel(t); await p.go('A', VA + '.png');
+  const a = p.runs[0], graph = a[a.indexOf('-filter_complex') + 1];
+  assert.ok(a.includes('-loop') && !a.includes('-ss')); assert.match(graph, /format=yuvj420p/);
 });

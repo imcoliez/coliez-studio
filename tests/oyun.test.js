@@ -349,3 +349,9 @@ test('satranc: siyahla da oynanir; rakip baslar, geri al ve kazanan dogru taraft
   const old = S.create(1); delete old.me;
   assert.deepStrictEqual([S.mine(old), S.turn(old)], ['w', 0]);
 });
+
+// masa acikken sesle / sohbetle baska oyun istenince eski rakip beklemesi kaliyor, Chat Coliez giris ekraninin arkasinda oynuyordu
+test('opening a game drops the rival move that was still waiting', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/oyun-masa.js'), 'utf8');
+  assert.match(src.match(/function start\(k\) \{[\s\S]*?\n  \}/)[0], /clearTimeout\(timer\); clearTimeout\(nag\);/);
+});

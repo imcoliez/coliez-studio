@@ -91,6 +91,8 @@ function zoomPos(p, fx, fy, z) {
   return [(fx + (p[0] / w - fx) * z) * w, (fy + (p[1] / h - fy) * z) * h];
 }
 function farPos(a, b) { return Math.abs(a[0] - b[0]) > 0.0005 || Math.abs(a[1] - b[1]) > 0.0005; }
+// Premiere kronometre acik ama anahtar yokken de isTimeVarying() true der, getKeys() undefined doner
+function keyed(x) { if (!x.isTimeVarying()) return false; var k = x.getKeys(); return !!(k && k.length); }
 // Konum anahtarlarinin hepsi olcek anahtarlariyla ayni andaysa onlari zoom koymustur; kisinin kendi hareketi degildir
 function zoomOwnsPos(p) {
   if (!p.pos.isTimeVarying() || !p.scale.isTimeVarying()) return false;
@@ -113,10 +115,12 @@ function zoomBase(known, clip, p) {
 }
 
 function clipsInRange(track, a, b) {
+  // klipler zamana gore sirali ve ust uste binmez: ikili aramayla a'dan onceki klipten baslanir (her an icin butun track okunmaz)
   var out = [], cl = track.clips, i;
-  for (i = 0; i < cl.numItems; i++) {
+  for (i = Math.max(0, lowerBound(cl, a) - 1); i < cl.numItems; i++) {
     var c = cl[i];
-    if (c.end.seconds <= a + 0.001 || c.start.seconds >= b - 0.001) continue;
+    if (c.start.seconds >= b - 0.001) break;
+    if (c.end.seconds <= a + 0.001) continue;
     out.push(c);
   }
   return out;
@@ -163,8 +167,8 @@ function toolZoomKeys(plan) {
       var st = c.start.seconds, en = c.end.seconds, ip = c.inPoint.seconds;
       var A = Math.max(st, m.s - plan.inDur), B = Math.min(en, m.e + plan.outDur);
       if (B - A < plan.inDur + 0.1) { skipped++; continue; }
-      var base = 100, at = null, ownPos = !p.pos.isTimeVarying() || zoomOwnsPos(p);
-      try { at = p.pos.isTimeVarying() ? p.pos.getValueAtKey(p.pos.getKeys()[0]) : p.pos.getValue(); } catch (e3) {}
+      var base = 100, at = null, ownPos = !keyed(p.pos) || zoomOwnsPos(p);
+      try { at = keyed(p.pos) ? p.pos.getValueAtKey(p.pos.getKeys()[0]) : p.pos.getValue(); } catch (e3) {}
       if (!p.scale.isTimeVarying()) {
         try { base = Number(p.scale.getValue()) || 100; } catch (e0) {}
         p.scale.setTimeVarying(true);
@@ -208,7 +212,7 @@ function toolZoomClear(plan) {
     for (i = 0; i < cl.length; i++) {
       var p = motionProps(cl[i]), hit = false;
       if (!p) continue;
-      if (p.scale.isTimeVarying()) {
+      if (keyed(p.scale)) {
         var first = 0, at = null;
         try { first = Number(p.scale.getValueAtKey(p.scale.getKeys()[0])); } catch (e0) {}
         try { if (zoomOwnsPos(p)) at = p.pos.getValueAtKey(p.pos.getKeys()[0]); } catch (e1) {}
@@ -246,6 +250,7 @@ function toolSubseq(plan) {
 
 // Dikey karede anahtarli olcek ve konum: her anahtar ayni oranda tasinir (once hepsi okunur, sonra yazilir)
 function fitKeys(p, k, dx, imgW, ow, oh, plan) {
+  if (p.pos.isTimeVarying() && !keyed(p.pos)) p.pos.setTimeVarying(false);
   var ks = p.scale.getKeys(), v = [], j;
   for (j = 0; j < ks.length; j++) v.push(Number(p.scale.getValueAtKey(ks[j])));
   for (j = 0; j < ks.length; j++) p.scale.setValueAtKey(ks[j], v[j] * k, 1);
@@ -286,7 +291,10 @@ function toolShorts(plan) {
       for (i = 0; i < cl.numItems; i++) {
         var p = motionProps(cl[i]);
         if (!p) continue;
-        if (p.scale.isTimeVarying()) { fitKeys(p, k, dx, imgW, ow, oh, plan); n++; continue; }   // zoomlu klip de kareyi doldurur
+        if (keyed(p.scale)) { fitKeys(p, k, dx, imgW, ow, oh, plan); n++; continue; }   // zoomlu klip de kareyi doldurur
+        // anahtarsiz acik kronometre: kopyada kapatilir, duz deger olarak olceklenir
+        if (p.scale.isTimeVarying()) p.scale.setTimeVarying(false);
+        if (p.pos.isTimeVarying() && !keyed(p.pos)) p.pos.setTimeVarying(false);
         var base = 100;
         try { base = Number(p.scale.getValue()) || 100; } catch (e3) {}
         p.scale.setValue(base * k, 1);

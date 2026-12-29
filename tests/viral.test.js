@@ -260,3 +260,34 @@ for (const stop of [false, true]) test(`cover frames: ${stop ? 'after Stop no ne
   if (stop) { await assert.rejects(job); assert.equal(grabs, 1); } else await job;
   assert.deepEqual(fs.readdirSync(p.dir).filter((f) => /_kare/.test(f)), []);
 });
+// tek Shorts yeniden cikarilinca ortak aciklama oteki Shorts'lari unutmamali
+test('exporting one Short again keeps the other Shorts in the common vertical description', async (t) => {
+  const seen = [], p = panel(t, Object.assign({ win: { ACSTUDIO: { P: { llama: () => 'C:\\llm\\bin\\x.exe' }, subSettings: () => ({ name: 'x' }) }, ACMETA: { shortsDesc: async (l) => { seen.push(l.length); } } } }, three));
+  const items = await p.find();
+  await p.U.exportList(items);
+  await p.U.exportList(items.slice(1, 2));
+  assert.deepStrictEqual(seen, [3, 3]);
+});
+test('the export does not end while the vertical description is still being written', async (t) => {
+  let done = false;
+  const p = panel(t, Object.assign({ fail: () => true, win: { ACSTUDIO: { P: { llama: () => 'C:\\llm\\bin\\x.exe' }, subSettings: () => ({ name: 'x' }) },
+    ACMETA: { shortsDesc: () => new Promise((r) => setTimeout(() => { done = true; r(); }, 150)) } } }, three));
+  await assert.rejects(p.U.exportList(await p.find()), /bozuk/);
+  assert.ok(done);
+});
+// gercek ffmpeg 9.1: tek resimde -ss kare vermez, RGB resim mjpeg'e "Non full-range YUV" diye yazilamaz -> kapaksiz Shorts
+test('cover frames from a still picture on the video track are looped and written full range', async (t) => {
+  const grabs = [], p = panel(t, { clips: [{ media: 'C:\\resim.png', stream: 1, start: 0, end: 200, inPoint: 0 }], words: [word(2, 'merhaba')], moments: [{ s: 0, e: 20, score: 90 }], set: ($) => { $('vr_cover').checked = true; },
+    win: { ACSHCOVER: { CW: 1080, CH: 1920, reset() {}, setLogo() {}, make: async (f) => { await f.length; return null; }, paintAll: async () => {} } } });
+  const run = p.A.runProc;
+  p.A.runProc = async (cmd, args) => {
+    const out = args.filter((a) => /_kare\d+(_s)?\.jpg$/.test(a));
+    if (!out.length) return run(cmd, args);
+    grabs.push(args); out.forEach((f) => fs.writeFileSync(f, 'x'));
+    return { code: 0, text: '' };
+  };
+  await p.U.exportList(await p.find());
+  const a = grabs[0], graph = a[a.indexOf('-filter_complex') + 1];
+  a.forEach((x, i) => { if (x === '-i') assert.strictEqual(a.slice(i - 2, i).join(' '), '-loop 1'); });
+  assert.strictEqual(graph.split(';').filter((c) => /format=yuvj420p/.test(c)).length, a.filter((x) => x === '-frames:v').length);
+});

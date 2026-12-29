@@ -78,6 +78,17 @@ function Copy-Tree([string]$From, [string]$To, [string[]]$Extra) {
   return ($code -lt 8)
 }
 
+# şimdiki sürümü yedekler (büyük ffmpeg ve modeller hariç), yedeğin yolunu döndürür
+function Backup-Current([string]$Cur) {
+  $bak = Join-Path $RT "ext-backup\$Cur"
+  # aynı sürümden güncelleme daha önce yarıda kaldıysa o zaman alınan yedek sağlamdır: yarısı yeni dosyalarla üstüne yazılmaz
+  if ((Read-Ptr 'ext.prev.txt') -eq "$Cur|$bak" -and (Get-ExtVersion $bak) -eq $Cur) { return $bak }
+  Remove-Item $bak -Recurse -Force -ErrorAction SilentlyContinue
+  if (-not (Copy-Tree $ExtDir $bak @('whisper', 'bin', 'tests'))) { throw 'yedek alınamadı' }
+  Write-Ptr 'ext.prev.txt' "$Cur|$bak"
+  return $bak
+}
+
 $cur = Get-ExtVersion $ExtDir
 
 if ($Rollback) {
@@ -121,6 +132,8 @@ if ($latest -notmatch '^\d+(\.\d+){1,3}$') {
   Write-Host "EXTCURRENT $cur"; Done 0
 }
 if ($CheckOnly) { Write-Host "LATEST $latest"; Done 0 }
+Lock-Setup
+$cur = Get-ExtVersion $ExtDir   # beklerken öteki kurulum güncellemiş olabilir
 if ((ConvertTo-Ver $latest) -le (ConvertTo-Ver $cur)) {
   Say "  ✔ güncel ($cur)" "  ✔ up to date ($cur)"; Write-Host "EXTCURRENT $cur"; Done 0
 }
@@ -172,11 +185,8 @@ try {
   if ($nv -ne $sv) { throw "paket sürümü ($nv) imzalı sürümle ($sv) aynı değil" }
   if ((ConvertTo-Ver $nv) -le (ConvertTo-Ver $cur)) { throw "paket sürümü beklenenden eski ($nv)" }
 
-  # şimdiki sürümü yedekle (büyük ffmpeg ve modeller hariç), sonra yenisini üstüne kopyala
-  $bak = Join-Path $RT "ext-backup\$cur"
-  Remove-Item $bak -Recurse -Force -ErrorAction SilentlyContinue
-  if (-not (Copy-Tree $ExtDir $bak @('whisper', 'bin', 'tests'))) { throw 'yedek alınamadı' }
-  Write-Ptr 'ext.prev.txt' "$cur|$bak"
+  # şimdiki sürümü yedekle, sonra yenisini üstüne kopyala
+  $bak = Backup-Current $cur
   if (-not (Copy-Tree $src $ExtDir @())) {
     Copy-Tree $bak $ExtDir @() | Out-Null
     throw 'yeni sürüm kopyalanamadı, eskisi geri yüklendi'

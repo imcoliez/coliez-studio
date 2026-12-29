@@ -105,6 +105,30 @@ class DictateTest(unittest.TestCase):
         self.assertIsNone(a.take(3.0))
         self.assertEqual(seen, ['a'])
 
+    def test_a_model_that_cannot_load_is_reported_in_a_call(self):
+        import contextlib
+        import io
+        import job_object
+
+        class Mic:
+            def read(self):
+                return b''
+
+            def close(self):
+                pass
+
+        def prepare(a, box):
+            box['error'] = OSError('bozuk model')
+            t = threading.Thread(target=lambda: None)
+            t.start()
+            return t
+        out = io.StringIO()
+        with mock.patch.object(D, 'prepare', prepare), mock.patch.object(D, 'Mic', Mic), mock.patch.object(job_object, 'watch_panel'), \
+                mock.patch.object(sys, 'argv', ['dictate.py', '--model', 'm', '--loop']), mock.patch.object(sys, 'stdin', mock.MagicMock(__iter__=lambda s: iter(['dur\n']))), \
+                contextlib.redirect_stdout(out):
+            D.main()
+        self.assertIn('"asama": "hata"', out.getvalue())
+
 
 if __name__ == '__main__':
     unittest.main()

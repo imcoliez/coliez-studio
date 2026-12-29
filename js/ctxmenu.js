@@ -43,7 +43,7 @@
     const own = root.ACBOT && root.ACBOT.rightClick ? root.ACBOT.rightClick(target) : [];
     const list = [picked && { t: 'Seçili yazıyı kopyala', f: () => copyText(picked) }].concat(own, cover ? coverItems(cover) : []).filter(Boolean);
     if (list.length) return list;
-    const busy = root.ACF.isBusy();
+    const on = (x) => !!(x && x.isRunning()), busy = root.ACF.isBusy() || on(root.ACALL) || on(root.ACBATCH);   // duraklatilan is de surer: yenilenirse kaybolur
     return [
       { t: 'Chat Coliez\'i aç', off: !root.ACBOT || $('bot').style.display !== 'none', f: () => root.ACBOT.show(true) },
       { t: 'Kaydı kopyala', off: !$('copylog'), f: () => $('copylog').click() },

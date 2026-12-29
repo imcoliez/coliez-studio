@@ -75,6 +75,7 @@
       if ($('ba_render').checked && canRender(res)) {
         x.note = T('Render alınıyor'); paint();
         await idle();
+        if (stop) throw new Error(T('İptal edildi.'));
         const r = await renderOne(res.seqId);
         row.file = r.file; row.msg += ' · ' + path.basename(r.file);
       }

@@ -56,7 +56,8 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   // ---------- surec ----------
   // Iki ayri sira: yazi modeli isleri (ayni anda tek model) ve internetten bilgi okuma. Kanal bilgisi yazi isini engellemez,
   // ayni siradaki ikinci is hata vermez, birincisini bekler. Durdur: bekleyenler de iptal olur
-  let proc = null, net = null, talk = null, stops = 0;
+  let proc = null, talk = null, stops = 0;
+  const net = new Set();   // internetten okuma, sesle yazma, deneme: ayni anda birden cok olabilir, Durdur hepsini kapatir
   // Kurulum onarimi kendi modellerini acar: o surerken panelin modeli kapali tutulur, iki model karta birlikte yuklenmez
   function alone(work) {
     const p = queues.llm.then(async () => {
@@ -127,7 +128,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   // Telefon modeli: phone() buyuk modeli kapatir ve kart bosalinca biter; phone(dolu) kucuk modeli acar (dolu: oteki modellerle birlikte MiB)
   let calling = null;
   async function phone(used) {
-    if (!host || !P.phone() || held || proc) return false;      // panelde is suruyor: acik model konusur
+    if (!host || !P.phone() || held || proc || painting) return false;      // panelde is suruyor (deneme ve onarim dahil): ikinci model acilmaz
     if (used === undefined) { await talkDone(); await host.close(); return true; }
     calling = { used };
     host.ready(); host.touch();
@@ -173,8 +174,8 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
         try { needLlm(); } catch (e) { return reject(e); }
       }
       const me = spawn(py, ['-I', '-X', 'utf8'].concat(args), { windowsHide: true, env: Object.assign(pyEnv(), port ? { COLIEZ_LLM_PORT: port } : {}) });
-      if (isTalk) talk = me; else if (isLlm || heavy) proc = me; else net = me;
-      const free = () => { if (talk === me) talk = null; if (proc === me) proc = null; if (net === me) net = null; };
+      if (isTalk) talk = me; else if (isLlm || heavy) proc = me; else net.add(me);
+      const free = () => { if (talk === me) talk = null; if (proc === me) proc = null; net.delete(me); };
       const at = stops;
       if (window.ACPOWER) window.ACPOWER.track(me);
       let tail = '', last = null;
@@ -214,8 +215,8 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     }
     catch (e) { try { p.kill(); } catch (e2) { /* zaten kapandi */ } }
   }
-  window.addEventListener('beforeunload', () => { closing = true; killTree(proc); killTree(net); killTree(talk); if (host) host.close(); }); // panel yenilenirse / kapanirsa model ve suren is acik kalmasin
-  function stop() { stops++; killTree(proc); killTree(net); if (host && !talk && !talks) host.close(); }   // suren sohbet cevabi isin Durdur'undan etkilenmez
+  window.addEventListener('beforeunload', () => { closing = true; killTree(proc); net.forEach(killTree); killTree(talk); if (host) host.close(); }); // panel yenilenirse / kapanirsa model ve suren is acik kalmasin
+  function stop() { stops++; killTree(proc); net.forEach(killTree); if (host && !talk && !talks) host.close(); }   // suren sohbet cevabi isin Durdur'undan etkilenmez
 
   function fail(statId, e) {
     $(statId).className = 'jobstat err';
@@ -280,7 +281,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
 
   // Bagli kanal: kart bilgisi (coliez_channel_info) varsa kayitli adres
   const channelArg = () => (chInfo() ? C.normalizeChannel(localStorage.getItem('coliez_channel') || chInfo().kulp || '') : '');
-  window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, alone, killTree, stop, warm, hold, room, phone, phoneOff, pyEnv, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || !!net, channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
+  window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, alone, killTree, stop, warm, hold, room, phone, phoneOff, pyEnv, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || net.size > 0, channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
     hasChannel: () => !!channelArg(), channelName: () => { const c = chInfo(); return c ? (c.ad || c.kulp || '') : ''; } };
 
   // ---------- Kanalim: ara, sec, bagla (yalnizca herkese acik bilgi) ----------

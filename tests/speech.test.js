@@ -20,6 +20,11 @@ test('normal kelimeleri sansurlemez (yanlis pozitif yok)', () => {
   for (const w of ok) assert.equal(S.isProfane(w, rules), false, w);
 });
 
+test('yildizli sahne notu (*Muzik*) kufur sayilmaz, yildizli kufur sayilir', () => {
+  for (const w of ['*Müzik*', '*gülüşmeler*', '**Alkış**,', '*müzik']) assert.equal(S.isProfane(w, rules), false, w);
+  for (const w of ['s***', 's**erim', 'a**,', '*siktir*', '*s***']) assert.equal(S.isProfane(w, rules), true, w);
+});
+
 test('Whisper hayalet cumleleri (Altyazi M.K.) atilir, mk sansurlenmez', () => {
   const segs = [
     { s: 0, e: 2, t: 'Altyazı M.K.', words: [{ s: 0, e: 1, w: 'Altyazı', p: 0.5 }, { s: 1, e: 2, w: 'M.K.', p: 0.5 }] },

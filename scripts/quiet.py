@@ -30,8 +30,12 @@ def levels(audio):
 def minus(regions, taken):
     """regions - taken (ikisi de sirali [s, e] listesi)"""
     out = []
+    first = 0
     for s, e in regions:
-        for a, b in taken:
+        while first < len(taken) and taken[first][1] <= s:
+            first += 1              # geride kalanlar bir daha taranmaz (uzun videoda on binlerce kelime)
+        for i in range(first, len(taken)):
+            a, b = taken[i]
             if b <= s:
                 continue
             if a >= e:

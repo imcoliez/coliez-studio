@@ -129,6 +129,13 @@ def test_pick_hides_which_hearing_is_first_and_survives_rubbish():
     assert sc.pick(Fake('{}'), '', [], []) == []
 
 
+def test_religious_word_is_never_added_by_a_suggestion():
+    for old, new in (('dul', 'dua'), ('ayar', 'ayet'), ('helak', 'helal'), ('elek', 'melek'), ('eyvanlar', 'eyvallah')):
+        assert sc.accept(ws(old, 0.3), 0, 1, new) is None, new
+    assert sc.accept(ws('camın', 0.3), 0, 1, 'canım') == 'canım'
+    assert sc.accept(ws('duaya', 0.3), 0, 1, 'duayı') == 'duayı'          # zaten soylenmis
+
+
 if __name__ == '__main__':
     t = [v for k, v in list(globals().items()) if k.startswith('test_')]
     for f in t:

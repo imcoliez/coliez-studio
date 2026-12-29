@@ -146,7 +146,7 @@ def accept(words, k, n, new, bad=()):
         return None
     if set(b.split()) < set(a.split()):
         return None  # kelime silinmez
-    if SACRED.search(b) and not SACRED.search(a):
+    if sacred(b) and not sacred(a):
         return None
     if ct.has_swear(a, bad) or ct.has_swear(b, bad) or foreign(new):
         return None
@@ -167,8 +167,13 @@ def accept(words, k, n, new, bad=()):
     return head + new + tail
 
 
-# Dini soz oneriyle eklenmez ('can' -> 'cami'): js/subtrust.js SACRED ile ayni kokler
-SACRED = re.compile(r'\b(v?allah|valla|billah|in[sş]allah|ma[sş]allah|bismillah|tövbe|yarab|rabb[iı]|resul|peygamber|cami(?!a)|mescit|ezan|namaz|imam|abdest|oruç|cennet|cehennem|şeytan|kilise|papaz|muhammed|tanrı|günah|kafir|gavur)')
+# Dini soz oneriyle eklenmez ('can' -> 'cami'): js/subtrust.js SACRED ile ayni kokler, kelime kelime bakilir
+SACRED = re.compile(r"""^(v?allah|valla|billah|tallah|eyvallah|in[sş]allah|ma[sş]allah|bismillah|elhamd|estağfur|tövbe|yarab|rabb[iı]|resul|peygamber|hazreti|kur['’]?an(ı|da|dan|a|ın)?$|cami(?!a)|mescit|ezan|namaz|imam|cuma(ya|da)?$|secde|abdest|oruç|ramazan|kabe|haram$|helal|günah|cennet|cehennem|şeytan|melek(ler)?$|hristiyan|kilise|papaz|haç$|isa$|musa$|muhammed|tanrı|ayet|sure(si)?$|mübarek|kafir|gavur|müslüman|[aâ]min$|dua(m|n|lar|ya|yı|sı)?$)""")
+
+
+def sacred(text):
+    return any(SACRED.match(bare(w).replace('â', 'a').replace('î', 'i')) for w in text.split())
+
 
 SURE_MIN = -2.0   # llm.chat_words: gercek kelimeler olcumde neredeyse hep bunun ustunde
 TAIL_MAX = 2      # duyulmayan ek: kelimenin sonuna bundan cok harf uydurulmaz ('aldanmış' -> 'aldanmışıran')

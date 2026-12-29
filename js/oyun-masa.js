@@ -812,6 +812,7 @@
     ui.strip.hidden = !text; ui.strip.dataset.asks = asks ? '1' : '';
   }
   function start(k) {
+    clearTimeout(timer); clearTimeout(nag);   // baska masada bekleyen rakip hamlesi burada oynanmasin
     game = k; badges = lvPage = ozet = false; shop = wish = ''; pul = -1; syncTea(); picked = null; picks = -1; promo = null; arm = false; seen = new Set(); said = '';
     const first = !data.games[k];
     if (first) { data.games[k] = GAMES[k].create(newSeed()); if (k === 'okey') data.rack = []; save(); }

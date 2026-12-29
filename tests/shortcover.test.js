@@ -105,3 +105,16 @@ test('shorts cover: a frame changed while drawing keeps its own picture; opening
   await p.$('vr_cload').onclick();
   assert.match(p.$('vr_cloadstat').textContent, /bitsin/);
 });
+
+test('shorts cover: a folder whose frames are gone is reported, not "0 covers opened"', async () => {
+  const fs = require('fs'), path = require('path'), vm = require('vm'), root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'kd ş-'));
+  fs.writeFileSync(path.join(root, 'viral_1_50_kapak.json'), JSON.stringify({ frame: 'viral_1_50_kapak_kare.jpg' }));   // kare silinmis
+  const els = {}, $ = (id) => els[id] || (els[id] = { value: '', style: {}, addEventListener() {}, appendChild() {} });
+  const win = { ACF: { isBusy: () => false, rootDir: () => root, fileUrlOf: (f) => f, log() {} }, ACPAINT: { editor: () => ({ sync() {} }), picks: () => [] }, ACCOVERSTYLE: require('../js/coverstyle.js'), ACCOVERPARTS: require('../js/coverparts.js'), ACSCENETEXT: {},
+    cep: { fs: { showOpenDialogEx: () => ({ data: [root] }) } } };
+  function Image() { Object.defineProperty(this, 'src', { set() { setImmediate(() => this.onerror()); } }); }
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/shortcover.js'), 'utf8'), { window: win, document: { getElementById: $ }, Image, require, setTimeout, clearTimeout, Buffer });
+  await $('vr_cload').onclick();
+  fs.rmSync(root, { recursive: true, force: true });
+  assert.equal($('vr_cloadstat').className, 'jobstat err', $('vr_cloadstat').textContent);
+});

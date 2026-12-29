@@ -78,3 +78,29 @@ test('araya giren kisa sesler uzun konusani ekrandan silmez, iki saatlik kayitta
   X.cameraPlan([long, long.map((v) => -70 - v)], step, {});
   assert.ok(Date.now() - t0 < 4000, `${Date.now() - t0} ms`);
 });
+
+// Premiere: kronometre acik ama anahtar yoksa getKeys() undefined doner
+const bare = (p) => { p.keys = []; p.getKeys = function () { return this.keys && this.keys.length ? this.keys : undefined; }; return p; };
+
+test('anahtarsiz animasyon zoom sayilmaz: temizlemek olcegi 100 yapmaz', () => {
+  const a = clip('a', 0, 10, 178), h = host([a]);
+  bare(a.sc);
+  assert.equal(h.toolZoomClear(ALL), 'OK|0');
+  near(a.sc.v, 178);
+});
+
+test('anahtarsiz animasyon dikey kopyayi yarida birakmaz', () => {
+  const a = clip('a', 0, 10, 100), b = clip('b', 10, 20, 100), h = host([a, b]);
+  bare(a.sc); bare(b.pos);
+  assert.match(h.toolShorts({ seqId: 's', w: 1080, h: 1920, fx: 0.3, name: 'd' }), /^OK\|.*\|2$/);
+  near(a.sc.v, 177.78); near(b.sc.v, 177.78);
+  assert.ok(b.pos.v[0] > 0.5, String(b.pos.v[0]));
+});
+
+test('anahtarsiz konum animasyonunda zoom odak noktasina yine kayar', () => {
+  const a = clip('a', 0, 20, 100), h = host([a]);
+  bare(a.pos);
+  h.toolZoomKeys({ ...KEYS, moments: [{ s: 5, e: 6 }], fx: 0.3, fy: 0.4 });
+  assert.equal(a.pos.keys.length, 4);
+  near(a.pos.keys[1].x[0], 0.3 + 0.2 * 1.15);
+});
