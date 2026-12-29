@@ -113,7 +113,18 @@
   }
   const SAY_MS = 1300, OFFER_MS = 5000, LETTER_MS = 55;   // uzun laf daha uzun durur
   // Balon figurun yanina konur; figur ekranda degilse balon da gorunmez
+  const STRIP_GAP = 170;
   function place(s, b) {
+    // ust serit: balon kedinin sagindan baslar, yer varsa dugmelere varmadan biter; ustteki ad ve surum hic kapanmaz
+    const strip = s.closest('.serit');
+    if (strip) {
+      const cat = strip.querySelector('.kedi'), next = strip.querySelector('.powersel'), box = strip.getBoundingClientRect(), x = (cat || s).getBoundingClientRect().right + 8, gap = next ? next.getBoundingClientRect().left - x - 8 : 0;
+      b.style.maxWidth = Math.min(300, gap >= STRIP_GAP ? gap : root.innerWidth - x - 6) + 'px';
+      strip.classList.toggle('laf', gap < STRIP_GAP);   // dar panelde balon dugmelerin ustune gelir: o sirada dugmeler solar
+      b.style.visibility = box.bottom > 0 ? '' : 'hidden'; b.style.left = x + 'px';
+      b.style.top = Math.max(box.top + 2, box.top + (box.height - b.offsetHeight) / 2) + 'px';
+      return;
+    }
     const r = s.getBoundingClientRect(), above = r.top - b.offsetHeight - 6;
     b.style.visibility = r.width && r.bottom > 0 && r.top < root.innerHeight ? '' : 'hidden';
     b.style.left = clamp(r.left + r.width / 2 - b.offsetWidth / 2, 6, root.innerWidth - b.offsetWidth - 6) + 'px';
@@ -122,11 +133,12 @@
     else if (above < 6) b.style.left = clamp(r.right + 6, 6, root.innerWidth - b.offsetWidth - 6) + 'px';   // ustte yer yoksa yanina: sekmeleri kapatmaz
   }
   // go: balona tiklaninca yapilacak is (teklifler)
+  const hush = () => { document.querySelectorAll('.mk-say').forEach((x) => x.remove()); document.querySelectorAll('.serit.laf').forEach((x) => x.classList.remove('laf')); };
   function say(s, text, go) {
-    document.querySelectorAll('.mk-say').forEach((x) => x.remove());
+    hush();
     const b = document.createElement('div');
     b.className = 'mk-say' + (go ? ' teklif' : ''); b.textContent = T(text).replace(/\{KEDI\}/g, () => (root.ACKEDI ? root.ACKEDI.name() : 'Demlik'));
-    if (go) b.addEventListener('click', () => { b.remove(); go(); });
+    if (go) b.addEventListener('click', () => { hush(); go(); });
     document.body.appendChild(b);
     place(s, b);
     // sayfa kayinca balon ekranda asili kalmaz, figurle birlikte gider
@@ -136,7 +148,7 @@
     };
     root.addEventListener('scroll', follow, true); root.addEventListener('resize', follow);
     const ms = (go ? OFFER_MS : SAY_MS) + b.textContent.length * LETTER_MS;
-    setTimeout(() => { b.remove(); follow(); }, ms);
+    setTimeout(() => { if (b.isConnected) hush(); follow(); }, ms);
     return ms;
   }
   const POKE = ['Gıdıklandım!', 'Buradayım!', 'Hop!', 'Efendim?', 'Dokunma, iş yapıyorum!', 'Tamam tamam, duydum!', 'Bir daha dürtsene!', 'Kulaklığım kaydı!'];
@@ -269,7 +281,7 @@
     look = requestAnimationFrame(() => {
       look = 0;
       document.querySelectorAll('svg.mk.play:not(.fly)').forEach((s) => { const r = s.getBoundingClientRect(); if (r.width) s.querySelector('.mk-look').setAttribute('transform', gaze(r, at.clientX, at.clientY, LOOK_X, LOOK_Y)); });
-      const logo = document.querySelector('h1 svg.logo'), face = logo && logo.querySelector('.lg-yuz');
+      const logo = document.querySelector('.serit svg.logo'), face = logo && logo.querySelector('.lg-yuz');
       if (!face) return;
       logo.classList.add('bakiyor'); face.setAttribute('transform', gaze(logo.getBoundingClientRect(), at.clientX, at.clientY, LOGO_X, LOGO_Y));
       clearTimeout(rest); rest = setTimeout(() => { logo.classList.remove('bakiyor'); face.removeAttribute('transform'); }, LOGO_REST);

@@ -181,12 +181,12 @@
   // Ust logo sayfaya acik cizim olarak konur: resim (img) olarak kalirsa cay ve uyku parcalari acilip kapanamaz
   const LOGO_FIT = 'translate(27 22) scale(3.16)';   // 64'luk figur cizimini logodaki figurun ustune oturtur
   function liveLogo() {
-    const img = document.querySelector('h1 img.logo'), text = root.require('fs').readFileSync(root.ACF.extDir() + '/img/logo.svg', 'utf8');
+    const img = document.querySelector('.serit img.logo'), text = root.require('fs').readFileSync(root.ACF.extDir() + '/img/logo.svg', 'utf8');
     const svg = new root.DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
     if (svg.nodeName !== 'svg') return;
     svg.setAttribute('class', 'logo'); svg.setAttribute('aria-hidden', 'true');
     img.replaceWith(document.importNode(svg, true)); logo = true;
-    const live = document.querySelector('h1 svg.logo'), hold = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const live = document.querySelector('.serit svg.logo'), hold = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     hold.setAttribute('class', 'lg-esya'); hold.setAttribute('transform', LOGO_FIT); hold.innerHTML = root.ACMASCOT.props(['oyun', 'is']);   // sabit cizimler; kolu logonun kendisinde var
     live.querySelector('.lg-oyna').appendChild(hold);
     // cay dukkanindan alinan sapka, gozluk ve kiyafet logoda da gorunur (js/oyun-vitrin.js doldurur)
@@ -210,7 +210,7 @@
   // Ekranda buyuk figur varsa hep o konusur, yoksa ustteki kucuk figur
   // Donus: balonun ekranda kalacagi sure (ms; sessizse 0).
   function talk(kind, line, go) {
-    const M = root.ACMASCOT, open = document.getElementById('bot').style.display !== 'none', all = Array.from(document.querySelectorAll('svg.mk.play')).filter((x) => { const r = x.getBoundingClientRect(); return r.width > 40 && !x.closest('#bot') === !open && r.bottom > 0 && r.top < root.innerHeight && x.style.visibility !== 'hidden'; }), big = all.find((x) => x.closest('#busy,#modal')) || all[0] || null, s = big || (open ? document.querySelector('.bothead svg.mk') : root.ACF.isBusy() ? null : document.querySelector('h1 .logo'));   // is surerken ustteki logo susar, is penceresindeki konusur;   // sohbet logoyu orter: laf onun basligindaki figurden gelir
+    const M = root.ACMASCOT, open = document.getElementById('bot').style.display !== 'none', all = Array.from(document.querySelectorAll('svg.mk.play')).filter((x) => { const r = x.getBoundingClientRect(); return r.width > 40 && !x.closest('#bot') === !open && r.bottom > 0 && r.top < root.innerHeight && x.style.visibility !== 'hidden'; }), big = all.find((x) => x.closest('#busy,#modal')) || all[0] || null, s = big || (open ? document.querySelector('.bothead svg.mk') : root.ACF.isBusy() ? null : document.querySelector('.serit .logo'));   // is surerken ustteki logo susar, is penceresindeki konusur;   // sohbet logoyu orter: laf onun basligindaki figurden gelir
     if (!M || !s || quiet()) return 0;
     spoke = now();
     return kind === 'woke' && big ? M.cheer(big, line || M.pick(SAY.woke)) : M.say(s, line || M.pick(SAY[kind]), go);

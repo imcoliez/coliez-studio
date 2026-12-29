@@ -41,9 +41,17 @@ test('kediye isim verilir: temizlenir, kayitta kalir, alisveriste silinmez; boss
 });
 test('kedi Chat Coliez neredeyse orada: masada hemen yaninda, sohbette, aramada, ust cubukta, her sayfanin sonunda', () => {
   const k = read('js/kedi.js');
-  assert.ok(k.includes("['ch2_card', 58]") && k.includes("['more', 'cut', 'subs', 'shorts', 'chan', 'pub', 'tools', 'set']") && k.includes("['h1 .logo', 32], ['.bothead svg.mk', 28]") && k.includes('two.append(root.ACMASCOT.make(72)); two.append(api.make(62))'));
+  assert.ok(k.includes("['ch2_card', 58]") && k.includes("['more', 'cut', 'subs', 'shorts', 'chan', 'pub', 'tools', 'set']") && k.includes("['.serit .logo', 34], ['.bothead svg.mk', 28]") && k.includes('two.append(root.ACMASCOT.make(72)); two.append(api.make(62))'));
   assert.match(read('js/oyun-masa.js'), /row\('oy-foe', ui\.face, window\.ACKEDI \? window\.ACKEDI\.make\(54\)/);
   assert.ok(read('js/bot.js').includes('ACKEDI.make(58)') && read('js/botcall.js').includes('ACKEDI.make(72)'));
+});
+test('en ustte yalnizca ad ve surum var; Chat Coliez, kedi ve dugmeler alttaki seritte', () => {
+  const h = read('index.html');
+  assert.match(h, /<h1>Coliez Studio <small>v[\d.]+<\/small><\/h1>\s*<div class="serit"><img class="logo"/);
+  assert.match(h, /h1\{[^}]*justify-content:center\}/); assert.ok(!/h1 small\{display:none/.test(h));
+  for (const id of ['powermode', 'badge_ff', 'bot_open', 'updcheck']) assert.ok(h.split('class="serit"')[1].split('</div>')[0].includes(`id="${id}"`), id);
+  assert.match(read('js/mascotplay.js'), /const hush = [^\n]*classList\.remove\('laf'\)/);
+  assert.ok(!/['"]h1 (img|svg|\.logo)/.test(read('js/mascotlife.js') + read('js/mascotplay.js') + read('js/kedi.js')));
 });
 test('oyunda Chat Coliez ziplamaz: mola hareketleri masada kapali, soz kutusunun boyu sabit', () => {
   const c = read('css/oyun.css');

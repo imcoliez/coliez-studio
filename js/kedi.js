@@ -181,8 +181,8 @@
     alone();
   }, ALONE_MIN + Math.random() * ALONE_MORE); })();
   [['mmaskot', 64], ['bmaskot', 64], ['kisi', 52], ['ch2_card', 58]].forEach(([id, px]) => { const x = doc.getElementById(id); if (x) x.appendChild(api.make(px)); });
-  // Ustteki logonun ve sohbet basligindaki figurun dibinde de oturur: her sayfada gorunur
-  [['h1 .logo', 32], ['.bothead svg.mk', 28]].forEach(([q, px]) => { const x = doc.querySelector(q); if (x && x.parentNode) x.parentNode.insertBefore(api.make(px), x.nextSibling); });
+  // Ustteki seritte Chat Coliez'in ve sohbet basligindaki figurun dibinde de oturur: her sayfada gorunur
+  [['.serit .logo', 34], ['.bothead svg.mk', 28]].forEach(([q, px]) => { const x = doc.querySelector(q); if (x && x.parentNode) x.parentNode.insertBefore(api.make(px), x.nextSibling); });
   // Her sayfanin sonunda Chat Coliez ile yan yana durur, altinda ikisinin adi yazar
   ['more', 'cut', 'subs', 'shorts', 'chan', 'pub', 'tools', 'set'].forEach((id) => doc.querySelectorAll(`.tabpane[data-pane=${id}]:not(.segpane):not(#logpane)`).forEach((p) => {
     const x = doc.createElement('div'), two = doc.createElement('div'), n = doc.createElement('small'), a = doc.createElement('span');

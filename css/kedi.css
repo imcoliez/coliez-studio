@@ -28,7 +28,7 @@ body.hal_kedi .kedi.canli{visibility:hidden}
 .kedi-yeri{display:flex;flex-direction:column;align-items:center;gap:2px;margin:26px 0 10px}.kedi-yeri small{color:var(--fg-2);font-size:13.5px}
 .dk-kediyazi{min-width:0}.dk-kediyazi small{display:block}.oyun .dk-bolum button{padding-left:3px;padding-right:3px}@media (max-width:400px){.oyun .dk-bolum button{font-size:12.5px}}.dk-kediyazi b{overflow-wrap:anywhere}.oyun button.dk-isim{height:auto;min-height:32px;margin-top:8px;padding:4px 12px;font-size:13.5px}
 .dk-isimyaz{display:flex;gap:8px;margin-top:6px}.dk-isimyaz input{flex:1;min-width:0;width:150px;height:38px;font-size:15px}.oyun .dk-isimyaz button{flex:none;height:38px;min-height:38px;padding:0 14px}
-h1>.kedi{width:32px;height:32px;margin:12px 0 0 -14px;position:relative}.bothead>.kedi{width:28px;height:28px;margin-left:-5px}
+.serit>.kedi{width:34px;height:34px;margin:10px 0 0 -6px;position:relative}.bothead>.kedi{width:28px;height:28px;margin-left:-5px}
 @media (max-width:400px){.bothead>.kedi{display:none}}   /* dar panelde basligin figuru da gizlenir */
 /* Numaralar (js/kedi.js NUMARA): bir kez oynar, minderin ustunde kalir */
 .kd-hep{transform-origin:32px 54px}.kd-esya *{transform-box:fill-box;transform-origin:50% 50%}.kd-esya .ke-kol{transform-box:view-box;transform-origin:41px 49px}
