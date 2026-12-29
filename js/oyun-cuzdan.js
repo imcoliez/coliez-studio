@@ -118,18 +118,21 @@
   }
   const progress = (w, a) => Math.min(a.n, a.key === 'seri' ? Math.max(0, ...Object.keys(w.best).map((k) => w.best[k])) : a.key === 'cesit' ? GAMES.filter((g) => w.stat[g].win > 0 || w.stat[g].tavla > 0).length : a.key === 'cay' ? w.tea : (w.stat[a.game] || {})[a.key] || 0);
 
-  // Hamle sonrasi: {w: yeni cuzdan, gain: kazanilan cay (basarimlar haric), bonus: seri payi, got: yeni basarimlar}
+  // Hamle sonrasi: {w: yeni cuzdan, gain: kazanilan cay (basarimlar haric), bonus: seri payi, extra: level payi, got: yeni basarimlar}
   function after(w, game, ev, before, now, who) {
     const stat = Object.assign({}, w.stat[game]), res = outcome(game, ev, before, now);
     for (const k of facts(game, ev, before, now, who)) stat[k] = (stat[k] || 0) + 1;
     const run = res > 0 ? (w.streak[game] || 0) + 1 : res < 0 ? 0 : w.streak[game] || 0;
     const base = prize(game, ev, now), bonus = res > 0 && run > 1 ? Math.round(base * Math.min(STREAK_MAX, (run - 1) * STREAK_STEP)) : 0;
     const chips = game === 'b21' ? now.chips - before.chips : 0;
-    let n = Object.assign({}, w, { tea: Math.max(0, w.tea + base + bonus + chips), stat: Object.assign({}, w.stat, { [game]: stat }), streak: Object.assign({}, w.streak, { [game]: run }), best: Object.assign({}, w.best, { [game]: Math.max(run, w.best[game] || 0) }) });
+    // 21'de bahis zaten kazandirir: orada net kazanca level payinin dortte biri eklenir
+    const won21 = game === 'b21' && res > 0 && now.phase === 'done' ? now.hands.reduce((t, h) => t + (h.res === 'bj' ? h.bet * 1.5 : h.res === 'win' ? h.bet : 0), 0) / 4 : 0;
+    const extra = Math.round((base + won21) * V.raise(w) / 100);
+    let n = Object.assign({}, w, { tea: Math.max(0, w.tea + base + bonus + extra + chips), stat: Object.assign({}, w.stat, { [game]: stat }), streak: Object.assign({}, w.streak, { [game]: run }), best: Object.assign({}, w.best, { [game]: Math.max(run, w.best[game] || 0) }) });
     const got = LIST.filter((a) => n.got.indexOf(a.id) < 0 && progress(n, a) >= a.n);
     if (got.length) n = Object.assign({}, n, { got: n.got.concat(got.map((a) => a.id)), tea: n.tea + got.reduce((t, a) => t + a.prize, 0) });
     const lv = V.gain(n, 'oyun', points(game, ev, res, now) + got.length * GOT_XP);
-    return { w: lv.w, res, gain: base + bonus, bonus, got, run: res > 0 ? run : 0, up: lv.up };
+    return { w: lv.w, res, gain: base + bonus + extra, bonus, extra, got, run: res > 0 ? run : 0, up: lv.up };
   }
   // Geri alinan yere kadar yeniden oynanan hamleler basarimda ikinci kez sayilmaz. undone: {oyun: geri alinan en ileri hamle sayisi} (yerinde degisir)
   function counted(undone, game, who, before, res) {

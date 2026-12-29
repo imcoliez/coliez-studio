@@ -1,7 +1,7 @@
 // Cay dukkaninin ekrani ve alinan gorunuslerin giydirilmesi. Mantik oyun-dukkan.js'te, renkler css/oyun-dukkan.css'te.
 (function (root) {
   'use strict';
-  const S = root.ACODUKKAN, D = root.ACOCIZIM, C = root.ACOCERCEVE;
+  const S = root.ACODUKKAN, D = root.ACOCIZIM, C = root.ACOCERCEVE, LV = root.ACSEVIYE;
   if (!S || !D || !C || !root.document) return;
   const doc = root.document;
   // 64'luk figurun ustune cizilir; hepsi sabit cizim, disaridan metin girmez
@@ -202,7 +202,7 @@
   function levels(c) {
     forget();
     const w = c.purse, out = c.row('oy-basarim dk');
-    out.append(el('p', 'oy-caynot', c.t('lvNote')), c.row('lv-ikili', ...KINDS.map((k) => c.row('lv-bas', meter(w, k, c), el('small', 'lv-not', c.t(k === 'is' ? 'lvIsNote' : 'lvOyunNote'))))));
+    out.append(el('p', 'oy-caynot', c.t('lvNote')), c.row('lv-ikili', ...KINDS.map((k) => c.row('lv-bas', meter(w, k, c), el('small', 'lv-not', `${c.t(k === 'is' ? 'lvIsNote' : 'lvOyunNote')} ${c.t('lvShare')}: +%${LV.share(w, k)}`)))));
     const cols = KINDS.map((k) => c.row('lv-yol', ...S.rewards(k).map((x) => {
       const have = S.owns(w, x.slot, x.id), r = c.btn(`dk-urun lv-odul k${S.tier(x)}` + (have ? ' var' : ' kilitli'), undefined, () => c.go(Object.keys(S.BOLUM).find((b) => S.BOLUM[b].indexOf(x.slot) >= 0)), 'lv' + x.slot + x.id);
       r.append(...tag(x, c), sample(x.slot, x.id, c), el('b', '', x.name[c.en ? 1 : 0]), have ? el('span', 'dk-durum', c.t('unlocked')) : need(x, c));

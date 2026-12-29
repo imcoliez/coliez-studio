@@ -25,3 +25,14 @@ test('mac kazaninca oyun leveli artar, kaybedince de az artar; eski kayit bos ba
   assert.equal(old.xp.oyun, 1300); assert.equal(W.load({ xp: { oyun: 'x', is: -3 } }).xp.oyun, 0);
   assert.deepEqual(W.load(JSON.parse(JSON.stringify(a))).xp, a.xp);
 });
+
+test('iki level de oyun kazancını ölçülü artırır: ilk levelde yok, birlikte en çok yarısı kadar', () => {
+  const at = (a, b) => Object.assign(W.load(), { xp: { oyun: LV.total(a), is: LV.total(b) } }), end = { score: [51, 10], goal: 51 };
+  const got = (w) => W.after(w, 'pisti', ['matchLost'], end, end, 0);
+  assert.deepEqual([LV.raise(at(1, 1)), LV.raise(at(10, 1)), LV.raise(at(1, 10)), LV.raise(at(100, 100)), LV.raise(at(LV.MAX, LV.MAX))], [0, 8, 8, 32, 50]);
+  let was = 0;
+  for (let l = 1; l <= 2000; l++) { const n = LV.share(at(l, 1), 'oyun'); assert.ok(n >= was && n <= LV.SHARE_MAX); was = n; }
+  assert.deepEqual([got(at(1, 1)).extra, got(at(100, 100)).extra, got(at(LV.MAX, LV.MAX)).extra], [0, 16, 26]);
+  const b = { phase: 'play', chips: 0, bet: 50, hands: [] }, win = (w, r) => W.after(w, 'b21', [], b, { phase: 'done', chips: r === 'win' ? 100 : 0, bet: 50, hands: [{ c: [], bet: 50, res: r }] }, 0);
+  assert.equal(win(at(100, 100), 'win').extra, 4); assert.equal(win(at(100, 100), 'lose').extra, 0);
+});

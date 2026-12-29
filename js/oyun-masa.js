@@ -95,7 +95,7 @@
   function earned(p) {
     clearTimeout(paidTimer);
     ui.paid.textContent = '';
-    if (p.gain) ui.paid.append(row('oy-kazanc', D.tea(), el('b', '', `+${num(p.gain)} ${t('tea')}`), p.bonus ? el('small', '', `${t('runBonus')} +${num(p.bonus)}`) : null));
+    if (p.gain) ui.paid.append(row('oy-kazanc', D.tea(), el('b', '', `+${num(p.gain)} ${t('tea')}`), p.bonus ? el('small', '', `${t('runBonus')} +${num(p.bonus)}`) : null, p.extra ? el('small', '', `${t('lvBonus')} +${num(p.extra)}`) : null));
     p.got.forEach((a) => ui.paid.append(row('oy-kazanc rozet', D.cup(), row('oy-kim', el('b', '', a.name[lang() === 'en' ? 1 : 0]), el('small', '', a.text[lang() === 'en' ? 1 : 0])), a.prize ? el('b', '', `+${num(a.prize)}`) : null)));
     if (p.up) {
       const news = S.between(p.up.kind, p.up.from, p.up.to), i = lang() === 'en' ? 1 : 0;
