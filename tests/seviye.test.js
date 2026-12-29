@@ -55,3 +55,9 @@ test('level atladıkça gelen çay ve başarım ödülü levelle büyür', () =>
   const prize = (l) => { const r = W.after(at(l), 'pisti', ['matchLost'], end, end, 0), a = r.got.find((x) => x.id === 'pisti1') || r.got[0]; return a ? a.prize : 0; };
   assert.ok(prize(1) > 0 && prize(LV.MAX) > prize(1), `${prize(1)} ${prize(LV.MAX)}`);
 });
+
+test('21: dağıtılır dağıtılmaz biten el de sayılır, aynı el iki kez ödenmez', () => {
+  const was = { phase: 'done', chips: 100, bet: 10, hands: [{ c: [], bet: 10, res: 'lose' }] }, now = { phase: 'done', chips: 115, bet: 10, hands: [{ c: [], bet: 10, res: 'bj' }] };
+  const a = W.after(W.load(), 'b21', ['deal'], was, now, 0); assert.equal(a.res, 1); assert.ok(a.gain >= 2);
+  assert.equal(W.after(W.load(), 'b21', [], now, now, 0).gain, 0);
+});

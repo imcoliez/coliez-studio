@@ -105,8 +105,9 @@
     return n;
   }
   // 21'de tek el, otekilerde mac
+  const over21 = (ev, before, after) => after.phase === 'done' && (before.phase !== 'done' || ev.indexOf('deal') >= 0);   // dagitilir dagitilmaz biten el de eldir
   function outcome(game, ev, before, after) {
-    if (game === 'b21') { if (after.phase !== 'done' || before.phase === 'done') return 0; return after.hands.some((h) => h.res === 'win' || h.res === 'bj') ? (after.hands.some((h) => h.res === 'lose') ? 0 : 1) : after.hands.some((h) => h.res === 'lose') ? -1 : 0; }
+    if (game === 'b21') { if (!over21(ev, before, after)) return 0; return after.hands.some((h) => h.res === 'win' || h.res === 'bj') ? (after.hands.some((h) => h.res === 'lose') ? 0 : 1) : after.hands.some((h) => h.res === 'lose') ? -1 : 0; }
     return ev.indexOf('matchLost') >= 0 ? 1 : ev.indexOf('matchWon') >= 0 || ev.indexOf('matchOther') >= 0 ? -1 : 0;
   }
   // Oyun leveli puani: biten mac (21'de el) ve guzel anlar
@@ -125,7 +126,7 @@
     const stat = Object.assign({}, w.stat[game]), res = outcome(game, ev, before, now);
     for (const k of facts(game, ev, before, now, who)) stat[k] = (stat[k] || 0) + 1;
     const run = res > 0 ? (w.streak[game] || 0) + 1 : res < 0 ? 0 : w.streak[game] || 0;
-    const base = game === 'b21' ? (res || (now.phase === 'done' && before.phase !== 'done') ? HAND : 0) : prize(game, ev, now), bonus = res > 0 && run > 1 ? Math.round(base * Math.min(STREAK_MAX, (run - 1) * STREAK_STEP)) : 0;
+    const base = game === 'b21' ? (over21(ev, before, now) ? HAND : 0) : prize(game, ev, now), bonus = res > 0 && run > 1 ? Math.round(base * Math.min(STREAK_MAX, (run - 1) * STREAK_STEP)) : 0;
     const chips = game === 'b21' ? now.chips - before.chips : 0;
     // 21'de bahis zaten kazandirir: orada net kazanca level payinin dortte biri eklenir
     const won21 = game === 'b21' && res > 0 && now.phase === 'done' ? now.hands.reduce((t, h) => t + (h.res === 'bj' ? h.bet * 1.5 : h.res === 'win' ? h.bet : 0), 0) / 4 : 0;

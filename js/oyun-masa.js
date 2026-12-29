@@ -652,7 +652,7 @@
       x.append(row('oy-bbas', el('h3', '', t(g || 'common')), el('span', '', `${have} / ${list.length}`)));
       x.append(row('oy-bliste', ...list.map((a) => {
         const done = w.got.indexOf(a.id) >= 0, n = done ? a.n : W.progress(w, a), bar = el('i'); bar.style.width = Math.round((n / a.n) * 100) + '%';
-        return row('oy-rozet' + (done ? ' var' : ''), D.cup(), row('oy-byazi', el('b', '', at2(a.name)), el('small', '', at2(a.text)), a.n > 1 && !done ? row('oy-ilerleme', row('oy-cubuk', bar), el('span', '', `${num(n)} / ${num(a.n)}`)) : null), a.prize ? row('oy-odul', D.tea(), el('span', '', num(a.prize))) : null);
+        return row('oy-rozet' + (done ? ' var' : ''), D.cup(), row('oy-byazi', el('b', '', at2(a.name)), el('small', '', at2(a.text)), a.n > 1 && !done ? row('oy-ilerleme', row('oy-cubuk', bar), el('span', '', `${num(n)} / ${num(a.n)}`)) : null), a.prize && !done ? row('oy-odul', D.tea(), el('span', '', num(LV.grow(a.prize, data.purse)))) : null);
       })));
     }
     ui.table.append(x);

@@ -2368,23 +2368,29 @@
     const ducks = duck ? await duckVariants(Math.max(...merged.map((x) => x.r[1] - x.r[0]))) : null;
     if (duck && !ducks) return false;
     log(`Sansür uygulanıyor: ${items.length} küfür (${merged.length} aralık)...`);
-    // Yarida kalan sansur yeniden baslatilinca ayni ordek ve isaret ikinci kez konmaz; ses yine de bastan kisilir (arada geri alindiysa kufur acikta kalmasin)
-    const key = JSON.stringify([merged.map((x) => x.r), duck, mark]), was = st.part && st.part.key === key ? st.part : { key, done: 0, duckTrack: -1, nd: 0, nk: 0 };
-    let duckTrack = was.duckTrack, nm = 0, nd = was.nd, nk = was.nk, nf = 0;
+    // Yarida kalan sansur yeniden baslatilinca ayni yere ikinci ordek ve isaret konmaz (kelime ya da secenek degisse de); ses yine de bastan kisilir (arada geri alindiysa kufur acikta kalmasin)
+    const put = st.put || (st.put = { ducked: new Set(), marked: new Set(), room: new Set(), track: -1 }), id = (x) => x.r.join('-');
+    if (put.ducked.size + put.marked.size) log('ℹ Sansür kaldığı yerden sürüyor. Arada Ctrl+Z yaptıysan önce "Küfürleri bul"a yeniden bas.');
+    const open = merged.filter((x) => !put.ducked.has(id(x)));
+    if (open.some((x) => !put.room.has(id(x)))) put.track = -1;   // yeni yerler icin bos track yeniden aranir
+    let nm = 0, nd = 0, nk = 0, nf = 0;
     const CH = 20;
     for (let o = 0; o < merged.length; o += CH) {
-      if (cancel) { log('⚠ Sansür yarıda durduruldu.'); return false; }
-      const part = merged.slice(o, o + CH), again = o < was.done;
-      if (again && !mute) continue;
-      await ensureSeq(st.seqId);
-      const r = String(await evalJSXTimeout('censorChunk(' + JSON.stringify({
-        seqId: st.seqId, fps: st.fps, ranges: part.map((x) => x.r), labels: part.map((x) => x.label),
-        tracks: st.tracks, media: st.media, fade: 0.012, mute, mark: mark && !again, ducks: again ? null : ducks, duckTrack, duckRanges: !again && duckTrack < 0 ? merged.map((x) => x.r) : []
-      }) + ')', 300000));
-      const q = r.split('|');
-      if (q[0] !== 'OK') { log('⚠ Sansür hatası: ' + (q[1] || r)); return false; }
-      nm += +q[1]; nf += +q[4];
-      if (!again) { nd += +q[2]; nk += +q[3]; duckTrack = parseInt(q[5], 10); st.part = { key, done: o + part.length, duckTrack, nd, nk }; }
+      const kinds = {};   // ayni isi bekleyen araliklar birlikte gonderilir
+      merged.slice(o, o + CH).forEach((x) => { const d = duck && !put.ducked.has(id(x)), k = mark && !put.marked.has(id(x)); if (mute || d || k) (kinds[`${d}|${k}`] = kinds[`${d}|${k}`] || { d, k, part: [] }).part.push(x); });
+      for (const { d, k, part } of Object.values(kinds)) {
+        if (cancel) { log('⚠ Sansür yarıda durduruldu.'); return false; }
+        await ensureSeq(st.seqId);
+        const r = String(await evalJSXTimeout('censorChunk(' + JSON.stringify({
+          seqId: st.seqId, fps: st.fps, ranges: part.map((x) => x.r), labels: part.map((x) => x.label),
+          tracks: st.tracks, media: st.media, fade: 0.012, mute, mark: k, ducks: d ? ducks : null, duckTrack: put.track, duckRanges: d && put.track < 0 ? open.map((x) => x.r) : []
+        }) + ')', 300000));
+        const q = r.split('|');
+        if (q[0] !== 'OK') { log('⚠ Sansür hatası: ' + (q[1] || r)); return false; }
+        nm += +q[1]; nd += +q[2]; nk += +q[3]; nf += +q[4];
+        if (d) { put.track = parseInt(q[5], 10); open.forEach((x) => put.room.add(id(x))); part.forEach((x) => put.ducked.add(id(x))); }
+        if (k) part.forEach((x) => put.marked.add(id(x)));
+      }
       $('info').textContent = `Sansür ${Math.min(o + CH, merged.length)}/${merged.length}`;
       M.note = $('info').textContent; renderModal();
       await tick();
@@ -2393,10 +2399,10 @@
     st.missed = nf;   // sesi kisilamayan aralik: "Hepsini yap" raporu sansuru tamam saymaz
     if (mute && !nm && nf) {
       // ordek konup kufur kisilmadiysa sonuc yanlis: basari gibi gosterme
-      log(`⚠ Sansür yarım kaldı: ${nf} aralıkta küfrün sesi kısılamadı (konuşma klibi bulunamadı). Ördek sesleri A${duckTrack + 1} track'inde; o track'i silip sansürü tekrar dene.`);
+      log(`⚠ Sansür yarım kaldı: ${nf} aralıkta küfrün sesi kısılamadı (konuşma klibi bulunamadı). Ördek sesleri A${put.track + 1} track'inde; o track'i silip sansürü tekrar dene.`);
       return false;
     }
-    log(`✔ Sansür bitti: ${mute ? `${nm} aralıkta ses kısıldı, ` : ''}${duck ? `${nd} ördek sesi (A${duckTrack + 1}), ` : ''}${mark ? `${nk} marker` : ''}` +
+    log(`✔ Sansür bitti: ${mute ? `${nm} aralıkta ses kısıldı, ` : ''}${duck ? `${nd} ördek sesi (A${put.track + 1}), ` : ''}${mark ? `${nk} marker` : ''}` +
       (nf ? ` · ⚠ ${nf} aralıkta ses klibi bulunamadı (kilitli track / farklı kaynak?)` : ''));
     log('ℹ Kontrol: Markers panelinde "Sansür" marker\'larını gez. Yanlış biri varsa ördek klibini sil, ses anahtar karelerini kaldır.');
     return true;
