@@ -1114,6 +1114,7 @@
     'Rengi/boyutu değiştirmek için Altyazı sekmesinden tekrar üret.': 'To change color/size, generate again from the Subtitles tab.',
     // yayın ve paneller
 
+    'Çay Dükkânı': 'Tea Shop', 'Profilin': 'Your profile',
     'Kanal': 'Channel', '@kanaladi ya da kanal linki': '@channelname or channel link',
     
     'Oyun': 'Game', 'Başlık': 'Title', 'Videonun başlığı (isteğe bağlı)': 'Video title (optional)',

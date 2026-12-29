@@ -1,4 +1,4 @@
-// Kanallar arasi gecis: ustteki ve sohbetteki kucuk kanal resmi (tiklaninca kanal listesi) ve Kanal sekmesindeki liste.
+// Kanallar arasi gecis: ustteki ve sohbetteki kucuk kanal resmi (tiklaninca kanal listesi; ana sayfada buyuk profil kutusu) ve Kanal sekmesindeki liste.
 (function (root) {
   'use strict';
   const A = root.ACF, C = root.ACCHANNELS, st = root.ACSTUDIO, $ = (id) => document.getElementById(id);
@@ -75,6 +75,7 @@
       if (on) { b.appendChild(face(on)); b.title = `${T('Kanal')}: ${nameOf(on)}`; }
       b.onclick = menu;
     });
+    if (!on) $('kisi').style.display = 'none';
     show();
   }
   // Kanal vitrini: resmin cevresinde Cay Dukkani'ndan takilan cerceve, altinda unvan ve iki level (js/oyun-masa.js me)
@@ -88,11 +89,24 @@
     box.querySelector('.ch-harf').textContent = nameOf(on).replace(/^@/, '').charAt(0).toLocaleUpperCase('tr');
     $('ch2_un').textContent = ''; if (me.title) $('ch2_un').appendChild(me.title);
     $('ch2_lv').textContent = ''; me.meters.forEach((m) => $('ch2_lv').appendChild(m));
-    const top = $('chan_now'); Array.from(top.classList).filter((c) => /^sk-/.test(c)).forEach((c) => top.classList.remove(c)); top.classList.add('sk-cerceve-' + me.frame);
+    person(G, F, on);
+  }
+  // Ana sayfadaki profil: cerceve, unvan, leveller, cay ve giyinik Chat Coliez hep son alinanlari gosterir
+  function person(G, F, on) {
+    const me = G.me(), box = $('kisi'), face = $('chan_now');
+    if (box.dataset.cer) box.classList.remove(box.dataset.cer);
+    box.dataset.cer = 'sk-cerceve-' + me.frame; box.classList.add(box.dataset.cer); box.style.display = '';
+    const old = face.querySelector('.oy-cer');
+    if (!old || old.dataset.id !== me.frame) { if (old) old.remove(); const f = F.svg(me.frame); f.dataset.id = me.frame; face.appendChild(f); }
+    $('kisi_ad').textContent = nameOf(on);
+    $('kisi_un').textContent = ''; if (me.title) $('kisi_un').appendChild(me.title);
+    $('kisi_lv').textContent = ''; me.meters.forEach((m) => $('kisi_lv').appendChild(m));
+    $('kisi_cay').textContent = ''; if (me.cup) $('kisi_cay').appendChild(me.cup); $('kisi_cay').appendChild(document.createTextNode(me.tea || ''));
+    $('kisi_dukkan').onclick = () => G.shop();
   }
   document.querySelectorAll('[data-tab=chan],[data-go=chan]').forEach((b) => b.addEventListener('click', show));
   root.addEventListener('load', show);
-  root.ACCHANBAR = { draw, go, byName, free };
+  root.ACCHANBAR = { draw, show, go, byName, free };
   draw();
   const s = C.state;
   if (s.moved) { const on = C.list().find((x) => x.on); if (on) log(`✔ ${T('Etkin kanal')}: ${nameOf(on)}`); }

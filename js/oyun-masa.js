@@ -104,9 +104,10 @@
     paidTimer = setTimeout(() => { ui.paid.textContent = ''; }, 2600 + (p.got.length + (p.up ? 1 : 0)) * 1800);
   }
   // Eklentiyle is yapildikca kurgu leveli artar (js/main.js playDone); oyunlar hic acilmamis olsa da sayilir
+  const profile = () => { if (window.ACCHANBAR) window.ACCHANBAR.show(); };      // ana sayfadaki profil guncel kalsin
   function work(minutes) {
     const r = LV.gain(data.purse, 'is', LV.job(minutes));
-    data.purse = r.w; save();
+    data.purse = r.w; save(); profile();
     if (open && ui) { render(); if (r.up) { earned({ gain: 0, got: [], up: r.up }); speak('level'); } }
     return r.up;
   }
@@ -806,6 +807,7 @@
       clearTimeout(timer); clearTimeout(nag); stopDrag(); SES.rest(); V.still();
       if (watcher) { watcher.disconnect(); watcher = null; }
       if (back && back.isConnected) back.focus();
+      profile();
       return;
     }
     back = document.activeElement;
@@ -824,5 +826,6 @@
   [['bot_oyun', 'menu'], ['boyun', 'menu']].forEach(([id, which]) => { if ($(id)) $(id).onclick = () => show(true, which); });
   V.dress(data.purse);   // kiyafet panel acilir acilmaz, oyunlar acilmadan da gorunur
   window.ACOYUN = { work, did, lastMonth: () => { const k = AY.before(thisMonth()); return Object.assign(AY.summary(data.purse, k), { name: monthName(k) }); }, open: (which) => show(true, which || 'menu'), close: () => show(false), isOpen: () => open,
-    me: () => ({ purse: data.purse, title: V.titleEl(data.purse, lang() === 'en'), frame: S.worn(data.purse, 'cerceve'), meters: LV.KINDS.map((k) => V.meter(data.purse, k, { t, num })) }) };
+    me: () => ({ purse: data.purse, title: V.titleEl(data.purse, lang() === 'en'), frame: S.worn(data.purse, 'cerceve'), meters: LV.KINDS.map((k) => V.meter(data.purse, k, { t, num })), tea: num(data.purse.tea), cup: D.tea() }),
+    shop: () => { show(true, 'menu'); openShop('coliez'); } };
 })();

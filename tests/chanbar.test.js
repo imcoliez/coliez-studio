@@ -26,3 +26,21 @@ test('kanal listesi, ustteki resim ve gecis', async (t) => {
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(reloads, 1);
 });
+
+test('ana sayfadaki profil: takili cerceve, unvan, level ve cay gorunur, degisince yenilenir', async (t) => {
+  const k = await panel(t, { channel: 'Bir', mains: [{ dur: 20 }] }), { win, $ } = k, doc = win.document;
+  const el = (x) => { const s = doc.createElement('span'); s.textContent = x; return s; };
+  let frame = 'altin', title = 'Çay Baronu', shops = 0;
+  win.ACOYUN = { me: () => ({ frame, title: title ? el(title) : null, meters: [el('Oyun leveli 5'), el('İş leveli 9')], tea: '1.250', cup: el('') }), shop: () => { shops++; } };
+  win.ACOCERCEVE = { svg: () => { const s = doc.createElement('i'); s.className = 'oy-cer'; return s; } };
+  win.ACOVITRIN = {};
+  new vm.Script(fs.readFileSync(path.join(__dirname, '..', 'js', 'chanbar.js'), 'utf8')).runInContext(win);
+  assert.equal($('kisi_ad').textContent, 'Bir');
+  assert.equal($('kisi_un').children.length, 1);
+  assert.equal($('kisi_lv').children.length, 2);
+  assert.ok($('kisi').classList.contains('sk-cerceve-altin'));
+  frame = 'bronz'; title = ''; win.ACCHANBAR.show();
+  assert.ok($('kisi').classList.contains('sk-cerceve-bronz') && !$('kisi').classList.contains('sk-cerceve-altin'));
+  assert.equal($('kisi_un').children.length, 0);
+  $('kisi_dukkan').onclick(); assert.equal(shops, 1);
+});
