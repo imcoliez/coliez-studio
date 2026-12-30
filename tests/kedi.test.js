@@ -39,22 +39,21 @@ test('kediye isim verilir: temizlenir, kayitta kalir, alisveriste silinmez; boss
   assert.ok(!/['"]Demlik (?:aynaya|mamayı|artık|looked|heard|now)/.test(laf) && /kediad: \[/.test(laf));
   assert.ok(!read('js/mascotevents.js').includes("'Demlik,") && read('js/mascotplay.js').includes('replace(/\\{KEDI\\}/g') && read('js/oyun-masa.js').includes('replace(/\\{KEDI\\}/g'));
 });
-test('kedi Chat Coliez neredeyse orada: masada hemen yaninda, sohbette, aramada, her sayfada alttaki sabit seritte', () => {
+test('kedi Chat Coliez neredeyse orada: masada hemen yaninda, sohbette, aramada, her sayfada ustteki seritte', () => {
   const k = read('js/kedi.js');
   assert.ok(k.includes("['ch2_card', 58]") && k.includes("['.serit .logo', 34], ['.bothead svg.mk', 28]"));
   assert.match(read('js/oyun-masa.js'), /row\('oy-foe', ui\.face, window\.ACKEDI \? window\.ACKEDI\.make\(54\)/);
   assert.ok(read('js/bot.js').includes('ACKEDI.make(58)') && read('js/botcall.js').includes('ACKEDI.make(72)'));
   // ayni ekranda tek Chat Coliez: profil kartinda ve Sohbet dugmesinde figur yok, is ekrani acikken seritteki gizli
-  const h = read('index.html'), card = h.split('id="kisi"')[1].split('</section>')[0], bar = h.split('class="serit"')[1].split('id="k_kapi"')[0];
+  const h = read('index.html'), card = h.split('id="kisi"')[1].split('</section>')[0], bar = h.split('class="serit"')[1].split('id="updbar"')[0];
   assert.ok(!card.includes('#maskot') && !bar.includes('#maskot') && !k.includes("['kisi',"));
-  assert.ok(h.includes('body.is-acik .serit{visibility:hidden}')); assert.equal(read('js/main.js').split("'is-acik'").length, 4);
+  assert.ok(h.includes('body.is-acik .serit{display:none}')); assert.equal(read('js/main.js').split("'is-acik'").length, 4);
 });
-test('en ustte yalnizca ad ve surum var; Chat Coliez, kedi ve dugmeler alttaki seritte', () => {
+test('en ustte yalnizca ad ve surum var; Chat Coliez, kedi ve dugmeler hemen alttaki seritte', () => {
   const h = read('index.html');
-  assert.match(h, /<h1>Coliez Studio <small>v[\d.]+<\/small><\/h1>\s*<div id="updbar"/);
-  assert.match(h.split('class="dock"')[1].split('id="k_kapi"')[0], /<div class="serit"><img class="logo"/); assert.match(h, /\.dock\{position:sticky;bottom:0/);
+  assert.match(h, /<h1>Coliez Studio <small>v[\d.]+<\/small><\/h1>\s*<div class="serit"><img class="logo"/);
   assert.match(h, /h1\{[^}]*justify-content:center\}/); assert.ok(h.includes('.serit .badge:not(.bad){display:none}'), 'acilis etiketi adin yerini daraltmaz'); assert.ok(!/h1 small\{display:none/.test(h));
-  for (const id of ['powermode', 'badge_ff', 'bot_open', 'updcheck']) assert.ok(h.split('class="serit"')[1].split('id="k_kapi"')[0].includes(`id="${id}"`), id);
+  for (const id of ['powermode', 'badge_ff', 'bot_open', 'updcheck']) assert.ok(h.split('class="serit"')[1].split('id="updbar"')[0].includes(`id="${id}"`), id);
   assert.match(read('js/mascotplay.js'), /const hush = [^\n]*classList\.remove\('laf'\)/);
   assert.ok(!/['"]h1 (img|svg|\.logo)/.test(read('js/mascotlife.js') + read('js/mascotplay.js') + read('js/kedi.js')));
 });

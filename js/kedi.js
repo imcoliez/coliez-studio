@@ -181,6 +181,6 @@
     alone();
   }, ALONE_MIN + Math.random() * ALONE_MORE); })();
   [['mmaskot', 64], ['bmaskot', 64], ['ch2_card', 58]].forEach(([id, px]) => { const x = doc.getElementById(id); if (x) x.appendChild(api.make(px)); });
-  // Alttaki sabit seritte Chat Coliez'in ve sohbet basligindaki figurun dibinde de oturur: her sayfada gorunur
+  // Ustteki seritte Chat Coliez'in ve sohbet basligindaki figurun dibinde de oturur: her sayfada gorunur
   [['.serit .logo', 34], ['.bothead svg.mk', 28]].forEach(([q, px]) => { const x = doc.querySelector(q); if (x && x.parentNode) x.parentNode.insertBefore(api.make(px), x.nextSibling); });
 })(typeof window !== 'undefined' ? window : globalThis);

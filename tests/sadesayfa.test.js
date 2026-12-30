@@ -24,3 +24,8 @@ test('yeni yazilarin Ingilizcesi var', () => {
   assert.deepEqual(miss.filter((t) => /(Daha fazla ayar|Nasıl|Hangi|Kesilecek|satır)/.test(t)), []);
   assert.ok(miss.length < 60, miss.join(' | '));
 });
+
+test('Shorts kapagi anahtari Shorts cikar adiminin hemen altinda, adim listesinin icindedir', () => {
+  const steps = html.split('id="all_steps"')[1].split('</details>\n      <div class="adim">'.replace('\n', html.includes('\r\n') ? '\r\n' : '\n'))[0];
+  assert.match(steps, /id="all_shorts"[^\n]*\n\s*<div id="all_shortsopts"[^\n]*id="all_shcover"/);
+});

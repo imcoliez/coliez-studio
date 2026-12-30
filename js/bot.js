@@ -311,7 +311,7 @@
     box.textContent = '';
     const b = btn('', '', () => { if (c && c !== chat && !running) chat = c; show(true); }, T('Sohbeti aç')), t = el('span');
     t.append(el('b', '', 'Chat Coliez'), el('span', '', B.brief(B.plain(text))));
-    b.append(t);   // figur zaten hemen altta, seritte
+    b.append(t);   // figur zaten ustteki seritte
     box.append(b, btn('iconbtn', '×', () => peek(null), T('Kapat')));
   }
 

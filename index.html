@@ -464,6 +464,7 @@
   .stepx input[type=checkbox],.ac-satir input[type=checkbox]{order:2;margin-top:0}
   .stepx input:checked,.ac-satir input:checked~.chip{background:var(--accent-tint);color:var(--info)}
   .stepx input:not(:checked)~span b{color:var(--muted)}
+  .yaninda label.chk{flex-direction:row-reverse;justify-content:space-between;width:100%;margin:0;padding:8px 0;color:var(--fg)}
   .stepx:hover .chip{color:var(--fg)}
   .subopts{margin-left:40px}
   button.big{min-height:42px;border-radius:var(--r-lg);font-size:14px}
@@ -582,7 +583,7 @@
   .badge.ok{display:none}
   h1{height:44px;gap:10px;border-bottom:0;font-size:18px;font-weight:700;justify-content:center}
   h1 small{padding:3px 7px;background:rgba(143,179,245,.10);border-radius:6px;color:var(--muted);font:500 11.5px/1 "Segoe UI Variable Text","Segoe UI",sans-serif}
-  .serit{display:flex;align-items:center;gap:8px;height:56px;margin:6px 0 0;padding:0 10px 0 12px;background:linear-gradient(100deg,rgba(61,111,223,.24),rgba(61,111,223,.05) 58%),var(--surface);border:1px solid var(--line-2);border-radius:16px}
+  .serit{display:flex;align-items:center;gap:8px;height:60px;margin:0 0 10px;padding:0 10px 0 12px;background:linear-gradient(100deg,rgba(61,111,223,.24),rgba(61,111,223,.05) 58%),var(--surface);border:1px solid var(--line-2);border-radius:16px}
   .serit .logo{flex:none;width:50px;height:50px;margin:0;cursor:pointer}
   .serit-ad{flex:1 1 auto;min-width:0;margin-left:2px;line-height:1.25}
   .serit-ad b,.serit-ad small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -600,7 +601,7 @@
   @media (max-width:360px){.serit .logo{width:42px;height:42px}.serit-ad{margin-left:0}.serit-ad b{font-size:13px;letter-spacing:-.01em}.serit .powersel{padding:0 18px 0 7px;font-size:12.5px;background-position:right 4px center}}
   .serit .badge:not(.bad){display:none}
   /* Ekranda tek Chat Coliez: is ekrani acikken yerini oradakine birakir (yari bos serit de kalmaz) */
-  body.is-acik .serit{visibility:hidden}.kisi .dukkan-ik{color:#fbbf24}
+  body.is-acik .serit{display:none}.kisi .dukkan-ik{color:#fbbf24}
   .ac-satir{display:flex;align-items:center;gap:12px;margin:0;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.ac-satir span{flex:1;min-width:0}.ac-satir b,.ac-satir small{display:block}.ac-satir b{font-weight:600}.ac-satir input{flex:none}
   .ac-kutu{display:flex;align-items:center;gap:10px;margin:8px 0}.ac-kutu span{flex:0 0 32%;min-width:0;overflow-wrap:anywhere;color:var(--fg-2)}.ac-kutu input{flex:1;min-width:0}
   .ac-bas{display:block;margin:18px 0 4px}.ac-onizle{margin:6px 0 14px;padding:12px;border:1px solid var(--line-2);border-radius:10px;background:var(--input);color:var(--fg-2);line-height:1.55;overflow-wrap:anywhere}.ac-onizle .cizgi{height:0;margin:8px 0;border-top:1px dashed var(--line-2)}
@@ -641,7 +642,7 @@
   #bot{overscroll-behavior:contain;position:fixed;left:0;right:0;top:0;bottom:0;z-index:60;flex-direction:column;background:var(--bg);--t-s:13px;--t-m:16px;--t-l:17px;font-size:15px}
   #bot button{font-size:14px}
   #bot .botpick,#bot .botasks button{font-size:15px}
-  #bot_peek{position:fixed;left:14px;bottom:104px;z-index:55;display:flex;max-width:min(340px,calc(100% - 28px));background:var(--surface-2);border:1px solid var(--accent);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility .2s}
+  #bot_peek{position:fixed;right:14px;bottom:48px;z-index:55;display:flex;max-width:min(340px,calc(100% - 28px));background:var(--surface-2);border:1px solid var(--accent);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility .2s}
   #bot_peek.on{visibility:visible;opacity:1;transform:none}
   #bot_peek button{margin:0;background:none;border:0;color:var(--fg-2)}
   #bot_peek>button:first-child{display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0;height:auto;padding:11px 0 11px 12px;text-align:left;font-weight:400;line-height:1.45;white-space:normal}
@@ -1008,6 +1009,7 @@
 </head>
 <body>
   <h1>Coliez Studio <small>v2.0.9</small></h1>
+  <div class="serit"><img class="logo" src="img/logo.svg" alt=""><div class="serit-ad"><b>Chat Coliez</b><small>&amp; <span class="kedi-ad" data-ham>Demlik</span></small></div><select id="powermode" class="powersel" title="Nazik: PC rahat kalır, iş yavaş biter. Tam güç: iş en hızlı biter."><option value="nazik">Nazik</option><option value="tam">Tam güç</option></select><span id="badge_ff" class="badge">ffmpeg…</span><button id="bot_open" class="botbtn" title="Sor, fikir al, araştır"><svg width="17" height="17" aria-hidden="true"><use href="#i-sohbet"/></svg>Sohbet</button><button id="updcheck" class="iconbtn" title="Güncellemeleri denetle"><svg width="16" height="16"><use href="#i-renew"/></svg></button></div>
   <div id="updbar" class="updbar" style="display:none"><div id="updtext"></div>
     <div class="mini"><button id="updnow">Şimdi güncelle</button><button id="updlater" class="sec">Sonra</button></div></div>
 
@@ -1067,9 +1069,6 @@
         <button data-set="kendim"><b>Kendim seçeyim</b><small>Adımları tek tek aç, kapat</small></button>
       </div>
       <div class="gamerow"><label for="all_game"><b>Oyun</b><small id="all_gamenote"></small></label><input id="all_game" type="text" maxlength="60" placeholder="Oyunun tam adı"></div>
-      <div id="all_shortsopts" class="anahtar">
-        <label class="chk"><input id="all_shcover" type="checkbox" checked> Shorts kapağı yap</label>
-      </div>
       <details id="all_steps" class="adimlar"><summary>Yapılacak adımlar</summary>
       <div class="grp">Kurgu</div>
       <label class="stepx" title="Kes sekmesindeki tempo ve ayarlarla"><input id="all_cut" type="checkbox" checked><span><b>Sessizlikleri kes</b></span></label>
@@ -1092,6 +1091,7 @@
       <label class="stepx" title="Coliez Studio klasörüne SRT + zaman damgalı metin (YouTube'a yüklenebilir)"><input id="all_srt" type="checkbox" checked><span><b>Tam altyazıyı dosyaya kaydet</b></span></label>
       <label class="stepx" title="Tüm videoya; uzun videoda genelde kapalı kalır"><input id="all_tlsubs" type="checkbox"><span><b>Altyazıyı videoya yerleştir</b></span></label>
       <label class="stepx" title="Shorts sekmesindeki ayarlarla"><input id="all_shorts" type="checkbox" checked><span><b>Shorts çıkar</b></span></label>
+      <div id="all_shortsopts" class="subopts yaninda"><label class="chk"><input id="all_shcover" type="checkbox" checked> Shorts kapağı yap</label></div>
       <label class="stepx" title="Logo ve yazıyla 1280x720"><input id="all_thumb" type="checkbox" checked><span><b>Kapak önerileri</b></span></label>
       <label class="stepx" title="Başlık önerileri, şablonlu açıklama, bölümler ve etiketler (Yayın sekmesindeki şablonla)"><input id="all_meta" type="checkbox" checked><span><b>Başlık ve açıklama</b></span></label>
       <label class="chk" style="margin:8px 0 2px"><input id="all_submask" type="checkbox" checked> Altyazılarda küfürleri sansürle <small>(s***** · videoda, fragmanda, Shorts'ta ve altyazı dosyasında)</small></label>
@@ -1732,11 +1732,10 @@
     <div id="toast" title="Kaydı aç"></div>
     <div class="actions">
       <button id="oneclick" class="go wide">Sessiz yerleri bul ve kes</button>
-      <button id="analyze">1) Sadece bul</button>
+      <button id="analyze" class="sec">1) Sadece bul</button>
       <button id="apply" disabled>2) Bulduklarını kes</button>
       <button id="stop" class="stop wide">Durdur</button>
     </div>
-    <div class="serit"><img class="logo" src="img/logo.svg" alt=""><div class="serit-ad"><b>Chat Coliez</b><small>&amp; <span class="kedi-ad" data-ham>Demlik</span></small></div><select id="powermode" class="powersel" title="Nazik: PC rahat kalır, iş yavaş biter. Tam güç: iş en hızlı biter."><option value="nazik">Nazik</option><option value="tam">Tam güç</option></select><span id="badge_ff" class="badge">ffmpeg…</span><button id="bot_open" class="botbtn" title="Sor, fikir al, araştır"><svg width="17" height="17" aria-hidden="true"><use href="#i-sohbet"/></svg>Sohbet</button><button id="updcheck" class="iconbtn" title="Güncellemeleri denetle"><svg width="16" height="16"><use href="#i-renew"/></svg></button></div>
   </div>
 
   <div id="k_kapi" class="kkapi" style="display:none"><div>
