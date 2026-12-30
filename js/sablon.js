@@ -52,10 +52,11 @@
     return [build(Object.assign({}, d, { parts: [] }))].concat(d.parts.map((p) => build({ before: '', after: '', parts: [p] }).split('\n').slice(4).join('\n').trim()).map((body, i) => d.parts[i].title + '\n' + body)).join('\n\n');
   }
   const part = (d, kind) => d.parts.find((p) => p.kind === kind);
-  function add(d, kind, body) {
+  // old: bu bolumun kapatilmadan onceki hali; kullanicinin kendi basligi, cizgisi ve satirlari aynen geri gelir
+  function add(d, kind, body, old) {
     if (part(d, kind)) return part(d, kind);
-    const p = { kind, title: TITLES[kind], rules: [LINE, LINE], body: body || [kind === 'bolum' ? '{BOLUMLER}' : '{ETIKETLER}'] };
-    if (kind === 'link') { p.rows = []; p.body = []; }
+    const p = old && old.kind === kind ? old : { kind, title: TITLES[kind], rules: [LINE, LINE], body: body || [kind === 'bolum' ? '{BOLUMLER}' : '{ETIKETLER}'] };
+    if (kind === 'link' && !p.rows) { p.rows = []; p.body = []; }
     let at = d.parts.findIndex((q) => ORDER.indexOf(q.kind) > ORDER.indexOf(kind));
     if (at < 0) at = d.parts.length;
     d.parts.splice(at, 0, p);
@@ -84,7 +85,7 @@
   const SAMPLE = { ACIKLAMA: 'Bu videoda neler olduğunu Chat Coliez buraya kendisi yazar.', BOLUMLER: '0:00 Başlangıç\n2:10 Eve giriyoruz\n5:45 Kaçış', ETIKETLER: '#oyun #komik', BASLIK: 'Videonun başlığı' };
   const preview = (tpl, T) => String(tpl || '').replace(/\r/g, '').replace(/\{(ACIKLAMA|BOLUMLER|ETIKETLER|BASLIK)\}/g, (m, k) => (T || String)(SAMPLE[k]));
 
-  // o: { T, get(): sablon, set(metin), base: varsayilan sablon, lines: { get, set } (cizgi olsun mu), old: { get, set }, readPc(), log }
+  // o: { T, get(): sablon, set(metin), base: varsayilan sablon, lines: { get, set } (cizgi olsun mu), kept: { get, set } (kapatilan bolumler, metin), old: { get, set }, readPc(), log }
   function mount(box, o) {
     const doc = box.ownerDocument, T = o.T;
     const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -94,6 +95,8 @@
       look.textContent = '';
       preview(o.lines.get() ? o.get() : plain(o.get()), T).split('\n').forEach((l) => look.appendChild(el('div', RULE.test(l) ? 'cizgi' : '', RULE.test(l) ? '' : l || '\u00a0')));
     };
+    const kept = () => { try { return JSON.parse(o.kept.get()) || {}; } catch (e) { return {}; } };
+    const off = (kind) => { const p = part(d, kind); if (p) o.kept.set(JSON.stringify(Object.assign(kept(), { [kind]: p }))); drop(d, kind); save(); };
     const save = () => { own = true; try { o.set(build(d)); } finally { own = false; } show(); };
     function step(title, hint, on, change) {
       const l = el('label', 'ac-satir'), c = el('input'), s = el('span'); c.type = 'checkbox'; c.checked = on;
@@ -112,11 +115,11 @@
         box.append(el('div', 'hint', T('Kendi yazdığın şablon kullanılıyor. İstersen düğmelerle kurulana geçebilirsin, yazdığın saklanır.')), button('Kolay kuruluma geç', () => { o.old.set(o.get()); o.set(o.base); draw(); }));
       } else {
         box.append(el('div', 'hint', T('İstediklerini aç, kutuları bir kez doldur. Her videonun açıklaması böyle hazırlanır.')));
-        const auto = (kind, title, hint) => step(title, hint, !!part(d, kind), (on) => { if (on) add(d, kind); else drop(d, kind); save(); });
-        box.append(auto('bolum', 'Bölümler', 'Hangi dakikada ne olduğu, kendiliğinden yazılır'), auto('etiket', 'Etiketler', 'Videonun bulunmasını kolaylaştırır, kendiliğinden yazılır'));
-        box.append(step('Aralara çizgi koy', 'Başlıkların altına ve üstüne', o.lines.get(), (on) => { o.lines.set(on); show(); }));
+        const auto = (kind, title, hint) => step(title, hint, !!part(d, kind), (on) => { if (on) { add(d, kind, null, kept()[kind]); save(); } else off(kind); });
+        box.append(auto('bolum', 'Bölümler', 'Hangi dakikada ne olduğu, kendiliğinden yazılır'));
         box.append(step('Bilgisayarımın özellikleri', 'Açınca kendiliğinden okunur', !!part(d, 'pc'), async (on, c) => {
-          if (!on) { drop(d, 'pc'); save(); draw(); return; }
+          if (!on) { off('pc'); draw(); return; }
+          if (kept().pc) { add(d, 'pc', null, kept().pc); save(); draw(); return; }
           c.disabled = true;
           const at = d;
           try { const rows = pcRows(await o.readPc()); if (!rows.length) throw new Error('0'); if (at === d) { add(d, 'pc', rows); save(); } } catch (e) { o.log('⚠ ' + T('Bilgisayar bilgileri okunamadı') + ': ' + e.message); }
@@ -129,6 +132,7 @@
           const k = KNOWN.find((x) => x.rx.test(r.name));
           box.append(field(r.name ? (r.fresh ? T(r.name) : r.name) : T('Diğer'), r.value, k && k.hint, (v) => { setLink(d, r, v); save(); }, (v) => { const t = tidyLink(r.name, v); if (t !== v) { setLink(d, r, t); save(); } return t; }));
         });
+        box.append(auto('etiket', 'Etiketler', 'Videonun bulunmasını kolaylaştırır, kendiliğinden yazılır'), step('Aralara çizgi koy', 'Başlıkların altına ve üstüne', o.lines.get(), (on) => { o.lines.set(on); show(); }));
         box.append(el('b', 'ac-bas', T('Eklemek istediğin yazı')));
         const note = el('textarea'); note.rows = 2; note.placeholder = T('Örnek: Beğenmeyi ve abone olmayı unutma!'); note.value = d.after.replace(/^\n+/, '');
         note.oninput = () => { d.after = note.value.trim() ? '\n\n' + note.value.replace(/[{}]/g, '').trim() : ''; save(); };

@@ -681,6 +681,7 @@
   .kutular{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
   .kutular .kutu{display:flex;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:12px;width:100%;height:96px;margin:0;padding:17px 14px 0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--fg);font-size:16px;font-weight:600;text-align:left}
   .kutular .kutu:hover{border-color:var(--accent);background:var(--surface-2)}.kutular .kutu .ic{width:22px;height:22px;color:var(--accent-hi)}.kutular .kutu::after{display:none}
+  @media (max-width:400px){.kutular .kutu{height:114px}}
   .kutular>div{position:relative}.kutular small{position:absolute;left:48px;right:12px;top:48px;pointer-events:none;color:var(--fg-2);font-size:13px;line-height:17px}
   .tab.ic-sayfa{color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}.tab.ic-sayfa .ic{color:var(--accent-hi)}
   body:not(.incelendi) .tabpane[data-pane=cut] :is(.cards,.pwrap,#cutdet){display:none}

@@ -37,3 +37,9 @@ test('lines off: rules go, order and text stay, handwritten templates are not to
   assert.ok(!/---/.test(p)); assert.deepEqual(words(p), words(FULL));
   assert.equal(X.plain('Merhaba -\n---\nYazım\n---'), 'Merhaba -\n---\nYazım\n---');
 });
+test('order: a new user who turns everything on gets text, chapters, system, contact, tags; own headings survive off and on', () => {
+  const d = X.parse(BASE); X.setLink(d, X.linkRows(d)[0], 'https://a.com/x'); X.add(d, 'pc', ['RAM: 1']); X.drop(d, 'etiket'); X.drop(d, 'bolum'); X.add(d, 'etiket'); X.add(d, 'bolum');
+  assert.deepEqual(X.parse(X.build(d)).parts.map((p) => p.title), ['BÖLÜMLER', 'SİSTEM BİLGİLERİM', 'İLETİŞİM BİLGİLERİM', 'ETİKETLER']);
+  assert.equal(X.build(d).split('\n')[0], '{ACIKLAMA}');
+  for (const k of ['etiket', 'pc', 'bolum']) { const e = X.parse(FULL), old = JSON.parse(JSON.stringify(X.part(e, k))); X.drop(e, k); X.add(e, k, null, old); assert.equal(X.build(e), FULL, k); }
+});

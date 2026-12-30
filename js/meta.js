@@ -61,6 +61,7 @@
       }));
   }
   if (window.ACSABLON) easy = window.ACSABLON.mount($('m_kolay'), { T, log, readPc, base: DEFAULT_TPL, lines: LINES, get: tplText,
+    kept: { get: () => { try { return localStorage.getItem('coliez_meta_kapali') || '{}'; } catch (e) { return '{}'; } }, set: (t) => { try { localStorage.setItem('coliez_meta_kapali', t); } catch (e) { /* yok say */ } } },
     set: (t) => { $('m_tpl').value = t; $('m_tpl').onchange(); },
     old: { get: () => { try { return localStorage.getItem(TPL_KEY + '_eski') || ''; } catch (e) { return ''; } }, set: (t) => { try { if (t) localStorage.setItem(TPL_KEY + '_eski', t); else localStorage.removeItem(TPL_KEY + '_eski'); } catch (e) { /* yok say */ } } } });
 

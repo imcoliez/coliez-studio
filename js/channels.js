@@ -5,7 +5,7 @@
   'use strict';
   const ACTIVE = 'coliez_profile', PENDING = 'coliez_profile_next', FIRST = 'ana', ID = /^[a-z0-9]{1,24}$/;
   // Yeni kanalda bos baslar
-  const OWN = ['coliez_channel', 'coliez_channel_info', 'coliez_sub', 'coliez_meta_tpl', 'coliez_meta_tpl_eski', 'coliez_meta_cizgi', 'coliez_meta_dikeylink', 'coliez_meta_epvideo', 'coliezautocut_epvideo', 'coliez_bot_sohbetler', 'coliez_bot_kisi', 'coliez_bot_daralt', 'coliez_coverstyle', 'coliez_figur_gun'];
+  const OWN = ['coliez_channel', 'coliez_channel_info', 'coliez_sub', 'coliez_meta_tpl', 'coliez_meta_tpl_eski', 'coliez_meta_cizgi', 'coliez_meta_dikeylink', 'coliez_meta_kapali', 'coliez_meta_epvideo', 'coliezautocut_epvideo', 'coliez_bot_sohbetler', 'coliez_bot_kisi', 'coliez_bot_daralt', 'coliez_coverstyle', 'coliez_figur_gun'];
   // Yeni kanal o anki ayarlarla baslar, sonra kendi yolunda degisir: kesim/altyazi/sansur, Hepsini yap adimlari, Shorts, kapak, kayit yeri, sansur sesi
   const COPIED = ['coliezautocut', 'coliezautocut_all', 'coliezautocut_viral', 'coliezautocut_thumb', 'coliezautocut_exportdir', 'coliezautocut_duck'];
   const KEYS = OWN.concat(COPIED);
