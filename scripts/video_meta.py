@@ -670,7 +670,8 @@ def fill_template(tpl, first_line, chapters, tags_block, title=''):
     if not re.search(r'\{(?:ACIKLAMA|BOLUMLER|ETIKETLER|BASLIK)\}|^\s*-\s*$| -[ \t]*$', tpl, re.M):
         tpl = '{ACIKLAMA}\n\n' + ('{BOLUMLER}\n\n' if chapters else '') + tpl.strip() + '\n\n{ETIKETLER}'      # yeri belirtilmemis: yazi yine de kaybolmaz
     if not chapters:    # bolum yoksa bos 'BÖLÜMLER' basligi kalmaz
-        tpl = EMPTY_CHAPTERS.sub('', tpl)
+        less = EMPTY_CHAPTERS.sub('', tpl)
+        tpl = re.sub(r'\n{3,}', '\n\n', less) if less != tpl else tpl     # cizgisiz sablonda iki bos satir kalmaz
     if re.search(r'\{(?:ACIKLAMA|BOLUMLER|ETIKETLER|BASLIK)\}', tpl):
         # tek geciste: baslik/aciklama icinde '{BOLUMLER}' gibi yazi gecse de yeniden degistirilmez
         return text_tools.fill(tpl, {'ACIKLAMA': first_line, 'BOLUMLER': chapters, 'ETIKETLER': tags_block,

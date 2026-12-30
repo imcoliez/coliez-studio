@@ -24,6 +24,14 @@
 
   const tplText = () => $('m_tpl').value.trim() || DEFAULT_TPL;
   try { $('m_tpl').value = localStorage.getItem(TPL_KEY) || DEFAULT_TPL; } catch (e) { $('m_tpl').value = DEFAULT_TPL; }
+  const flag = (key, first) => ({ get: () => { try { const v = localStorage.getItem(key); return v === null ? first() : v === '1'; } catch (e) { return first(); } },
+    set: (on) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) { /* yok say */ } } });
+  const LINES = flag('coliez_meta_cizgi', () => true);
+  const videoTpl = () => (window.ACSABLON && !LINES.get() ? window.ACSABLON.plain(tplText()) : tplText());
+  // Dikey videonun metni uzun videonun ayarlarindan BAGIMSIZ: 'linkler profilde' kendi dugmesinden gelir. Ilk aciliste eski davranis korunur, sonra sablon degisse de degismez.
+  const TALL_LINKS = flag('coliez_meta_dikeylink', () => /https?:\/\/|www\.|\b[\w-]+\.(?:com|gg|tv|net|me)\//i.test(tplText()));
+  TALL_LINKS.set(TALL_LINKS.get());
+  $('vr_prof').checked = TALL_LINKS.get(); $('vr_prof').onchange = () => TALL_LINKS.set($('vr_prof').checked);
   let easy = null;   // dugmeli kurulum (js/sablon.js)
   $('m_tpl').onchange = () => { try { localStorage.setItem(TPL_KEY, $('m_tpl').value); } catch (e) { /* yok say */ } if (easy) easy.draw(); };
   // Yapimcinin baglantisi degisirse sablondaki eskisi de yenilenir (baska kanallarin yazisinda bu adresler gecmez)
@@ -52,7 +60,7 @@
         } catch (x) { bad(e || x); }
       }));
   }
-  if (window.ACSABLON) easy = window.ACSABLON.mount($('m_kolay'), { T, log, readPc, base: DEFAULT_TPL, get: tplText,
+  if (window.ACSABLON) easy = window.ACSABLON.mount($('m_kolay'), { T, log, readPc, base: DEFAULT_TPL, lines: LINES, get: tplText,
     set: (t) => { $('m_tpl').value = t; $('m_tpl').onchange(); },
     old: { get: () => { try { return localStorage.getItem(TPL_KEY + '_eski') || ''; } catch (e) { return ''; } }, set: (t) => { try { if (t) localStorage.setItem(TPL_KEY + '_eski', t); else localStorage.removeItem(TPL_KEY + '_eski'); } catch (e) { /* yok say */ } } } });
 
@@ -148,7 +156,7 @@
   async function writeMeta({ f, o, st, name, dir, episode, lines, tw, tmp }) {
     const tr = path.join(tmp, 'dokum.json'), out = path.join(tmp, 'yukleme.json'), tpl = path.join(tmp, 'sablon.txt');
     fs.writeFileSync(tr, JSON.stringify({ segs: lines.map((l) => ({ s: l.s, e: l.e, t: l.text })) }), 'utf8');
-    fs.writeFileSync(tpl, tplText(), 'utf8');
+    fs.writeFileSync(tpl, videoTpl(), 'utf8');
     $('m_stat').className = 'jobstat';
     $('m_stat').textContent = T('Kanalın son başlıklarına bakılıyor');
     const titles = await refreshTitles(st), haveTitles = titles.have;
@@ -190,7 +198,7 @@
     $('vr_descbox').style.display = 'none'; Object.keys(TALL).forEach((id) => { $(id).value = ''; });   // yazilamazsa onceki videonun aciklamasi ekranda kalmasin
     st.needLlm();
     try {
-      fs.writeFileSync(inp, JSON.stringify({ game: game || '', aliases: (game && window.ACLOGO && window.ACLOGO.shortNames(game)) || [], channel: st.creator(), handle: ownHandle(st), template: tplText(), items: list }), 'utf8');
+      fs.writeFileSync(inp, JSON.stringify({ game: game || '', aliases: (game && window.ACLOGO && window.ACLOGO.shortNames(game)) || [], channel: st.creator(), handle: ownHandle(st), linkler: TALL_LINKS.get(), items: list }), 'utf8');
       await st.run(st.P.mainPy(), [st.P.script('shorts_meta.py'), '--input', inp, '--out', out, '--llama', st.P.llama(), '--model', st.P.llm()], null, null);
       checkCancel();
       const r = JSON.parse(fs.readFileSync(out, 'utf8')), text = { vr_desc: r.aciklama, vr_reels: r.reels };

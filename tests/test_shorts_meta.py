@@ -10,7 +10,7 @@ RAW = json.dumps({'aciklama': 'Kamyonla köprüden geçiyoruz. Fren tutmayınca 
 
 
 def req(**kw):
-    return dict({'game': 'Kamyon Oyunu', 'aliases': [], 'channel': 'Deneme', 'handle': '@denemekanal', 'template': '', 'items': ITEMS}, **kw)
+    return dict({'game': 'Kamyon Oyunu', 'aliases': [], 'channel': 'Deneme', 'handle': '@denemekanal', 'linkler': False, 'items': ITEMS}, **kw)
 
 
 def test_one_text_for_all_without_chapters():
@@ -22,9 +22,10 @@ def test_one_text_for_all_without_chapters():
 
 def test_no_links_or_specs_from_the_long_video():
     tpl = '{ACIKLAMA}\n---\nSİSTEM\n---\nKart: X\nInstagram: https://www.instagram.com/deneme\nDonate: https://donate.example.com/x\n---\n{ETIKETLER}'
-    d = m.build(RAW, req(template=tpl))
+    assert m.build(RAW, req(template=tpl)) == m.build(RAW, req()), 'uzun videonun sablonu dikey metni degistirmez'
+    d = m.build(RAW, req(linkler=True))
     for k in ('aciklama', 'reels'):
-        assert not m.HAS_LINK.search(d[k]) and 'Kart' not in d[k] and 'linkler' in d[k] and 'profilde' in d[k] and '{L}' not in d[k], d[k]
+        assert 'http' not in d[k] and 'Kart' not in d[k] and 'linkler' in d[k] and 'profilde' in d[k] and '{L}' not in d[k], d[k]
         assert 'linkler' not in m.build(RAW, req())[k] and '{L}' not in m.build(RAW, req())[k]
 
 
@@ -39,7 +40,7 @@ def test_shorts_and_reels_have_their_own_text():
 
 def test_short_and_clear():
     long = dict(json.loads(RAW), aciklama='Kamyonla köprüden geçiyoruz. Fren tutmayınca kamyon nehre düşüyor. ' + 'Kamyon köprüde kaydı ve nehre düştü, fren tutmadı. ' * 4)
-    d = m.build(json.dumps(long, ensure_ascii=False), req(template='Instagram: https://www.instagram.com/deneme'))
+    d = m.build(json.dumps(long, ensure_ascii=False), req(linkler=True))
     for k in ('aciklama', 'reels'):
         first, call, tags = d[k].split('\n\n')
         assert len(first) <= m.SHORT_MAX and first[-1] in '.!?' and len(d[k]) <= 330 and len(call.split('\n')) == 2, d[k]

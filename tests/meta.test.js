@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 
 function panel() {
   const la = fs.mkdtempSync(path.join(os.tmpdir(), 'meta-test-')), els = {}, store = {}, seen = [];
-  const el = (id) => (els[id] = els[id] || { value: '', dataset: {}, on: {}, addEventListener(k, f) { this.on[k] = f; } });
+  const el = (id) => (els[id] = els[id] || { value: '', dataset: {}, style: {}, on: {}, addEventListener(k, f) { this.on[k] = f; } });
   const keep = { window: global.window, document: global.document, localStorage: global.localStorage, la: process.env.LOCALAPPDATA };
   process.env.LOCALAPPDATA = la;
   const st = { ch: '@biri', needLlm() {}, creator: () => 'Biri', channelArg: () => st.ch, channelInfo: () => st.info || null, during: null,
@@ -11,7 +11,8 @@ function panel() {
     async run(py, args) {
       const at = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : '');
       if (args[0] === 'channel_info.py') { fs.writeFileSync(at('--titles'), JSON.stringify([st.ch])); if (st.during) st.during(); return { kaynak: 'rss' }; }
-      seen.push({ episode: at('--episode'), titles: at('--titles'), channel: at('--channel'), handle: at('--handle'), searches: at('--searches'), tmp: path.dirname(at('--out')) });
+      if (args[0] === 'shorts_meta.py') { seen.push(JSON.parse(fs.readFileSync(at('--input'), 'utf8'))); fs.writeFileSync(at('--out'), JSON.stringify({ aciklama: 's', reels: 'r' })); return {}; }
+      seen.push({ sablon: fs.readFileSync(at('--template'), 'utf8'), episode: at('--episode'), titles: at('--titles'), channel: at('--channel'), handle: at('--handle'), searches: at('--searches'), tmp: path.dirname(at('--out')) });
       if (st.fail) throw new Error('iptal');
       fs.writeFileSync(at('--out'), JSON.stringify({ basliklar: [], aciklama: 'a', bolum_metni: '', hashtagler: [], etiket_metni: '', bolumler: [] }));
       return {};
@@ -23,7 +24,7 @@ function panel() {
       timelineWords: async () => ({ words: [{ text: 'x', s: 0, e: 1 }] }) } };
   delete require.cache[require.resolve('../js/meta.js')];
   require('../js/meta.js');
-  return { el, st, seen, meta: global.window.ACMETA, make: (name) => global.window.ACMETA.make({ clips: [] }, { name }),
+  return { el, st, seen, store, meta: global.window.ACMETA, make: (name) => global.window.ACMETA.make({ clips: [] }, { name }),
     done() { Object.assign(global, { window: keep.window, document: keep.document, localStorage: keep.localStorage }); process.env.LOCALAPPDATA = keep.la; fs.rmSync(la, { recursive: true, force: true }); } };
 }
 
@@ -83,5 +84,20 @@ test('cancelled or failed job leaves no transcript in the temp folder', async ()
     p.st.fail = true;
     await assert.rejects(p.make('A'));
     assert.equal(fs.existsSync(p.seen[0].tmp), false);
+  } finally { p.done(); }
+});
+
+test('description settings of the long video never reach the Shorts and Reels text; the line switch changes only the long one', async () => {
+  const p = panel();
+  try {
+    global.window.ACSABLON = require('../js/sablon.js');
+    const tall = () => p.meta.shortsDesc([{ olay: 'x', text: 'y' }], 'Oyun', process.env.LOCALAPPDATA), base = p.el('m_tpl').value;
+    await tall(); await p.make('A');
+    p.el('m_tpl').value = base.replace('{BOLUMLER}', '{BOLUMLER}\n---\nSİSTEM\n---\nRAM: 32 GB\n---\nİLETİŞİM\n---\nInstagram: https://www.instagram.com/biri'); p.el('m_tpl').onchange(); p.store.coliez_meta_cizgi = '0';
+    await tall(); await p.make('A');
+    assert.deepEqual(p.seen[2], p.seen[0]); assert.ok(!('template' in p.seen[0]) && p.seen[0].linkler === false);
+    assert.equal(p.seen[1].sablon, base); assert.match(p.seen[1].sablon, /---/); assert.ok(!/---/.test(p.seen[3].sablon) && /RAM: 32 GB/.test(p.seen[3].sablon));
+    p.el('vr_prof').checked = true; p.el('vr_prof').onchange(); await tall();
+    assert.equal(p.seen[4].linkler, true);
   } finally { p.done(); }
 });

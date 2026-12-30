@@ -1136,6 +1136,8 @@
     "Kolay kuruluma geç": "Switch to easy setup",
     "Eski şablonuma dön": "Back to my old template",
     "İstediklerini aç, kutuları bir kez doldur. Her videonun açıklaması böyle hazırlanır.": "Turn on what you want and fill in the boxes once. Every video's description is made this way.",
+    "Aralara çizgi koy": "Put lines between parts", "Başlıkların altına ve üstüne": "Above and below each heading",
+    "Açıklamada \"linkler profilde\" yazsın": "Say \"links in the profile\" in the description", "(Shorts ve Reels)": "(Shorts and Reels)",
     "Hangi dakikada ne olduğu, kendiliğinden yazılır": "What happens at which minute, written for you",
     "Videonun bulunmasını kolaylaştırır, kendiliğinden yazılır": "Helps people find your video, written for you",
     "Bilgisayarımın özellikleri": "My PC specs",

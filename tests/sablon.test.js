@@ -31,3 +31,9 @@ test('links: a username becomes a full address, empty boxes write nothing, own r
   const f = X.parse(FULL), rows = X.linkRows(f); X.setLink(f, rows[1], 'https://yeni.com'); assert.equal(X.build(f), FULL.replace('https://ornek.com/deniz', 'https://yeni.com'));
 });
 test('preview: no code word is left on screen', () => { assert.ok(!/[{}]/.test(X.preview(FULL + ' {BASLIK}'))); });
+test('lines off: rules go, order and text stay, handwritten templates are not touched', () => {
+  assert.equal(X.plain(BASE), '{ACIKLAMA}\n\nBÖLÜMLER\n{BOLUMLER}\n\nETİKETLER\n{ETIKETLER}');
+  const p = X.plain(FULL), words = (s) => s.split('\n').filter((l) => l && l !== L);
+  assert.ok(!/---/.test(p)); assert.deepEqual(words(p), words(FULL));
+  assert.equal(X.plain('Merhaba -\n---\nYazım\n---'), 'Merhaba -\n---\nYazım\n---');
+});

@@ -45,6 +45,12 @@
     d.parts.forEach((p) => out.push(p.rules[0], p.title, p.rules[1], ...(p.rows ? p.rows.filter((r) => r.keep || r.value.trim() || !r.fresh).map(rowText) : p.body)));
     return out.join('\n').trim();
   }
+  // Cizgisiz hali: basligin ustundeki ve altindaki cizgi kalkar, bolumler bos satirla ayrilir. Elle yazilmis sablona dokunulmaz.
+  function plain(tpl) {
+    const d = parse(tpl);
+    if (!d) return String(tpl || '');
+    return [build(Object.assign({}, d, { parts: [] }))].concat(d.parts.map((p) => build({ before: '', after: '', parts: [p] }).split('\n').slice(4).join('\n').trim()).map((body, i) => d.parts[i].title + '\n' + body)).join('\n\n');
+  }
   const part = (d, kind) => d.parts.find((p) => p.kind === kind);
   function add(d, kind, body) {
     if (part(d, kind)) return part(d, kind);
@@ -78,7 +84,7 @@
   const SAMPLE = { ACIKLAMA: 'Bu videoda neler olduğunu Chat Coliez buraya kendisi yazar.', BOLUMLER: '0:00 Başlangıç\n2:10 Eve giriyoruz\n5:45 Kaçış', ETIKETLER: '#oyun #komik', BASLIK: 'Videonun başlığı' };
   const preview = (tpl, T) => String(tpl || '').replace(/\r/g, '').replace(/\{(ACIKLAMA|BOLUMLER|ETIKETLER|BASLIK)\}/g, (m, k) => (T || String)(SAMPLE[k]));
 
-  // o: { T, get(): sablon, set(metin), base: varsayilan sablon, old: { get, set }, readPc(), log }
+  // o: { T, get(): sablon, set(metin), base: varsayilan sablon, lines: { get, set } (cizgi olsun mu), old: { get, set }, readPc(), log }
   function mount(box, o) {
     const doc = box.ownerDocument, T = o.T;
     const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -86,7 +92,7 @@
     const show = () => {
       if (!look) return;
       look.textContent = '';
-      preview(o.get(), T).split('\n').forEach((l) => look.appendChild(el('div', RULE.test(l) ? 'cizgi' : '', RULE.test(l) ? '' : l || '\u00a0')));
+      preview(o.lines.get() ? o.get() : plain(o.get()), T).split('\n').forEach((l) => look.appendChild(el('div', RULE.test(l) ? 'cizgi' : '', RULE.test(l) ? '' : l || '\u00a0')));
     };
     const save = () => { own = true; try { o.set(build(d)); } finally { own = false; } show(); };
     function step(title, hint, on, change) {
@@ -115,6 +121,7 @@
           try { const rows = pcRows(await o.readPc()); if (!rows.length) throw new Error('0'); if (at === d) { add(d, 'pc', rows); save(); } } catch (e) { o.log('⚠ ' + T('Bilgisayar bilgileri okunamadı') + ': ' + e.message); }
           draw();
         }));
+        box.append(step('Aralara çizgi koy', 'Başlıkların altına ve üstüne', o.lines.get(), (on) => { o.lines.set(on); show(); }));
         const pc = part(d, 'pc');
         if (pc) pc.body.forEach((l, i) => { const r = rowOf(l); if (r.name) box.append(field(r.name, r.value, '', (v) => { r.value = v; pc.body[i] = rowText(r); save(); })); });
         box.append(el('b', 'ac-bas', T('Bağlantıların')), el('div', 'hint', T('Boş bıraktığın yazılmaz.')));
@@ -135,7 +142,7 @@
     return { draw };
   }
 
-  const api = { parse, build, add, drop, part, pcRows, tidyLink, linkRows, setLink, preview, mount };
+  const api = { parse, build, plain, add, drop, part, pcRows, tidyLink, linkRows, setLink, preview, mount };
   root.ACSABLON = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -19,9 +19,10 @@ test('is penceresinde Chat Coliez kartin icinde, kirpilmadan durur', () => {
   assert.ok(!/display:none/.test(m) && !/\.allrun #bmaskot[^{]*\{[^}]*display:none/.test(html));
 });
 
-test('Shorts kapagi anahtari iki sekmede de katlanir kutuya girmeden gorunur', () => {
+// 30.12.2026: kullanici Ana'daki anahtarin adim listesinin ustune kaymis durmasini istemedi, yeri 'Shorts cikar' satirinin alti
+test('Shorts kapagi anahtari Shorts sekmesinde acikta, Ana sekmede adim listesinde durur', () => {
   assert.deepEqual(boxesOf('vr_cover').filter((a) => !/shbox/.test(a)), []);
-  assert.deepEqual(boxesOf('all_shcover').filter((a) => !/shbox/.test(a)), []);
+  assert.deepEqual(boxesOf('all_shcover'), boxesOf('all_shorts'));
 });
 
 test('konusma balonu sayfa kayinca figurle birlikte gider, figur ekrandan cikinca gizlenir', () => {

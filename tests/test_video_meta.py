@@ -433,6 +433,9 @@ def test_bare_links_become_clickable():
 def test_no_empty_chapter_heading_in_the_description():
     out = vm.fill_template(vm.DEFAULT_TEMPLATE, 'A', '', '#x')
     assert 'BÖLÜM' not in out and out.startswith('A\n---') and '#x' in out and 'ETİKETLER' in out
+    bare = '{ACIKLAMA}\n\nBÖLÜMLER\n{BOLUMLER}\n\nSİSTEM\nRAM: 32 GB\n\nETİKETLER\n{ETIKETLER}'    # cizgisiz
+    assert vm.fill_template(bare, 'A', '', '#x') == 'A\n\nSİSTEM\nRAM: 32 GB\n\nETİKETLER\n#x'
+    assert vm.fill_template(bare, 'A', '0:00 B', '#x') == 'A\n\nBÖLÜMLER\n0:00 B\n\nSİSTEM\nRAM: 32 GB\n\nETİKETLER\n#x'
     mine = 'Ben Coliez! -\n---\nBÖLÜMLER\n---\n-\n---\nSİSTEM\nRAM: 32 GB\n---\nETİKETLER\n---\n-'
     out = vm.fill_template(mine, 'Ben Coliez! A.', '', '#x')
     assert 'BÖLÜM' not in out and 'RAM: 32 GB' in out and out.endswith('#x')

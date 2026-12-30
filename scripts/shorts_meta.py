@@ -1,8 +1,9 @@
 """Dikey video aciklamalari: bir videodan cikan BUTUN dikey videolarda kullanilir. Biri YouTube Shorts, biri Instagram Reels / TikTok icin.
 Uzun videonun sablonu (baglantilar, bilgisayar ozellikleri) buraya girmez: Shorts aciklamasinda baglantilar 31.08.2023'ten beri tiklanmaz, Reels altyazisinda da tiklanmaz ve
-kalabalik durur; Instagram Aralik 2025'ten beri gonderi basina en cok 5 hashtag alir. Baglantilar profilde durur, sablonda baglanti varsa oraya yonlendirilir.
+kalabalik durur; Instagram Aralik 2025'ten beri gonderi basina en cok 5 hashtag alir. Baglantilar profilde durur, 'linkler' aciksa oraya yonlendirilir.
+Uzun videonun aciklama ayarlari bu metinleri hic etkilemez: sablon buraya gonderilmez.
 
-istek: {"game", "aliases": [...], "channel", "handle", "template", "items": [{"olay", "text"}]}
+istek: {"game", "aliases": [...], "channel", "handle", "linkler": true/false, "items": [{"olay", "text"}]}
 sonuc: {"aciklama", "reels", "etiket_metni", "hashtagler", "sure_sn"}
 """
 import argparse
@@ -42,7 +43,6 @@ SUPPORT = {
     'reels': ('Devamı {L}profilde, takip et!', 'Uzun hâli {L}profilde, takip et!', 'Tamamı {L}profilde, takip et!')}
 LINKS = {'shorts': 'linkler profilde, ', 'reels': 've linkler '}
 SHORT_MAX = 150             # dikey videonun aciklamasi kisa ve net: "Ben X! ..." + bir iki kisa cumle
-HAS_LINK = re.compile(r'https?://|www\.|\b[\w-]+\.(?:com|gg|tv|net|me)/', re.I)
 FORMATS = {'shorts': ['#shorts'], 'reels': ['#reels', '#keşfet']}
 MARKS_MAX = 5               # Instagram siniri; YouTube'da da az ve ilgili etiket yeter
 
@@ -97,7 +97,7 @@ def build(raw, req):
     tags = vm.make_tags([t for t in map(str, d.get('etiketler') or []) if guard.clean(t)], game, aliases, evidence, channel, None, False,
                         [t for t in map(str, d.get('turler') or []) if good(t)], None, handle)
     own = vm.make_hashtags(game, aliases, channel, tags, handle)
-    names, links = vm.own_names(channel, handle), bool(HAS_LINK.search(req.get('template') or ''))
+    names, links = vm.own_names(channel, handle), bool(req.get('linkler'))
     whole = {w: text + '\n\n' + call_text(ask if good(ask) else '', text, w, links) + '\n\n' + ' '.join(marks(own, names, w)) for w in SUPPORT}
     whole = {w: vm.safe_marks(t) for w, t in whole.items()}
     return {'aciklama': whole['shorts'], 'reels': whole['reels'], 'etiket_metni': vm.tag_line(tags), 'hashtagler': marks(own, names, 'shorts')}

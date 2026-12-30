@@ -13,6 +13,8 @@ test('sayfalarda meslek dili yok', () => {
   assert.deepEqual(bad, []);
 });
 
+test('panelin eski tarayicisinda calismayan :has() kullanilmaz', () => { for (const f of ['index.html', ...fs.readdirSync(path.join(__dirname, '../css')).map((x) => 'css/' + x)]) assert.ok(!read(f).includes(':has('), f); });
+
 test('ince ayarlar kapali acilir, calisirken cay sayaci yazmaz', () => {
   for (const m of html.matchAll(/<details([^>]*)><summary>(Daha fazla ayar|Uzman ayarları|Görünüm)<\/summary>/g)) assert.ok(!/\bopen\b/.test(m[1]), m[0]);
   assert.equal(/btiryaki/.test(html + read('js/mascotlife.js')), false);
