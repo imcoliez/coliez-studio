@@ -270,15 +270,16 @@ function soundHost(tracks) {      // tracks: [{muted, clips: [{off}]}] (ses kana
   vm.createContext(sb); vm.runInContext(read('jsx/host.jsx'), sb);
   return { M, ask: (c) => String(/^clipLevels/.test(c) ? sb.clipLevels('x') : sb.seqComplexity('x')) };
 }
-async function soundReasons(tracks, streams) {
+async function soundReasons(tracks, streams, channels = 2) {
   const h = soundHost(tracks), src = read('js/main.js'), a = src.indexOf('  const COMPLEX_TEXT = '), b = src.indexOf("  // A1'de olup bu analizde olmayan");
-  const fn = vm.runInNewContext(src.slice(a, b) + ';complexReasons', { T: (x) => x, log() {}, evalJSXTimeout: async (c) => h.ask(c), D: require('../js/dsp.js'), probeMedia: async () => ({ audio: Array(streams).fill({ channels: 2 }) }) });
+  const fn = vm.runInNewContext(src.slice(a, b) + ';complexReasons', { T: (x) => x, log() {}, evalJSXTimeout: async (c) => h.ask(c), D: require('../js/dsp.js'), probeMedia: async () => ({ audio: Array(streams).fill({ channels }) }) });
   return (await fn([{ media: h.M }, { media: h.M }])).list.join();
 }
 test('fast cut: an audio track the person muted, switched off or deleted does not come back (cut in place instead)', async () => {
   const on = { clips: [{}] };
   assert.strictEqual(await soundReasons([on], 1), '');
   assert.strictEqual(await soundReasons([on, on], 2), '');
+  assert.match(await soundReasons([on], 1, 6), /5\.1/, 'cok kanalli ses XML ile dogru tasinmaz');
   assert.strictEqual(vm.runInNewContext(read('jsx/host.jsx') + ';clipLevels("y")', { app: { project: { activeSequence: { sequenceID: 'x' } } }, $: {} }), '{"other":1}', 'baska video okunmaz');
   assert.strictEqual(await soundReasons([on, on], 1), '', 'eklentinin kendi kesilmis videosu: tek akis iki kanalda');
   for (const [t, n] of [[[on], 2], [[on, { muted: true, clips: [{}] }], 2], [[on, { clips: [{ off: true }] }], 2]]) assert.match(await soundReasons(t, n), /ses/, JSON.stringify(t));

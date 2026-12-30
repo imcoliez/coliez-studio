@@ -775,19 +775,33 @@
       it.lane = L;
       totalEnd = Math.max(totalEnd, it.endF);
     }
-    // kanal basina: bir video track'i (o kanalda videolu dosya varsa) + kanaldaki en cok ses kanali kadar ses track'i
-    const vTracks = [], aTracks = [], laneV = [], laneA = [];
+    // Lane basina: bir video track'i (videolu dosya varsa) + ses akislari. Iki kanalli akis Premiere'de TEK stereo track'tir ve
+    // XML'de iki "exploded" track olarak yazilir; iki ayri mono yazilirsa sol ile sag ortada karisir ve ses 2-3 dB kisilir.
+    const vTracks = [], aTracks = [], laneV = [];
+    const streamsOf = (m) => { let left = 16; return (m.streams || new Array(m.channels || 0).fill(1)).filter((n) => (left -= n) >= 0); };
     for (let L = 0; L < laneEnd.length; L++) {
       const its = all.filter((it) => it.lane === L);
       if (its.some((it) => o.media[it.mi].hasVideo)) { laneV[L] = { items: [], kind: 'video', trackIndex: vTracks.length + 1 }; vTracks.push(laneV[L]); }
-      const nch = Math.min(16, Math.max(0, ...its.map((it) => o.media[it.mi].channels || 0)));
-      laneA[L] = [];
-      for (let ch = 1; ch <= nch; ch++) { const t = { items: [], kind: 'audio', ch, trackIndex: aTracks.length + 1 }; laneA[L].push(t); aTracks.push(t); }
+      const slots = [], place = new Map();   // dosya -> kanal kanal hangi track
+      for (const mi of new Set(its.map((it) => it.mi))) {
+        const used = new Set(), out = [];
+        for (const n of streamsOf(o.media[mi])) for (let k = 0; k < (n === 2 ? 1 : n); k++) {
+          const w = n === 2 ? 2 : 1;
+          let slot = slots.find((s) => s.length === w && !used.has(s));
+          if (!slot) {
+            slot = [];
+            for (let c = 0; c < w; c++) { const t = { items: [], kind: 'audio', side: c, wide: w, trackIndex: aTracks.length + 1 }; slot.push(t); aTracks.push(t); }
+            slots.push(slot);
+          }
+          used.add(slot);
+          for (const t of slot) out.push({ t, ch: out.length + 1 });
+        }
+        place.set(mi, out);
+      }
       for (const it of its) {
         const m = o.media[it.mi], group = [];
         if (m.hasVideo && laneV[L]) group.push(laneV[L]);
-        for (let ch = 1; ch <= Math.min(m.channels || 0, nch); ch++) group.push(laneA[L][ch - 1]);
-        const entries = group.map((t) => { const e = Object.assign({ id: ++nid, t }, it); e.idx = t.items.length; t.items.push(e); return e; });
+        const entries = group.map((t) => ({ t })).concat(place.get(it.mi)).map((g) => { const t = g.t, e = Object.assign({ id: ++nid }, g, it); e.idx = t.items.length; t.items.push(e); return e; });
         for (const e of entries) e.group = entries;
       }
     }
@@ -800,8 +814,9 @@
       const durF = Math.max(1, F(m.duration));
       const vid = m.hasVideo
         ? `<video><samplecharacteristics>${rate}<width>${o.width}</width><height>${o.height}</height><anamorphic>FALSE</anamorphic><pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></video>` : '';
-      const aud = m.channels
-        ? `<audio><samplecharacteristics><depth>16</depth><samplerate>${m.rate || 48000}</samplerate></samplecharacteristics><channelcount>${m.channels}</channelcount></audio>` : '';
+      // Her akis ayri <audio>, sourcetrack ise kanal kanal sayar: toplam kanal tek <audio>'da olursa Premiere ikinci akisi
+      // (ayri mikrofon) SESSIZ alir. Premiere 2025'te ton calan dosyayla olculdu.
+      const aud = streamsOf(m).map((n) => `<audio><samplecharacteristics><depth>16</depth><samplerate>${m.rate || 48000}</samplerate></samplecharacteristics><channelcount>${n}</channelcount></audio>`).join('');
       return `<file id="${fid}"><name>${xesc(m.name)}</name><pathurl>${xesc(fileUrl(m.path))}</pathurl>${rate}<duration>${durF}</duration>${tcXml}<media>${vid}${aud}</media></file>`;
     };
 
@@ -810,18 +825,18 @@
       const durF = Math.max(1, F(m.duration));
       const links = it.group.map((g) =>
         `<link><linkclipref>clipitem-${g.id}</linkclipref><mediatype>${g.t.kind}</mediatype><trackindex>${g.t.trackIndex}</trackindex><clipindex>${g.idx + 1}</clipindex>${g.t.kind === 'audio' ? `<groupindex>1</groupindex>` : ''}</link>`).join('');
-      const src = t.kind === 'audio' ? `<sourcetrack><mediatype>audio</mediatype><trackindex>${t.ch}</trackindex></sourcetrack>` : '';
-      return `<clipitem id="clipitem-${it.id}"><masterclipid>masterclip-${it.mi + 1}</masterclipid><name>${xesc(m.name)}</name><enabled>TRUE</enabled><duration>${durF}</duration>${rate}<start>${it.startF}</start><end>${it.endF}</end><in>${it.inF}</in><out>${it.outF}</out>${fileXml(m, it.mi)}${src}${levelXml(t, it)}${links}</clipitem>`;
+      const src = t.kind === 'audio' ? `<sourcetrack><mediatype>audio</mediatype><trackindex>${it.ch}</trackindex></sourcetrack>` : '';
+      return `<clipitem id="clipitem-${it.id}"${t.wide === 2 ? ' premiereChannelType="stereo"' : ''}><masterclipid>masterclip-${it.mi + 1}</masterclipid><name>${xesc(m.name)}</name><enabled>TRUE</enabled><duration>${durF}</duration>${rate}<start>${it.startF}</start><end>${it.endF}</end><in>${it.inF}</in><out>${it.outF}</out>${fileXml(m, it.mi)}${src}${levelXml(t, it)}${links}</clipitem>`;
     };
 
     const levelXml = (t, it) => {
-      const g = t.kind === 'audio' && it.gains ? it.gains[t.ch - 1] : 1;
+      const g = t.kind === 'audio' && it.gains ? it.gains[it.ch - 1] : 1;
       return g === undefined || g === 1 ? '' : `<filter><effect><name>Audio Levels</name><effectid>audiolevels</effectid><effectcategory>audiolevels</effectcategory><effecttype>audiolevels</effecttype><mediatype>audio</mediatype><parameter authoringApp="PremierePro"><parameterid>level</parameterid><name>Level</name><valuemin>0</valuemin><valuemax>3.98109</valuemax><value>${g}</value></parameter></effect></filter>`;
     };
 
-    const trackXml = (t, attrs) => `<track${attrs || ''}>${t.items.map((it) => clipXml(t, it)).join('')}</track>`;
+    const trackXml = (t, attrs, tail) => `<track${attrs || ''}>${t.items.map((it) => clipXml(t, it)).join('')}${tail || ''}</track>`;
     const vXml = vTracks.map((t) => trackXml(t)).join('');
-    const aXml = aTracks.map((t) => trackXml(t, ' currentExplodedTrackIndex="0" totalExplodedTrackCount="1" premiereTrackType="Mono"')).join('');
+    const aXml = aTracks.map((t) => trackXml(t, ` currentExplodedTrackIndex="${t.side}" totalExplodedTrackCount="${t.wide}" premiereTrackType="${t.wide === 2 ? 'Stereo' : 'Mono'}"`, t.wide === 2 ? `<outputchannelindex>${t.side + 1}</outputchannelindex>` : '')).join('');
     const vfmt = `<format><samplecharacteristics>${rate}<width>${o.width}</width><height>${o.height}</height><anamorphic>FALSE</anamorphic><pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></format>`;
     const afmt = `<format><samplecharacteristics><depth>16</depth><samplerate>${o.audioRate || 48000}</samplerate></samplecharacteristics></format>`;
     return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="sequence-1"><name>${xesc(o.name)}</name><duration>${totalEnd}</duration>${rate}${tcXml}<media><video>${vfmt}${vXml}</video><audio><numOutputChannels>2</numOutputChannels>${afmt}${aXml}</audio></media></sequence></xmeml>\n`;

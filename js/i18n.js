@@ -1353,6 +1353,7 @@
     "altyazı track'i": "caption track",
     "hızı değiştirilmiş klipler": "speed-changed clips",
     "kapatılmış ses kanalı ya da klip": "a muted audio track or a disabled clip",
+    "ikiden çok kanallı ses (5.1)": "audio with more than two channels (5.1)",
     "ses düzeyi hareketli ya da çok yüksek klipler": "clips with animated or very high volume",
     "Açık sequence değişti": "The open sequence changed",
     "timeline'dan silinmiş ses kanalı": "an audio track removed from the timeline",

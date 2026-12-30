@@ -1065,7 +1065,7 @@
   const COMPLEX_TEXT = () => ({
     upper: T('V2/A2 ve üstündeki klipler'), files: T('ayrı mikrofon / video dosyaları'), nomedia: T('ayar katmanı / yazı gibi medyasız klipler'),
     captions: T('altyazı track\'i'), speed: T('hızı değiştirilmiş klipler'), nested: T('iç içe sequence\'ler'),
-    off: T('kapatılmış ses kanalı ya da klip'), gone: T('timeline\'dan silinmiş ses kanalı'), level: T('ses düzeyi hareketli ya da çok yüksek klipler')
+    off: T('kapatılmış ses kanalı ya da klip'), gone: T('timeline\'dan silinmiş ses kanalı'), level: T('ses düzeyi hareketli ya da çok yüksek klipler'), wide: T('ikiden çok kanallı ses (5.1)')
   });
   // Hizli modun dusurecegi icerik listesi; okunamazsa guvenli taraf: yerinde kesim
   // Sorulan sequence'i okur: bu arada baska video acildiysa dogrusu acilip yeniden okunur
@@ -1088,6 +1088,7 @@
     for (const m of new Set((clips || []).map((c) => c.media))) {
       const pr = await probeMedia(m);
       media.push({ path: m, streams: pr.audio.map((s) => s.channels) });
+      if (pr.audio.some((s) => s.channels > 2)) r.reasons.wide = 1;   // XML kanallari ortada karistirir
       if (pr.audio.length > 1 && !(r.aTracks >= pr.audio.length)) r.reasons.gone = (r.reasons.gone || 0) + 1;
     }
     // kisinin kliplerde degistirdigi ses duzeyi yeni sequence'e yazilir; yazilamayacak turdense yerinde kesilir
@@ -1255,7 +1256,7 @@
       const channels = Math.min(16, pr.audio.reduce((a, s) => a + s.channels, 0));
       media.push({
         path: m, name: path.basename(m), duration: pr.duration, hasVideo: !!pr.video,
-        channels, rate: (pr.audio[0] && pr.audio[0].rate) || 48000, pieces: pieces.filter((p) => p.media === m)
+        channels, streams: pr.audio.map((s) => s.channels), rate: (pr.audio[0] && pr.audio[0].rate) || 48000, pieces: pieces.filter((p) => p.media === m)
       });
     }
     const xml = D.buildXmeml({

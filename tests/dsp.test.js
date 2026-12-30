@@ -57,6 +57,16 @@ test('buildXmeml: farkli dosyalarin parcalari tek video track\'inde, yalnizca us
   assert.strictEqual(tracks(xml), 1);
   assert.strictEqual((xml.match(/premiereTrackType="Mono"/g) || []).length, 2);
   assert.match(xml, /<start>300<\/start><end>600<\/end><in>150<\/in>/);
+  // iki kanalli ses tek stereo track olarak yazilir (gercek Premiere'de iki mono, sesi 2,3 dB kisip stereoyu bozuyordu)
+  const s = (name, streams, t) => Object.assign(m(name, [{ mStart: 0, mEnd: 5, tStart: t, gains: streams.flatMap((n, i) => new Array(n).fill(0.1 * (i + 1))) }]), { streams, channels: streams.reduce((a, b) => a + b, 0) });
+  const shape = (x) => (x.match(/<track currentExploded[\s\S]*?<\/track>/g) || []).map((k) => [k.match(/Index="(\d)" totalExplodedTrackCount="(\d)" premiereTrackType="(\w+)"/).slice(1).join(''),
+    [...k.matchAll(/<sourcetrack><mediatype>audio<\/mediatype><trackindex>(\d)<[\s\S]*?<value>([\d.]+)</g)].map((q) => q[1] + '@' + q[2]).join(' '), (k.match(/<outputchannelindex>(\d)/) || [])[1]].join('|'));
+  assert.deepStrictEqual(shape(D.buildXmeml({ name: 's', fps: 30, width: 1, height: 1, media: [s('a', [2, 2], 0), s('b', [1, 2], 5)] })),
+    ['02Stereo|1@0.1 2@0.2|1', '12Stereo|2@0.1 3@0.2|2', '02Stereo|3@0.2|1', '12Stereo|4@0.2|2', '01Mono|1@0.1|']);
+  // ayri mikrofon akisi: dosyada iki <audio> yazmazsa Premiere ikinciyi sessiz alir
+  const cc = (st) => D.buildXmeml({ name: 's', fps: 30, width: 1, height: 1, media: [s('a', st, 0)] }).match(/<channelcount>\d/g).map((q) => +q.slice(-1));
+  assert.deepStrictEqual([cc([2, 2]), cc([1]), cc([2, 1, 2])], [[2, 2], [1], [2, 1, 2]]);
+ 
   // ust uste binen parca ikinci track'e gider
   xml = D.buildXmeml({ name: 's', fps: 30, width: 1920, height: 1080, media: [
     m('a.mp4', [{ mStart: 0, mEnd: 10, tStart: 0 }]), m('b.mp4', [{ mStart: 0, mEnd: 4, tStart: 3 }])] });
