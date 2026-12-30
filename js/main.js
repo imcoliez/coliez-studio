@@ -540,6 +540,15 @@
     if (!old || old === sig) return;
     probeCache.delete(file);
     for (const m of [cache, flagCache, transcripts, statsCache, localCache, protCache, floorCache]) for (const k of [...m.keys()]) if (k.startsWith(file + '#')) m.delete(k);
+    // acik analiz dosyanin eski halinden: olcumu silindi, sureleri de tutmaz
+    if (state && !resume && state.clips.some((c) => c.media === file)) {
+      dropPlan();
+      log(`ℹ ${T('Video analizden sonra değişmiş, tekrar "Analiz et"')}: ${path.basename(file)}`);
+    }
+  }
+  function dropPlan() {
+    state = null; plan = null; excluded.clear(); decided.clear(); $('info').textContent = '';
+    renderCutList(); setStage(1); clearCards(); setButtons();
   }
 
   function getFillStats(key, thr) {
@@ -1055,15 +1064,21 @@
   // ---------- on kontrol (Hepsini yap ve hizli mod) ----------
   const COMPLEX_TEXT = () => ({
     upper: T('V2/A2 ve üstündeki klipler'), files: T('ayrı mikrofon / video dosyaları'), nomedia: T('ayar katmanı / yazı gibi medyasız klipler'),
-    captions: T('altyazı track\'i'), speed: T('hızı değiştirilmiş klipler'), nested: T('iç içe sequence\'ler')
+    captions: T('altyazı track\'i'), speed: T('hızı değiştirilmiş klipler'), nested: T('iç içe sequence\'ler'),
+    off: T('kapatılmış ses kanalı ya da klip'), gone: T('timeline\'dan silinmiş ses kanalı')
   });
   // Hizli modun dusurecegi icerik listesi; okunamazsa guvenli taraf: yerinde kesim
-  async function complexReasons() {
+  async function complexReasons(clips) {
     let r = null, raw = '';
     try { raw = String(await evalJSXTimeout('seqComplexity()', 120000)); r = JSON.parse(raw); }
     catch (e) { r = null; log(`⚠ ${T('Sequence içeriği kontrol edilemedi')}: ${(e && e.message) || raw.slice(0, 200)}`); }
     if (r && r.error) log(`⚠ ${T('Sequence içeriği kontrol edilemedi')}: ${r.error}`);
     if (!r || r.error || !r.reasons) return { list: [T('sequence içeriği okunamadı')], lockedClips: 0 };
+    // yeni sequence dosyadaki butun ses akislarini tasir: timeline'da daha az ses kanali varsa silinen akis (ayri mikrofon) geri gelirdi
+    for (const m of new Set((clips || []).map((c) => c.media))) {
+      const pr = await probeMedia(m);
+      if (pr.audio.length > 1 && !(r.aTracks >= pr.audio.length)) r.reasons.gone = (r.reasons.gone || 0) + 1;
+    }
     const tx = COMPLEX_TEXT();
     const list = Object.keys(tx).filter((k) => r.reasons[k] > 0).map((k) => `${tx[k]} (${r.reasons[k]})`);
     if (list.length && Array.isArray(r.names) && r.names.length) log(`ℹ ${T('Hızlı modu engelleyen dosyalar')}: ${r.names.join(', ')}`);
@@ -1558,7 +1573,7 @@
     // hizli mod yalnizca analiz edilen medyayi tasir: sequence'te baska icerik varsa bu calisma icin yerinde kesilir
     let forced = null;
     if (wantFast) {
-      forced = await complexReasons();
+      forced = await complexReasons(job.clips);
       if (await leavesOut(job.clips)) forced = { list: forced.list.concat(T('analiz edilmeyen klipler')), lockedClips: forced.lockedClips };
       if (forced && forced.list.length) {
         wantFast = false;
@@ -1697,7 +1712,7 @@
       lastOutcome = outcome;
       modalFinish(outcome);
       $('analyze').disabled = false; $('stop').style.display = 'none';
-      if (!resume) { state = null; plan = null; excluded.clear(); decided.clear(); $('info').textContent = ''; renderCutList(); setStage(1); clearCards(); }
+      if (!resume) dropPlan();
       else $('info').textContent = `${resume.remaining.length} kesim kaldı — "Devam et" ile sürdür.`;
       setButtons();
     }
@@ -1710,7 +1725,7 @@
       log(`Yeni sequence hazırlanıyor (${plan.cuts.length} kesim)...`);
       await ensureSeq(state.seqId);
       // elle secildi: engellenmez ama yeni sequence'e tasinmayacak icerik acikca soylenir
-      const cx = await complexReasons();
+      const cx = await complexReasons(state.clips);
       if (cx.list.length) log(`⚠ ${T('Yeni sequence\'e taşınmayacak içerik')}: ${cx.list.join(', ')}.`);
       await buildAndImportXml(state.clips, plan.cuts, state.fps, state.seqId);
     } catch (e) { log('⚠ ' + e.message); }
@@ -1945,6 +1960,7 @@
         if (covers(x)) {
           transcripts.set(g.key, x); protCache.clear();
           log(`${T('Transkript önbellekten yüklendi')}: ${path.basename(g.media)}`);
+          try { fs.utimesSync(cf, new Date(), new Date()); } catch (e) { /* temizlik tarihi: sart degil */ }
           return x;
         }
       } catch (e) { /* bozuk onbellek: yeniden uret */ }

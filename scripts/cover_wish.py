@@ -115,4 +115,9 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as e:  # noqa: BLE001
+        from llm import progress
+        progress(asama='hata', mesaj=str(e)[-600:])
+        sys.exit(1)

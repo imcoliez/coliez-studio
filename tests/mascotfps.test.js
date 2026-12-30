@@ -12,4 +12,5 @@ test('the game table is left to its own stepper, so nothing there runs twice as 
   assert.equal(figure(at(['svg'])), true);
   assert.equal(figure(at(['svg', '.oyun'])), false);
   assert.equal(figure(at([])), false);
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/oyun-vitrin.js'), 'utf8'), /busy\(\) \|\| !doc\.hasFocus\(\) \? FPS_BUSY/, 'Premiere onde iken yavaslar');
 });

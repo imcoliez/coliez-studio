@@ -209,7 +209,7 @@ function seqComplexity() {
   try {
     var seq = app.project.activeSequence;
     if (!seq) return '{"error":"Aktif sequence yok."}';
-    var fps = 254016000000 / Number(seq.timebase), r = { upper: 0, files: 0, nomedia: 0, captions: 0, speed: 0, nested: 0 };
+    var fps = 254016000000 / Number(seq.timebase), r = { upper: 0, files: 0, nomedia: 0, captions: 0, speed: 0, nested: 0, off: 0 }, aTracks = 0;
     var vMedia = {}, aMedia = {}, base = {}, lockedClips = 0, pass, t, j, nv = 0, na = 0, fileNames = {}, nNames = 0;
     var mediaKey = function (c) {
       var mp = "";
@@ -237,10 +237,14 @@ function seqComplexity() {
         var cl = tracks[t].clips, n = cl.numItems;
         if (!n) continue;
         if (isLocked(tracks[t])) lockedClips += n;
+        // yeni sequence her seyi acik kurar: kisinin kapattigi ses kanali / klip geri gelirdi
+        var quiet = false;
+        if (pass === 1) { aTracks++; try { quiet = tracks[t].isMuted(); } catch (eM) {} }
         for (j = 0; j < n; j++) {
           var c = cl[j], k = mediaKey(c);
           if (k === "\u0001") { r.nested++; continue; }
           if (!k) { r.nomedia++; continue; }
+          if (quiet || c.disabled) r.off++;
           if (t > 0 && !base[k]) { r.upper++; addName(k); }
           if (!seen[k]) { seen[k] = 1; if (pass === 0) nv++; else na++; }
           try {
@@ -257,7 +261,7 @@ function seqComplexity() {
     var parts = [], names = [];
     for (key in r) { if (r.hasOwnProperty(key)) parts.push('"' + key + '":' + r[key]); }
     for (key in fileNames) { if (fileNames.hasOwnProperty(key)) names.push('"' + esc(key.replace(/^.*\//, "")) + '"'); }
-    return '{"reasons":{' + parts.join(",") + '},"lockedClips":' + lockedClips + ',"names":[' + names.join(",") + ']}';
+    return '{"reasons":{' + parts.join(",") + '},"aTracks":' + aTracks + ',"lockedClips":' + lockedClips + ',"names":[' + names.join(",") + ']}';
   } catch (e) { return '{"error":"' + esc(e.toString()) + '"}'; }
 }
 

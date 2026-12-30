@@ -223,7 +223,7 @@ const E = require('../js/callecho.js');
 function scene(gain, person, o = {}) {
   const w = E.watcher(); let hit = -1;
   for (let i = 0; i < 150; i++) {
-    const played = i % 17 > 13 ? -60 : -22 + 7 * Math.sin(i * 1.7), echo = played + gain, me = i >= 80 && person ? person + 4 * Math.sin(i) : -100;
+    const played = i % 17 > 13 ? -60 : -22 + 7 * Math.sin(i * 1.7), echo = played + gain, me = i >= 80 && i < 80 + (o.len || 99) && person ? person + 4 * Math.sin(i) : -100;
     const mic = Math.max(-62 + Math.sin(i * 3), echo - 3 * Math.abs(Math.sin(i * 2.3)), me);
     if (w(mic, Math.max(played, -30), o.speech === undefined ? true : o.speech) && hit < 0) hit = i;
   }
@@ -231,8 +231,14 @@ function scene(gain, person, o = {}) {
 }
 test('laf kesme: kendi yankısı kişi sanılmaz; kişi konuşunca yarım saniyede anlaşılır', () => {
   for (const gain of [-60, -40, -25, -12]) assert.equal(scene(gain, 0), -1, 'yankı ' + gain);
-  for (const gain of [-60, -40, -30]) { const at = scene(gain, -22); assert.ok(at >= 82 && at <= 88, gain + ': ' + at); }
+  for (const gain of [-60, -40, -30]) { const at = scene(gain, -22); assert.ok(at > 80 && at <= 88, gain + ': ' + at); }
   assert.equal(scene(-60, -22, { speech: false }), -1, 'klavye sesi laf kesmez');
+});
+test('laf kesme: tek başına söylenen kısa "dur" da duyulur; tek vuruş, kısık mırıltı ve konuşma olmayan ses kesmez', () => {
+  for (const gain of [-60, -40, -30]) { const at = scene(gain, -20, { len: 3 }); assert.ok(at >= 81 && at <= 84, gain + ': ' + at); }
+  assert.equal(scene(-60, -20, { len: 1 }), -1, 'tek vuruş');
+  assert.equal(scene(-60, -44, { len: 3 }), -1, 'kısık mırıltı');
+  assert.equal(scene(-60, -20, { len: 3, speech: false }), -1, 'klavye');
 });
 test('laf kesme: ses bittikten hemen sonra odada kalan yankı kişi sanılmaz', () => {
   const s = E.speaker(), w = E.watcher();

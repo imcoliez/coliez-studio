@@ -115,7 +115,7 @@ if ($Rollback) {
 }
 
 Say '• Coliez Studio güncellemesi kontrol ediliyor...' '• Checking for a Coliez Studio update...'
-$tmp = Join-Path $RT 'ext-tmp'
+$tmp = Join-Path $RT "ext-tmp-$PID"   # her denemenin kendi klasörü: aynı anda ikinci deneme ötekinin indirdiğini silmesin
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 function Done([int]$Code) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue; exit $Code }
 $latest = ''
@@ -133,6 +133,8 @@ if ($latest -notmatch '^\d+(\.\d+){1,3}$') {
 }
 if ($CheckOnly) { Write-Host "LATEST $latest"; Done 0 }
 Lock-Setup
+# yarıda kapatılmış eski denemelerden kalanlar
+Get-ChildItem $RT -Directory -Filter 'ext-tmp*' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $tmp -and $_.LastWriteTime -lt (Get-Date).AddDays(-1) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 $cur = Get-ExtVersion $ExtDir   # beklerken öteki kurulum güncellemiş olabilir
 if ((ConvertTo-Ver $latest) -le (ConvertTo-Ver $cur)) {
   Say "  ✔ güncel ($cur)" "  ✔ up to date ($cur)"; Write-Host "EXTCURRENT $cur"; Done 0

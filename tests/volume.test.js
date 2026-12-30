@@ -30,7 +30,7 @@ test('a sound heard in the panel stops when Premiere is clicked or the timeline 
   const root = { addEventListener: (n, f) => { on[n] = f; }, ACF: { evalJSX: async () => String(head) } };
   const sb = { window: root, WeakSet, Set, setInterval: (f) => { tick = f; return 1; }, clearInterval: () => { tick = null; } };
   vm.createContext(sb); vm.runInContext(read('js/volume.js'), sb);
-  const player = () => { const ev = {}, a = { playing: false, addEventListener: (n, f) => { ev[n] = f; }, play() { a.playing = true; ev.play(); }, pause() { a.playing = false; ev.pause(); } }; return a; };
+  const player = () => { const ev = {}, a = { playing: false, addEventListener: (n, f) => { ev[n] = f; }, play() { a.playing = true; ev.play(); }, pause() { a.playing = false; ev.pause(); }, getClientRects: () => (a.offsetParent === null ? [] : [{}]) }; return a; };
   const a = root.ACVOL.tune(player(), 'dinle'), v = root.ACVOL.watch(player());
   a.play(); await tick(); await tick(); assert.ok(a.playing, 'timeline dururken calar');
   head = 5.5; await tick(); assert.ok(!a.playing, 'timeline oynayinca susar');
@@ -63,4 +63,13 @@ test('a hushed sound never makes play() fail for the caller', async () => {
   const broken = root.ACVOL.watch({ addEventListener: () => {}, play: () => Promise.reject(Object.assign(new Error('bozuk dosya'), { name: 'NotSupportedError' })), pause: () => {} });
   on.pointerdown();
   await assert.rejects(broken.play(), /bozuk dosya/, 'gercek hata yine soylenir');
+});
+test('a video opened full screen keeps playing (it has no offset parent there), a hidden one stops', async () => {
+  const vm = require('vm'); let tick = null;
+  const root = { addEventListener() {}, ACF: { evalJSX: async () => '5' } };
+  vm.runInNewContext(read('js/volume.js'), { window: root, setInterval: (f) => { tick = f; return 1; }, clearInterval() {}, console });
+  const make = (rects) => { const on = {}, a = { paused: false, isConnected: true, offsetParent: null, getClientRects: () => rects, addEventListener: (n, f) => { on[n] = f; }, pause() { a.paused = true; on.pause(); }, on }; root.ACVOL.watch(a); on.play(); return a; };
+  const full = make([{}]), hidden = make([]);
+  await tick();
+  assert.deepEqual([full.paused, hidden.paused], [false, true]);
 });

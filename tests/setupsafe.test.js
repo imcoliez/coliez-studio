@@ -320,3 +320,24 @@ test('every script that installs takes the setup lock, a plan check and a rollba
   const up = read('update-extension.ps1');
   assert.ok(up.indexOf('\nLock-Setup') > up.indexOf('if ($Rollback) {') && up.indexOf('\nLock-Setup') > up.indexOf('if ($CheckOnly)'));
 });
+test('setup closed in the middle of appending a resumed piece: the same bytes are not added twice', WIN, () => {
+  const out = runPs(`
+    foreach ($n in 'Get-Len', 'Join-Tmp') { Invoke-Expression (Get-AiFunction $n) }
+    $p = Join-Path $RT 'm.p1'; [IO.File]::WriteAllText($p, 'x' * 10)
+    [IO.File]::WriteAllText("$p.tmp", 'y' * 3MB)
+    # surec eklerken olduruldu: parcanin bir bolumu eklenmis, .tmp ve not duruyor
+    [IO.File]::WriteAllText("$p.ek", '10'); [IO.File]::AppendAllText($p, 'y' * 1MB)
+    "SONRA=$(Join-Tmp $p 4MB) $(Get-Len $p) NOT=$(Test-Path "$p.ek")"`);
+  assert.match(out, /SONRA=True 3145738 NOT=False/);
+  const ai = fs.readFileSync(path.join(ROOT, 'scripts', 'setup-ai.ps1'), 'utf8');
+  assert.match(ai.slice(ai.indexOf('function Start-Piece'), ai.indexOf('function Start-Piece') + 400), /Remove-Item \$tmp/, 'yeni denemeden once eskisi silinir');
+});
+test('a second update never touches the download folder of the running one', () => {
+  const up = fs.readFileSync(path.join(ROOT, 'scripts', 'update-extension.ps1'), 'utf8');
+  assert.match(up, /\$tmp = Join-Path \$RT "ext-tmp-\$PID"/);
+  assert.match(up, /AddDays\(-1\)/, 'yalnizca eskiden kalanlar silinir');
+});
+test('an older setup program installs the AI parts of the newer panel it has just updated', () => {
+  const cs = fs.readFileSync(path.join(ROOT, 'installer', 'Kurulum.cs'), 'utf8');
+  assert.match(cs, /RunPs\(AiScript\(code1 == 0\), "-Panel"/);
+});

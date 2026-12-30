@@ -184,7 +184,7 @@
         if (shelf && !shelf.classList.contains('canli')) continue;
         a.currentTime = (a.currentTime || 0) + step;
       }
-      clock = setTimeout(tick, 1000 / (busy() ? FPS_BUSY : FPS));
+      clock = setTimeout(tick, 1000 / (busy() || !doc.hasFocus() ? FPS_BUSY : FPS));   // Premiere'de calisilirken de az
     };
     tick();
   }

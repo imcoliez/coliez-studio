@@ -82,6 +82,17 @@ class CoverWishTest(unittest.TestCase):
         self.assertNotIn('a' * (cw.WISH_MAX + 1), llm.prompt)
         self.assertEqual(llm.schema, cw.SCHEMA)
 
+    def test_model_that_cannot_open_is_told(self):
+        import subprocess, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'i.json')
+            with open(p, 'w', encoding='utf-8') as f:
+                f.write('{"wish": "gece yap", "text": ""}')
+            r = subprocess.run([sys.executable, '-X', 'utf8', '-I', os.path.abspath(cw.__file__), '--input', p, '--out', p + '.o', '--llama', os.path.join(d, 'yok.exe'), '--model', os.path.join(d, 'yok.gguf')], capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('"hata"', r.stdout.decode('utf-8'))
+        self.assertNotIn('Traceback', r.stderr.decode('utf-8', 'replace'))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const STEP = 100, BACK = 800, AHEAD = 50, SILENT = -100;
-  const LOUD = -45, LEARN = 8, KEEP = 100, OVER = 8, FLOOR_LOW = -52, FLOOR_HIGH = -38, NOISE_UP = 10, NEED = 5, OF = 6;
+  const LOUD = -45, LEARN = 8, KEEP = 100, OVER = 8, FLOOR_LOW = -52, FLOOR_HIGH = -38, NOISE_UP = 10, NEED = 5, OF = 6, SHORT = 2, CLEAR = 10;   // SHORT kare CLEAR dB daha belirginse kisa sozdur ("dur" 0,2-0,4 sn surer, NEED karesi hic dolmuyordu)
   const at = (list, q) => { const s = list.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; };
   // Ses orneklerinden 0,1 sn'lik siddetler (dB)
   function envelope(x, rate) {
@@ -25,15 +25,17 @@
   }
   // Her 0,1 sn'lik mikrofon sesi icin cagrilir; kisi araya girdiyse true
   function watcher() {
-    let gaps = [], mics = [], last = [];
+    let gaps = [], mics = [], last = [], clear = [];
     return (mic, played, speech) => {
       const noise = mics.length >= LEARN ? at(mics, 0.2) : FLOOR_HIGH - NOISE_UP;
       let limit = Math.min(FLOOR_HIGH, Math.max(FLOOR_LOW, noise + NOISE_UP)), ready = true;
       if (played > LOUD) { ready = gaps.length >= LEARN; if (ready) limit = Math.max(limit, played + at(gaps, 0.8) + OVER); gaps = gaps.concat(mic - played).slice(-KEEP); }
       mics = mics.concat(mic).slice(-KEEP);
-      last = last.concat(ready && speech && mic > limit).slice(-OF);
-      if (last.filter(Boolean).length < NEED) return false;
-      last = [];
+      // konusma karari 0,25 sn'de bir gelir ve gecmisi de kapsar: gurluk her karede sayilir, karar sonda sorulur
+      last = last.concat(ready && mic > limit).slice(-OF);
+      clear = clear.concat(ready && mic > limit + CLEAR).slice(-OF);
+      if (!speech || (last.filter(Boolean).length < NEED && clear.filter(Boolean).length < SHORT)) return false;
+      last = []; clear = [];
       return true;
     };
   }

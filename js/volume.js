@@ -36,7 +36,7 @@
     return a;
   }
   async function poll() {
-    live.forEach((a) => { if (a.isConnected && a.offsetParent === null) a.pause(); });   // baska sekmeye gecildi: gorunmeyen oynatici calmaz
+    live.forEach((a) => { if (a.isConnected && !a.getClientRects().length) a.pause(); });   // baska sekmeye gecildi: gorunmeyen oynatici calmaz
     if (!live.size) { clearInterval(timer); timer = null; return; }
     if (asking || !root.ACF || !root.ACF.evalJSX) return;
     asking = true;

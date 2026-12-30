@@ -54,3 +54,23 @@ test('a cut-off analysis cache file is not used as the whole recording', async (
   await fresh.$('analyze').onclick();
   assert.strictEqual(fresh.$('c_cuts').textContent, found, fresh.log().slice(-600));
 });
+test('the recording was saved again and another tool read it: moving a slider asks for a new analysis instead of failing', async (t) => {
+  const k = await panel(t, { set: PLAIN });
+  await k.$('analyze').onclick();
+  const later = new Date(Date.now() + 60000);
+  fs.utimesSync(k.mains[0], later, later);
+  await k.win.ACF.preflight();       // baska bir arac klipleri okur: eski olcum silinir
+  k.$('mind').dispatchEvent(new k.win.Event('input'));
+  await new Promise((r) => setTimeout(r, 400));   // eskiden burada cokuyordu
+  assert.strictEqual(k.$('apply').disabled, true, 'eski olcumle kesilmez');
+  await k.$('analyze').onclick();
+  assert.strictEqual(k.$('apply').disabled, false, k.log().slice(-600));
+});
+test('a transcript that is used again counts as fresh for the cleanup, like the sound measurement', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/main.js'), 'utf8'), at = src.indexOf('Transkript önbellekten yüklendi');
+  assert.match(src.slice(at - 200, at + 300), /utimesSync\(cf/);
+});
+test('chapters that cannot be saved say why', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/tools.js'), 'utf8'), at = src.indexOf("$('ch_save').onclick");
+  assert.match(src.slice(at, at + 500), /catch \(e\) \{ log\('⚠ ' \+ e\.message\)/);
+});

@@ -91,7 +91,14 @@ LONG_A = re.compile(r'\b(?:%s)' % '|'.join('%s(?=%s)' % (''.join('[%s%s]' % (c, 
     'tabir taciz takip talih taviz taziye vade(?!s) vadi vasıta varis zayiat').split()))      # re.I yok: 'ı' ile 'i'yi bir sayiyor (katılmak / katil)
 
 
+# Harf harf yazilinca model ilk harfi yutuyordu ("re iks" -> "eber eksi", "ge te a" -> "çıta"): dogru okudugu yazilis verilir.
+# Her yazilis 3-9 okumada dinlenip secildi: RX 2/6 -> 4/6, RTX 0/3 -> 2/3, GTA 0/3 -> 8/9
+LETTERS = [(re.compile(a), b) for a, b in ((r'\bre te iks', 'Arteiks'), (r'\bre iks', 'ar iks'), (r'\bge te a(?=\w{1,4}\b)', "GTA'"), (r'\bge te a\b', 'GTA'), (r'\bfe pe se(?=\w{0,4}\b)', 'ef pi es'))]
+
+
 def stretch(text):
+    for pattern, sound in LETTERS:
+        text = pattern.sub(sound, text)
     return LONG_A.sub(lambda m: m.group() + 'a', text)
 
 

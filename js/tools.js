@@ -137,7 +137,8 @@
   };
   $('ch_save').onclick = async () => {
     if (!chState) return;
-    log('✔ ' + T('Bölümler kaydedildi') + ': ' + await saveText('bolumler', X.chaptersText(chState.list), 'Bölümler', chState.name));
+    try { log('✔ ' + T('Bölümler kaydedildi') + ': ' + await saveText('bolumler', X.chaptersText(chState.list), 'Bölümler', chState.name)); }
+    catch (e) { log('⚠ ' + e.message); }
   };
   $('ch_mark').onclick = () => sourceJob(async () => {
     if (!chState) return false;

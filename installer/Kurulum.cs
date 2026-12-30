@@ -821,7 +821,7 @@ namespace ColiezStudioSetup
                 // yer yoksa yapay zeka kismina hic gecilmez (o da yer ister); dogrudan disk sayfasi
                 if (code1 == ExitNoSpace || code1 == ExitNoNet || code1 == ExitBadPackage || code1 == ExitNoCopy) { Ui(() => Finish(false, code1, -1)); return; }
                 SetStep(T("Yerel yapay zekâ kuruluyor", "The local AI is being installed"), 0.10, null);
-                code2 = RunPs(Path.Combine(ext, "scripts", "setup-ai.ps1"), "-Panel" + LangArg, line => {
+                code2 = RunPs(AiScript(code1 == 0), "-Panel" + LangArg, line => {
                     if (line.StartsWith("ADIM ")) return;
                     var m = Regex.Match(line, @"^ILERLEME (\d+) (\d+) (.*)$");
                     if (m.Success)
@@ -838,6 +838,16 @@ namespace ColiezStudioSetup
             if (cancelled) { CloseLog(); return; }
             bool ok = code1 == 0 && code2 == 0;
             Ui(() => Finish(ok, code1, code2));
+        }
+
+        // install.ps1 eklentiyi internetteki yeni surume guncellemis olabilir: parca listesi de kurulu surumden okunur
+        string AiScript(bool installed)
+        {
+            string own = Path.Combine(ext, "scripts", "setup-ai.ps1");
+            string app = Environment.GetEnvironmentVariable("APPDATA");
+            if (!installed || string.IsNullOrEmpty(app)) return own;
+            string now = Path.Combine(app, "Adobe", "CEP", "extensions", "ColiezAutoCut", "scripts", "setup-ai.ps1");
+            return File.Exists(now) ? now : own;
         }
 
         // genel ilerleme 0-1: ilk %10 eklenti + altyazi motoru, kalan %90 indirilen/kurulan baytlara gore

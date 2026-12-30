@@ -48,10 +48,13 @@ LEAD_SEC = 0.35              # calmadan once biriken ses: 0,12 iken yogun kartta
 START_LEVEL = 0.006          # bundan sessiz bas ve son atilir
 HOP = tts.RATE // 100
 LOUD_WINDOW = 20             # 10 ms'lik dilim
+ONE_WORD = re.compile(r'\W*[^\W\d]{2,12}\W*')
+WORD_LEVEL, WORD_GAP, WORD_LEAST, WORD_TAIL = 0.012, 15, 9, 6      # 10 ms'lik dilim: bundan uzun susunca sozcuk bitmistir; bundan kisaysa okunmamistir; sonunda kalan nefes payi
+WORD_SEC, WORD_LETTER = 0.4, 0.08
 ID = re.compile(r'\w{1,40}', re.ASCII)
 # Model Ingilizce adlari harf harf okuyor: soylendigi gibi yazilir (yalnizca modele giden yazida)
 SOUNDS = [(re.compile(a, re.I), b) for a, b in (
-    (r'\bx+d+\b', ''), (r'(?<!\w)[:;]-?[()DPp](?!\w)', ''), (r'(?<=\d)\s*\+\s*(?=\d)', ' artı '), (r'\b(16|9|4|3|1|21):(9|16|3|4|1|5)\b(?!\d)', r'\1 \2'), (r'\b([01]?\d|2[0-3]):([0-5]\d)\b', r'\1 \2'), (r'\bGTA\s+V\b', 'GTA 5'), (r'\bGTA\b', 'GeTeA'),
+    (r'\bx+d+\b', ''), (r'(?<!\w)[:;]-?[()DPp](?!\w)', ''), (r'(?<=\d)\s*\+\s*(?=\d)', ' artı '), (r'\b(16|9|4|3|1|21):(9|16|3|4|1|5)\b(?!\d)', r'\1 \2'), (r'\b([01]?\d|2[0-3]):([0-5]\d)\b', r'\1 \2'), (r'\bGTA\s+V\b', 'GTA 5'),
     (r'\b(\d+)\s*GB\s*/\s*(?:sn|s)\b', r'saniyede \1 gigabayt'), (r'\b(\d+)\s*MB\s*/\s*(?:sn|s)\b', r'saniyede \1 megabayt'), (r'\bfps\b', 'ef pi es'),
     (r'\btimeline', 'taymlayn'), (r'\brender', 'rendır'), (r'\bthumbnail', 'tamneyl'), (r'\bsequence', 'sikuens'), (r'\bcoliez', 'Koliyez'), (r'\bstudio', 'Stüdyo'), (r'\bpremiere', 'Premiyır'), (r'\byoutube', 'Yutub'), (r'\bchat\b', 'Çet'),
     (r'\bbynogame', 'Bay no geym'), (r'\bdiscord', 'Diskord'), (r'\bshorts', 'Şorts'), (r'\bctrl\s*\+\s*z\b', 'kontrol zet'), (r'\bctrl\s*\+\s*s\b', 'kontrol es'), (r'\bctrl\s*\+\s*k\b', 'kontrol ke'), (r'\bctrl\s*\+\s*', 'kontrol '), (r'\bshift\s*\+\s*', 'şift '), (r'\balt\s*\+\s*', 'alt '))]
@@ -238,6 +241,37 @@ def speak(mouth, key, text, voice):
             return
 
 
+def one_word(x, done):
+    """Tek sozcuklu cevapta model sozcugu soyleyip susuyor, sonra uyduruyor ("Evet. Evet.", "Hayır ... ") ya da saniyelerce sessiz kaliyor.
+    Ilk sozcugun bittigi yer (ornek sayisi); henuz bilinmiyorsa None, okunmadiysa 0"""
+    n = len(x) // HOP
+    lev = np.sqrt((x[:n * HOP].reshape(n, HOP) ** 2).mean(1)) if n else np.zeros(0)
+    on = np.flatnonzero(lev >= WORD_LEVEL)
+    if not len(on):
+        return 0 if done else None
+    gaps = np.flatnonzero(np.diff(on) > WORD_GAP)
+    if not len(gaps) and not done and n - 1 - on[-1] <= WORD_GAP:
+        return None
+    end = on[gaps[0]] if len(gaps) else on[-1]
+    return min(n, end + 1 + WORD_TAIL) * HOP if end - on[0] + 1 >= WORD_LEAST else 0
+
+
+def word_only(mouth, text, voice, seed, last):
+    """Tek sozcugun sesi; bozuk ya da bir sozcuk icin fazla uzun okunduysa (ve baska hak varsa) None"""
+    flow, x, end = mouth.flow(text, voice, seed), np.zeros(0, np.float32), None
+    for part in flow:
+        x = np.concatenate([x, part])
+        end = one_word(x, False)
+        if end is not None:
+            flow.close()      # gerisi uydurma: beklenmez
+            break
+    if end is None:
+        end = one_word(x, True)
+    if end and (last or end <= tts.RATE * (WORD_SEC + WORD_LETTER * len(text))):
+        return x[:end]
+    return x if last else None
+
+
 def once(mouth, key, text, voice, seed, last):
     """Bir okuma. Ton tutmazsa (ve baska hak varsa) hic calinmadan False doner"""
     smooth, held, raw, made, sent, first = Smooth(getattr(mouth, 'usual', 0.0)), [], [], 0, False, None
@@ -252,7 +286,13 @@ def once(mouth, key, text, voice, seed, last):
     def strange():
         hz = tone(np.concatenate(raw)) if raw else 0
         return hz and not TONE[0] <= hz <= TONE[1]
-    flow = mouth.flow(text, voice, seed)
+    if ONE_WORD.fullmatch(text):
+        x = word_only(mouth, text, voice, seed, last)
+        if x is None:
+            return False
+        flow = iter([x])
+    else:
+        flow = mouth.flow(text, voice, seed)
     for part in flow:
         now = time.monotonic()
         first = first or now

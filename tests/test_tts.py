@@ -114,6 +114,13 @@ class Run(unittest.TestCase):
 
 
 class LongVowels(unittest.TestCase):
+    def test_letter_names_the_model_swallows_are_written_as_it_reads_them(self):
+        read = lambda t: tts.stretch(tts.spoken(t))
+        self.assertEqual(read("RTX 4060'ı al, RX 7600'ü alma."), 'Arteiks dört bin altmışı al, ar iks yedi bin altı yüzü alma.')
+        self.assertEqual(read('GTA 5 kaç FPS?'), 'GTA beş kaç ef pi es?')
+        self.assertEqual(read("GTA'da yarış."), "GTA'da yarış.")
+        self.assertEqual(read('Gece geç gelen adam.'), 'Gece geç gelen adam.')
+
     def test_long_a_words_are_stretched_with_their_suffixes(self):
         self.assertEqual(tts.stretch('Arıza var. Normal bir arızadan farklı, arızalı.'), 'Aarıza var. Normal bir aarızadan farklı, aarızalı.')
         self.assertEqual(tts.stretch('Hazır mısın? Bazı hatıralar lazım, razıyım; ailesi yani tarihi sahilde.'), 'Haazır mısın? Baazı haatıralar laazım, raazıyım; aailesi yaani taarihi saahilde.')

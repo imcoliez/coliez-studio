@@ -63,12 +63,13 @@ class Call(unittest.TestCase):
         self.assertEqual(opened, [True])
 
     def test_signs_are_never_read_as_they_are_written(self):
-        read = lambda t: C.tts.spoken(C.say_as(t))
+        read = lambda t: C.tts.stretch(C.tts.spoken(C.say_as(t)))
         self.assertEqual(read('2+2=4 eder.'), 'iki artı iki eşittir dört eder.')      # 'iki+iki' diye modele gidiyordu
         self.assertEqual(read('Tabii :) hallederiz'), 'Tabii hallederiz.')
         self.assertEqual(read('Oran 16:9 olsun.'), 'Oran on altı dokuz olsun.')
         self.assertEqual(read('GTA V güzel.'), read('GTA 5 güzel.'))
-        self.assertEqual(read("GTA 5'te yarış."), 'GeTeA beşte yarış.')      # 'ge te a' diye giden adi model yutuyordu
+        self.assertEqual(read("GTA 5'te yarış."), 'GTA beşte yarış.')      # 'ge te a' ve 'GeTeA' diye giden adi model yutuyordu
+        self.assertEqual(read('RX 7600 ile 60 FPS.'), 'ar iks yedi bin altı yüz ile altmış ef pi es.')
         self.assertEqual(read('Saat 19:05.'), 'Saat on dokuz sıfır beş.')
 
     def serve(self, lines, mouth=None):
@@ -121,6 +122,28 @@ class Call(unittest.TestCase):
             _, _, events = self.serve(['{"id":"a1","metin":"Bir söz"}\n'], m)
             self.assertEqual((m.asked, events[-1]['asama']), (seeds, 'tel_ses'))
             self.assertLess(len(sound(events, 'a1')) / RATE, 1.4)       # iki okuma ust uste calinmaz
+
+    def test_a_one_word_answer_ends_with_the_word_and_a_swallowed_one_is_read_again(self):
+        gap = np.zeros(int(RATE * 0.25), np.float32)
+        for parts, seeds, sec in (((tone(0.4), gap, tone(0.4), gap), [1], 0.4),                          # "Evet. Evet."
+                                  ((tone(0.4), np.zeros(RATE * 4, np.float32)), [1], 0.4),              # sozcukten sonra saniyelerce sessizlik
+                                  ((tone(0.03), gap, tone(0.5)), [1, 5000], 0.4),                       # sozcuk yutuldu
+                                  ((tone(1.1), gap), [1, 5000], 0.4)):                                  # tek sozcuk icin fazla uzun: uydurma
+            class One(Mouth):
+                asked, ended = [], []
+
+                def flow(self, text, voice, seed=1):
+                    self.asked.append(seed)
+                    yield from (parts if seed == 1 else (tone(0.4), gap))
+                    self.ended.append(seed)
+            m = One()
+            m.asked, m.ended = [], []
+            _, _, events = self.serve(['{"id":"a1","metin":"Evet."}\n'], m)
+            self.assertEqual((m.asked, events[-1]['asama']), (seeds, 'tel_ses'))
+            self.assertNotIn(1, m.ended)       # gerisi beklenmez
+            self.assertAlmostEqual(len(sound(events, 'a1')) / RATE, sec, delta=0.12)
+        for t, one in (('Evet.', True), ('Tamam!', True), ('Evet, olur.', False), ('60', False)):
+            self.assertEqual(bool(C.ONE_WORD.fullmatch(t)), one, t)
 
     def test_a_reading_that_slows_down_waits_longer_before_it_starts(self):
         now = [0.0]

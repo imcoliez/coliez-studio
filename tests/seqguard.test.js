@@ -54,7 +54,7 @@ test('openSeq: says whether it had to reopen, fails for a deleted or stuck seque
 // ---------- panel tarafi ----------
 const pick = (re) => { const m = MAIN.match(re); assert.ok(m, String(re)); return m[0]; };
 const FN = (n) => pick(new RegExp(`\\n {2}(async )?function ${n}\\([\\s\\S]*?\\n {2}\\}\\n`));
-const PARTS = [pick(/\n {2}const CUT_TAG[^\n]*\n/), FN('cutName'), pick(/\n {2}const OPEN_TRIES[^\n]*\n/), FN('ensureSeq'), pick(/\n {2}const LEN_TOL_SEC[^\n]*\n/), FN('checkCutLength'), FN('buildAndImportXml'), FN('dropSkipped'), pick(/\n {2}const REOPEN_MAX[^\n]*\n/), FN('runCutJob'), FN('postSteps')].join('');
+const PARTS = [pick(/\n {2}const CUT_TAG[^\n]*\n/), FN('cutName'), FN('dropPlan'), pick(/\n {2}const OPEN_TRIES[^\n]*\n/), FN('ensureSeq'), pick(/\n {2}const LEN_TOL_SEC[^\n]*\n/), FN('checkCutLength'), FN('buildAndImportXml'), FN('dropSkipped'), pick(/\n {2}const REOPEN_MAX[^\n]*\n/), FN('runCutJob'), FN('postSteps')].join('');
 const APPLY = pick(/\n {2}\$\('apply'\)\.onclick = async \(\) => \{[\s\S]*?\n {2}\};\n/);
 
 function panel(opt = {}) {
@@ -258,4 +258,27 @@ test('cut sequences carry no maker name: "(kesilmiş)" / "(cut)", never twice, o
 test('while "do it all" is paused, buttons work on the open sequence, not on the paused video', () => {
   const src = fs.readFileSync(path.join(__dirname, '../js/allinone.js'), 'utf8');
   assert.match(src, /A\.pinned = \(\) => \(resumeFn \? '' : mainSeq\)/);
+});
+// ---------- hizli kesim: kisinin kapattigi / sildigi ses kanali yeni sequence'te geri gelmesin ----------
+function soundHost(tracks) {      // tracks: [{muted, clips: [{off}]}] (ses kanallari)
+  const T = (s) => ({ seconds: s }), many = (a, k) => Object.defineProperty(a, k, { get() { return this.length; } }), M = 'C:\\Kayıt\\İLK.mp4';
+  const clip = (o) => ({ start: T(0), end: T(9), inPoint: T(0), outPoint: T(9), disabled: !!o.off, getSpeed: () => 1, isSpeedReversed: () => 0, projectItem: { isSequence: () => false, getMediaPath: () => M } });
+  const track = (o) => ({ clips: many(o.clips.map(clip), 'numItems'), isLocked: () => false, isMuted: () => !!o.muted });
+  const seq = { sequenceID: 'x', timebase: String(254016000000 / 25), videoTracks: many([track({ clips: [{}] })], 'numTracks'), audioTracks: many(tracks.map(track), 'numTracks') };
+  const sb = { app: { project: { activeSequence: seq } }, $: { sleep() {} } };
+  vm.createContext(sb); vm.runInContext(read('jsx/host.jsx'), sb);
+  return { M, ask: () => String(sb.seqComplexity()) };
+}
+async function soundReasons(tracks, streams) {
+  const h = soundHost(tracks), src = read('js/main.js'), a = src.indexOf('  const COMPLEX_TEXT = '), b = src.indexOf("  // A1'de olup bu analizde olmayan");
+  const fn = vm.runInNewContext(src.slice(a, b) + ';complexReasons', { T: (x) => x, log() {}, evalJSXTimeout: async () => h.ask(), probeMedia: async () => ({ audio: Array(streams).fill({ channels: 2 }) }) });
+  return (await fn([{ media: h.M }, { media: h.M }])).list.join();
+}
+test('fast cut: an audio track the person muted, switched off or deleted does not come back (cut in place instead)', async () => {
+  const on = { clips: [{}] };
+  assert.strictEqual(await soundReasons([on], 1), '');
+  assert.strictEqual(await soundReasons([on, on], 2), '');
+  assert.strictEqual(await soundReasons([on, on], 1), '', 'eklentinin kendi kesilmis videosu: tek akis iki kanalda');
+  for (const [t, n] of [[[on], 2], [[on, { muted: true, clips: [{}] }], 2], [[on, { clips: [{ off: true }] }], 2]]) assert.match(await soundReasons(t, n), /ses/, JSON.stringify(t));
+  assert.strictEqual(await soundReasons([on, { muted: true, clips: [] }], 1), '', 'bos kanal sayilmaz');
 });

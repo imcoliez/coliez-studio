@@ -189,10 +189,20 @@ function Get-Sources($f) {
 }
 # Yarım kalan denemeyi (<parça>.tmp) parçanın sonuna ekler. Dönüş: $false = sığmıyor (sunucu aralık vermemiş)
 function Join-Tmp([string]$Path, [int64]$Len) {
+  # ekleme sırasında süreç kapatıldıysa <parça>.ek eski boyutu söyler: yarım ek atılır, aynı baytlar iki kez eklenmez
+  $note = "$Path.ek"
+  if (Test-Path -LiteralPath $note) {
+    $was = [int64]0
+    if ([int64]::TryParse([IO.File]::ReadAllText($note), [ref]$was) -and $was -lt (Get-Len $Path)) {
+      $t = [IO.File]::OpenWrite($Path); try { $t.SetLength($was) } finally { $t.Dispose() }
+    }
+    Remove-Item -LiteralPath $note -Force
+  }
   $tmp = "$Path.tmp"; $add = Get-Len $tmp; $have = Get-Len $Path; $fits = ($have + $add -le $Len)
   if ($add -gt 0 -and $fits) {
     if ($have -eq 0) { Move-Item $tmp $Path -Force }   # ilk deneme: kopyalamadan yerine taşı
     else {
+      [IO.File]::WriteAllText($note, "$have")
       $o = New-Object IO.FileStream($Path, [IO.FileMode]::Open, [IO.FileAccess]::Write, [IO.FileShare]::None, 1MB)
       try {
         [void]$o.Seek(0, [IO.SeekOrigin]::End)
@@ -202,7 +212,7 @@ function Join-Tmp([string]$Path, [int64]$Len) {
       } finally { $o.Dispose() }
     }
   }
-  Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+  Remove-Item $tmp, $note -Force -ErrorAction SilentlyContinue
   return $fits
 }
 function New-Pieces($src) {
