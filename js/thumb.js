@@ -351,16 +351,21 @@
   const HINT_SAME = 0.4;             // kaba renk benzerligi: ayni karakterde olcum 0,66; altindakini aramaya degmez
   const VIEWS = 8, SAME_GAP = 0.3;   // sn: bundan yakin iki kare ayni gorseldir
   // Baska andan gelen yuz, oyuncunun kendi karakteri mi: kiyafet renkleri videodaki karakterle karsilastirilir (konusulan kisi kapaga gecmesin)
-  async function placeFaces(shots, { alts, views }) {
+  // ready(): kapak yazilari bitti (yazi modeli karttan indi); kare karaktere ancak o zaman aranir, ikisi ayni anda karta sigmaz
+  async function placeFaces(shots, { alts, views }, ready) {
     const fronts = shots.map((s) => s.front).filter(Boolean), all = fronts.concat(alts), isFace = (c) => all.some((f) => Math.abs(f.t - c.t) < 0.3);
     const frames = shots.flatMap((s) => [s, s.second]).filter((c) => c && c.img), faceless = frames.filter((c) => !isFace(c));
     const colorsOf = (img) => { const f = P.located(img); return f && f.colors; }, find = (list) => P.locate(list.map((c) => ({ img: c.img, face: c.face })), 'th_stat');
     // Kesin arama kare basina ~4 sn surer: once butun karelere hizlica bakilir, kiyafeti hic benzemeyenler ve gerekmeyenler aranmaz
     await P.glance(faceless.concat(all, views).map((c) => ({ img: c.img, face: c.face })));
+    if (ready) await ready();
     // oyuncunun karakteri: yuzu gorunmeyen (arkadan / yandan) karelerde ortada duran kisi. Anlarin kendi kareleri yetmezse videonun her yerinden ornek alinir
     const looksOf = (list) => list.map((c) => colorsOf(c.img)).filter(Boolean), firsts = faceless.filter((c) => shots.includes(c));
     let known = [], extra = [], looks = [];
     const learn = async (list) => { if (SJ.ownLook(looks).length >= 2) return; await find(list); known = known.concat(list); looks = looksOf(known); };
+    // resim modeli her aramada bastan acilir (~8 sn): kiyafeti benzeyen yuzlu kareler de ilk aramada bakilir, sonuc ayni kalir
+    const near = firsts.map((c) => P.hint(c.img)).filter(Boolean), likely = (c) => !!P.hint(c.img) && near.some((h) => SJ.alike(h, P.hint(c.img)) >= HINT_SAME);
+    if (firsts.length) await find(firsts.concat(fronts.filter(likely)));
     await learn(firsts); await learn(faceless.filter((c) => !firsts.includes(c)));
     if (SJ.ownLook(looks).length < Math.max(2, firsts.length / 2)) { extra = views; await find(extra); known = known.concat(extra); looks = looksOf(known); }
     const me = SJ.ownLook(looks), own = SJ.judge(looks), ok = (c) => own(colorsOf(c.img));
@@ -833,6 +838,36 @@
     epFor = null; epAsk++;
     try { localStorage.setItem(EP_KEY, JSON.stringify({ key, no: num('th_epno', 0) })); } catch (e) { /* dolu: kapaklar yine cikar */ }
   }
+  // Her anin karesi, yedek kareler ve karakterin gorundugu anlar
+  async function pickShots(vr, items, count, dir, words) {
+    const shots = [];
+    let failed = null;
+    for (let k = 0; k < items.length; k++) {
+      $('info').textContent = `${T('Kare alınıyor')} ${k + 1}/${items.length}`;
+      checkCancel();
+      try { shots.push(Object.assign(await bestFrame(vr, loudestAt(items[k], vr), path.join(dir, `_kare_${k + 1}`), items[k]), { item: k })); } catch (e) {
+        checkCancel();
+        failed = e; log('⚠ ' + e.message);   // bir anin karesi alinamazsa digerleri devam eder
+      }
+    }
+    if (!shots.length && failed) throw failed;
+    let spare = [];
+    if (shots.some((s) => s.still || (count > shots.length && !s.second)) || count > shots.length * 2) {
+      checkCancel();
+      spare = await optional(() => spareFrames(vr, path.join(dir, '_kare_y'), shots.flatMap((s) => [s, s.second]).filter(Boolean).map((s) => s.t)), []);
+      // yedek kare durgun anlardan az olabilir: yetmeyen an kendi karesiyle kalir
+      for (const s of shots) if (s.still && spare.length) { const x = spare.shift(); s.img = x.img; s.t = x.t; s.second = null; }
+      if (count > shots.length) for (const s of shots) if (!s.second && spare.length) s.second = spare.shift();
+    }
+    checkCancel();
+    if ($('th_ai').checked && P.ready()) {
+      $('info').textContent = T('Yüzün göründüğü anlar aranıyor');
+      await optional(async () => placeFaces(shots, await preferFaces(vr, shots, path.join(dir, '_kare_f')), words));
+    }
+    shots.forEach((s) => { delete s.cands; delete s.front; });
+    checkCancel();
+    return { shots, spare };
+  }
   async function makeCovers(f) {
     const count = +$('th_n').value || N_DEF, N = count;   // her kapak ayri bir andan: ayni gorsel iki kapakta kullanilmaz
     // eski an listesi yalnizca ayni sequence, ayni klip uzunlugu (fragman 6 sn'lik anlarla arar), yeterli sayi ve
@@ -856,33 +891,21 @@
     const next = [];   // hazir olana kadar ekrandaki eski kapaklar calismaya devam eder
     const items = vr.items.slice(0, N);
     // yazilar: her anin konusmasindan yerel model (olaya dayali); olmazsa eski yontem
-    const opts = window.ACCOVERTEXT ? await window.ACCOVERTEXT.write(vr, items.map((it, k) => ({ id: k, s: it.s, e: it.e, it })), game) : null;
-    const zero = () => ({ x: 0, y: 0 }), plan = CS.plan(count, P.picks(), game), shots = [];
-    let failed = null;
-    for (let k = 0; k < items.length; k++) {
-      $('info').textContent = `${T('Kare alınıyor')} ${k + 1}/${items.length}`;
+    // Yazilar yazilirken kareler ve yuzler de aranir (onlar karti kullanmaz); hata ya da iptal words() ile alinir
+    const writing = window.ACCOVERTEXT ? window.ACCOVERTEXT.write(vr, items.map((it, k) => ({ id: k, s: it.s, e: it.e, it })), game).then((v) => ({ v }), (e) => ({ e })) : Promise.resolve({ v: null });
+    let written = false;
+    writing.then(() => { written = true; });
+    const words = async () => {
+      if (!written) $('info').textContent = T('Kapak yazıları yazılıyor (yerel model)');
+      const r = await writing;
+      if (r.e) throw r.e;
       checkCancel();
-      try { shots.push(Object.assign(await bestFrame(vr, loudestAt(items[k], vr), path.join(dir, `_kare_${k + 1}`), items[k]), { item: k })); } catch (e) {
-        checkCancel();
-        failed = e; log('⚠ ' + e.message);   // bir anin karesi alinamazsa digerleri devam eder
-      }
-    }
-    if (!shots.length && failed) throw failed;
-    let spare = [];
-    if (shots.some((s) => s.still || (count > shots.length && !s.second)) || count > shots.length * 2) {
-      checkCancel();
-      spare = await optional(() => spareFrames(vr, path.join(dir, '_kare_y'), shots.flatMap((s) => [s, s.second]).filter(Boolean).map((s) => s.t)), []);
-      // yedek kare durgun anlardan az olabilir: yetmeyen an kendi karesiyle kalir
-      for (const s of shots) if (s.still && spare.length) { const x = spare.shift(); s.img = x.img; s.t = x.t; s.second = null; }
-      if (count > shots.length) for (const s of shots) if (!s.second && spare.length) s.second = spare.shift();
-    }
-    checkCancel();
-    if ($('th_ai').checked && P.ready()) {
-      $('info').textContent = T('Yüzün göründüğü anlar aranıyor');
-      await optional(async () => placeFaces(shots, await preferFaces(vr, shots, path.join(dir, '_kare_f'))));
-    }
-    shots.forEach((s) => { delete s.cands; delete s.front; });
-    checkCancel();
+      return r.v;
+    };
+    let shots, spare;
+    try { ({ shots, spare } = await pickShots(vr, items, count, dir, words)); } finally { await writing; }   // kare alinamasa da yazi isi arkada kalmaz
+    const opts = await words();
+    const zero = () => ({ x: 0, y: 0 }), plan = CS.plan(count, P.picks(), game);
     // her an bir kez; video kisaysa ve an yetmediyse kalan kapaklar baska kare ve baska yaziyla
     // baska kare kalmadiysa ayni gorsel ikinci kez kullanilmaz, kapak sayisi az kalir
     const apart = (t) => shots.every((s) => [s, s.second].every((c) => !c || Math.abs(c.t - t) > SECOND_GAP));

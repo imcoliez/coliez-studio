@@ -18,6 +18,8 @@
     try {
       const all = fs.readdirSync(dir).filter((f) => /\.mp4$/.test(f)).map((f) => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs })).sort((a, b) => b.t - a.t);
       for (const x of all.slice(KEEP)) fs.unlinkSync(path.join(dir, x.f));
+      const pics = fs.readdirSync(dir).filter((f) => /\.jpg$/.test(f)).map((f) => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs })).sort((a, b) => b.t - a.t);
+      for (const x of pics.slice(KEEP * 2)) fs.unlinkSync(path.join(dir, x.f));
     } catch (e) { /* kullanimda: sonra silinir */ }
   }
   function trim(pieces) {
@@ -57,12 +59,25 @@
     return jobs.get(key).all;
   }
 
+  // Fare gelene kadar gorunen tek kare. Acik duran her video ekran kartinda yer tutar (olcum: 2 video ~65 MB, acilirken daha cok), resim tutmaz
+  async function still(file, v) {
+    const dir = dirOf(), pic = path.join(dir, crypto.createHash('md5').update(JSON.stringify([file, v, fs.statSync(file).mtimeMs])).digest('hex').slice(0, 20) + '.jpg');
+    if (fs.existsSync(pic)) return pic;
+    const r = await A.runProc(A.ffmpegPath(), ['-y', '-v', 'error', '-ss', '0.1', '-i', file, '-frames:v', '1', '-vf', 'scale=144:-2', '-q:v', '4', pic]);
+    if (r.code !== 0 || !fs.existsSync(pic)) throw new Error(String(r.text).slice(-200));
+    prune(dir);
+    return pic;
+  }
+
   // it icin onizleme kutusu. src() -> {file} (cikmis Shorts) | {video, audio, focus}; onOpen(dosya): buyuk oynatici
   function box(src, onOpen) {
     const b = document.createElement('div'), v = document.createElement('video'), s = document.createElement('span');
     const HELP = T('Fareyi üstünde tut: önizle · Tıkla: büyük ve sesli aç');
     b.className = 'hov'; b.title = HELP;
     v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
+    let url = '';   // oynatilacak dosya; fare gelince acilir, gidince birakilir
+    const open = () => { if (url && v.src !== url) v.src = url; };
+    const shut = () => { v.pause(); if (v.poster && v.src) { v.removeAttribute('src'); v.load(); } };
     s.textContent = '▶';
     b.append(v, s);
     let over = false, timer = null, ready = null, shown = '', loaded = false;
@@ -71,16 +86,24 @@
       if (ready && shown === sig && (loaded || !now)) return ready;
       shown = sig; loaded = false;
       b.classList.add('wait');
-      const mine = ready = (o.file ? Promise.resolve(o.file) : fileOf(o, now)).then((f) => { if (shown === sig) { const u = A.fileUrlOf(f) + (o.v ? '?' + o.v : '') + '#t=0.1'; if (v.src !== u) v.src = u; loaded = true; } return f; });
+      const mine = ready = (o.file ? Promise.resolve(o.file) : fileOf(o, now)).then(async (f) => {
+        if (shown !== sig) return f;
+        const u = A.fileUrlOf(f) + (o.v ? '?' + o.v : '') + '#t=0.1';
+        if (url !== u) { v.removeAttribute('poster'); v.pause(); url = u; if (v.src) { v.removeAttribute('src'); v.load(); } }
+        loaded = true;
+        if (now) return f;
+        try { const pic = await still(f, o.v); if (shown === sig) v.poster = A.fileUrlOf(pic); } catch (e) { if (shown === sig) open(); }   // resim cikmadi: videonun ilk karesi gorunur
+        return f;
+      });
       ready.then(() => { b.classList.remove('wait', 'bad'); b.title = HELP; }, (e) => { if (ready === mine) ready = null; b.classList.remove('wait'); b.classList.add('bad'); b.title = T('Önizleme hazırlanamadı') + ': ' + e.message; });
       return ready;
     };
-    b.onmouseenter = () => { over = true; timer = setTimeout(() => get(true).then(() => { if (over) { v.currentTime = 0; v.play().catch(() => { /* gorunmuyor */ }); b.classList.add('play'); } }, () => { /* baslikta yazar */ }), HOVER_MS); };
-    b.onmouseleave = () => { over = false; clearTimeout(timer); v.pause(); b.classList.remove('play'); };
+    b.onmouseenter = () => { over = true; timer = setTimeout(() => get(true).then(() => { if (over) { open(); v.currentTime = 0; v.play().catch(() => { /* gorunmuyor */ }); b.classList.add('play'); } }, () => { /* baslikta yazar */ }), HOVER_MS); };
+    b.onmouseleave = () => { over = false; clearTimeout(timer); shut(); b.classList.remove('play'); };
     b.onclick = () => get(true).then(onOpen, () => { /* baslikta yazar */ });
     b.load = () => get().catch(() => { /* baslikta yazar */ });
     // ayni ada yeni Shorts yazilacak: dosya birakilir, sonraki bakista yeniden acilir
-    b.release = () => { clearTimeout(timer); v.pause(); v.removeAttribute('src'); v.load(); ready = null; shown = ''; loaded = false; b.classList.remove('play'); };
+    b.release = () => { clearTimeout(timer); v.pause(); v.removeAttribute('src'); v.removeAttribute('poster'); v.load(); ready = null; shown = url = ''; loaded = false; b.classList.remove('play'); };
     return b;
   }
   window.ACHOVER = { box };

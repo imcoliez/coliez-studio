@@ -32,6 +32,7 @@ function panel(t, opt = {}) {
   const win = { ACF: A, ACTOOLS: { trimWords: (x) => x }, ACTOOLS_UI: U, ACPAINT: P, ACSUBJECT: Object.assign({}, require('../js/subject.js'), { fixedCamera: () => false, pasted: () => false }), ACCOVERPARTS: { get: () => ({ x: 0, y: 0, s: 1, t: '', tilt: 0 }), set() {}, unmove() {} }, ACCOVERSTYLE: require('../js/coverstyle.js'),
     ACSCENETEXT: { spotsOf: () => [1, 2], draw: () => { st.draws = (st.draws || 0) + 1; return { rows: [], spot: 0 }; }, tagSize: () => ({ w: 1, h: 1 }), cornerAt: () => ({ x: 0, y: 0 }), tag() {} },
     ACLOGO: Object.assign({}, require('../js/logo-finder.js'), { suggestGames: async () => [], findLogos: opt.findLogos || (async (g) => [{ file: VA + g, source: 's', title: g }]) }),
+    ACCOVERTEXT: opt.words ? { write: () => opt.words() } : undefined,
     ACSHCOVER: { splitLines: (l) => [l], frameScore: () => 1, stillPenalties: (c) => c.map((x) => (opt.still && opt.still(x.t) ? 80 : 0)), autoGrade: () => ({ b: 100, c: 100, s: 100 }), setLogo: async (img, g) => { shorts.push([img, g]); } } };
   function Image() { this.width = 1280; this.height = 720; Object.defineProperty(this, 'src', { set(v) { this.from = v; setImmediate(() => this.onload && this.onload()); } }); }
   const fsx = Object.assign({}, fs, { existsSync: (p) => String(p).startsWith(VA) || fs.existsSync(p) });
@@ -272,4 +273,26 @@ test('a picture lying on the video track gives cover frames too (looped input, f
   const p = panel(t); await p.go('A', VA + '.png');
   const a = p.runs[0], graph = a[a.indexOf('-filter_complex') + 1];
   assert.ok(a.includes('-loop') && !a.includes('-ss')); assert.match(graph, /format=yuvj420p/);
+});
+
+test('frames and faces are searched while the cover words are written; characters are located only after that, in one go', async (t) => {
+  const order = [], hint = [1, 0], batches = [];
+  let done, p;
+  const P = { ready: () => true, paint: async () => 0, located: () => ({ colors: hint }), hint: () => hint, faces: async (f) => { order.push('yuz'); return f.map(() => [{ x: 0.4, y: 0.2, w: 0.15, h: 0.2, p: 0.9 }]); },
+    glance: async () => { order.push('bakis'); done(new Map()); }, locate: async (l) => { order.push('arama'); batches.push(l.length); } };
+  p = panel(t, { P, words: () => new Promise((r) => { order.push('yazi'); done = (v) => setTimeout(() => { order.push('yazi bitti'); r(v); }, 30); }) });
+  p.$('th_ai').checked = true;
+  await p.go('A', VA);
+  assert.strictEqual(cover(p).length, 2, String(p.st.status));
+  assert.deepStrictEqual(order.slice(0, 4), ['yazi', 'yuz', 'bakis', 'yazi bitti']);
+  if (order.includes('arama')) assert.ok(order.indexOf('arama') > order.indexOf('yazi bitti'));
+});
+test('a cancel during the cover words stops the run; a missing frame does not leave the words running', async (t) => {
+  const stop = Object.assign(new Error('İptal edildi.'), { cancelled: true });
+  const p = panel(t, { words: async () => { throw stop; } });
+  assert.strictEqual(await p.go('A', VA), stop);
+  let ended = false;
+  const q = panel(t, { gap: () => true, words: () => new Promise((r) => { setTimeout(() => { ended = true; r(null); }, 30); }) });
+  assert.match(String((await q.go('A', VA)).message), /Kare alınamadı/);
+  assert.ok(ended);
 });
