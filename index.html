@@ -531,7 +531,7 @@
   .chvit #ch2_un:empty,.chvit-lv:empty{display:none}
   .chvit .chvit-lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:none;width:100%;margin-top:10px}
   .chvit-lv>span{padding:10px 12px;border:1px solid var(--line-2);border-radius:13px;background:rgba(9,22,48,.72)}
-  .chvit-lv b{font-size:15px!important}
+  .chvit-lv b{font-size:15px!important}.chcard .chvit-lv b{white-space:normal;overflow:visible}
   .chvit .chlast{width:100%;margin-top:11px;font-size:13.5px;color:var(--fg-2)}
   .chvit #ch2_change{margin-top:11px;padding:0 16px}
   .cs-tile{padding:10px 12px;border-radius:var(--r-lg)}
@@ -1759,7 +1759,7 @@
       <div id="mmaskot"></div><svg class="bmasa" viewBox="0 0 280 40" aria-hidden="true"></svg>
       <div id="mtitle" class="mt"></div>
       <div id="mbarwrap" class="mbarwrap"><div id="mbar"></div></div>
-      <div id="mlock" class="lockwarn">Bitene kadar Premiere'de timeline'a ve sequence'e dokunma. Araya giren düzenleme kesimleri kaydırabilir.</div>
+      <div id="mlock" class="lockwarn">Bitene kadar Premiere'de videoya dokunma, yoksa kesimler kayabilir.</div>
       <div id="mbody"></div>
       <div class="mbtns">
         <button id="mstop" class="stop" style="display:none">Durdur</button>
@@ -1804,7 +1804,7 @@
       <div id="bwrap" class="mbarwrap"><div id="bbar"></div></div>
       <div id="bstep"></div>
       <div id="btime"></div>
-      <div class="lockwarn">Bitene kadar Premiere'de timeline'a ve sequence'e dokunma. Araya giren düzenleme sonucu bozabilir.</div>
+      <div class="lockwarn">Bitene kadar Premiere'de videoya dokunma, yoksa sonuç bozulabilir.</div>
       <div class="mbtns"><button id="bpause" class="sec">Duraklat</button><button id="bstop" class="stop" style="display:block">Durdur</button><button id="boyun" class="sec">Beklerken oyna</button><button class="sec chatopen">Chat Coliez</button></div>
     </div>
   </div>

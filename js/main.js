@@ -1292,7 +1292,7 @@
   async function checkCutLength(want) {
     const end = parseFloat(await evalJSX('getSeqEnd()'));
     if (!(want > 0) || !(end > 0) || Math.abs(end - want) <= Math.max(LEN_TOL_SEC, want * LEN_TOL_SHARE)) return;
-    throw new Error(`${T('Açık sequence kesilmiş video değil: başka bir videoya dokunulmasın diye durduruldu.')} (${fmt(end)}, ${T('beklenen')} ${fmt(want)})`);
+    throw new Error(`${T('Açık olan, kesilmiş video değil: başka bir videoya dokunulmasın diye durduruldu.')} (${fmt(end)}, ${T('beklenen')} ${fmt(want)})`);
   }
 
   let LASTREPORT = null;

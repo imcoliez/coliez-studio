@@ -138,7 +138,7 @@
     let name = o.name || '';
     if (!name) { try { name = JSON.parse(String(await A.evalJSX('getSeqFormat()'))).name || ''; } catch (e) { /* asagida hata */ } }
     // adsiz 'Video' klasorune yazip baska videonun dosyalarini ezmesin
-    if (!name) throw new Error(T('Sequence adı okunamadı. Videonun sequence\'ini açıp tekrar dene.'));
+    if (!name) throw new Error(T('Videonun adı okunamadı. Videonu Premiere\'de açıp tekrar dene.'));
     const dir = A.videoDir(name, 'Açıklama', (f.clips || []).map((c) => c.media).find(Boolean));
     const episode = ownEpisode(A.baseVideoName(name));
     // baska videonun metinleri, yenisi yazilamazsa (iptal, hata) onunkiymis gibi ekranda kalmasin

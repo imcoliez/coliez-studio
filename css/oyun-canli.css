@@ -210,7 +210,6 @@
 .ok-lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin-top:10px}
 .oyun .ok-lv button{width:100%;height:auto;padding:10px 12px;border:1px solid var(--line-2);border-radius:13px;background:rgba(9,22,48,.72);color:var(--fg);text-align:center;white-space:normal}
 .oyun .ok-lv button:hover{border-color:#7fb0ff}
-.ok-lv .lv-kutu b{white-space:normal;overflow:visible}@media (max-width:400px){.ok-lv .lv-kutu b{font-size:14px}}
 .ok-sayi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:10px}
 .ok-sayi span{display:grid;gap:1px;padding:7px 2px;border-radius:11px;background:rgba(9,22,48,.55)}
 .ok-sayi b{font-size:18px;line-height:1.2;color:#fff;font-variant-numeric:tabular-nums}.ok-sayi small{color:var(--fg-2);font-size:12.5px;font-weight:400}

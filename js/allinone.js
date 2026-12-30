@@ -214,7 +214,7 @@
       if (done.censor && (want.cens || want.cut)) again.push(T('sansür'));
       if (done.teaser && want.teaser) again.push(T('fragman'));
       if (again.length) {
-        throw new Error(`${T('Bu sequence zaten işlenmiş')} (${again.join(', ')}). ${T('Aynı işi ikinci kez yapmak üst üste biner: orijinal sequence\'i açıp tekrar bas ya da bu adımların işaretini kaldır.')}`);
+        throw new Error(`${T('Bu video zaten düzenlenmiş')} (${again.join(', ')}). ${T('İkinci kez yapılırsa üst üste biner. Videonun kesilmemiş halini açıp tekrar bas ya da bu adımları kapat.')}`);
       }
       // timeline altyazisi zaten varsa (vurgulu katman ya da altyazi track'i) ikinci kez eklenmez
       if (want.tlsubs && (done.subs || done.captions > 0 || hasCaptionRecord(done.seqId))) {
@@ -258,7 +258,7 @@
         if (cutRan) {
           // hizli kesim yeni sequence acar: bundan sonra acik olan degil, kesimin bildirdigi sequence islenir
           mainSeq = out.seqId || '';
-          try { if (!mainSeq) throw new Error(T('Açık sequence kesilmiş video değil: başka bir videoya dokunulmasın diye durduruldu.')); await A.ensureSeq(mainSeq); await A.checkCutLength(out.end); } catch (e) { wrongSeq = e; ok = false; }
+          try { if (!mainSeq) throw new Error(T('Açık olan, kesilmiş video değil: başka bir videoya dokunulmasın diye durduruldu.')); await A.ensureSeq(mainSeq); await A.checkCutLength(out.end); } catch (e) { wrongSeq = e; ok = false; }
         }
         const miss = cutRan && ok ? await missedAfterCut(want, out.missed || []) : [], none = !out || out.none || !!wrongSeq;
         const did = (k) => want[k] && !none && !miss.some((m) => m.key === k);
@@ -346,7 +346,7 @@
         const name = safeName(A.baseVideoName(raw));
         await step(rep, T('Tam altyazı'), async (f) => {
           // adsiz ortak 'Video' klasorune yazip baska videonun altyazisini ezmesin (meta.js ile ayni koruma)
-          if (!raw) throw new Error(T('Sequence adı okunamadı. Videonun sequence\'ini açıp tekrar dene.'));
+          if (!raw) throw new Error(T('Videonun adı okunamadı. Videonu Premiere\'de açıp tekrar dene.'));
           const tw = await A.timelineWords(f.clips, [], true, T('Altyazı'));
           let words = A.trustedWords ? A.trustedWords(tw.words) : tw.words;
           if (!words.length) return false;

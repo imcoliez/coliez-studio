@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const TABLE = [
-    ['Aktif sequence yok.', 'Açık bir sequence yok. Önce videonun sequence\'ini aç.', 'No sequence is open. Open your video\'s sequence first.'],
+    ['Aktif sequence yok.', 'Açık bir sequence yok. Önce videonu Premiere\'de aç.', 'No sequence is open. Open your video\'s sequence first.'],
     ['Timeline icinde konusma/ses kliplerini sec (ya da kaynak olarak bir A track sec).', 'Timeline\'da konuşmanın olduğu klipleri seç (ya da kaynak olarak bir ses track\'i seç).', 'Select the clips with speech on the timeline (or pick an audio track as the source).'],
     ['Ses track A{} yok.', 'A{} ses track\'i yok. Kaynak ayarından başka bir track seç.', 'Audio track A{} does not exist. Pick another track in the source setting.'],
     ['A{} track bos.', 'A{} ses track\'i boş. Videonu timeline\'a ekleyip tekrar dene.', 'Audio track A{} is empty. Add your video to the timeline and try again.'],

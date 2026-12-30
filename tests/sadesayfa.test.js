@@ -31,3 +31,10 @@ test('Shorts kapagi anahtari Shorts cikar adiminin hemen altinda, adim listesini
   const steps = html.split('id="all_steps"')[1].split('</details>\n      <div class="adim">'.replace('\n', html.includes('\r\n') ? '\r\n' : '\n'))[0];
   assert.match(steps, /id="all_shorts"[^\n]*\n\s*<div id="all_shortsopts"[^\n]*id="all_shcover"/);
 });
+
+test('is surerken ve ilk adimlarda teknik soz gecmez, dar panelde level sayisi kirpilmaz', () => {
+  const warn = [...html.matchAll(/class="lockwarn">([^<]*)</g)].map((m) => m[1]);
+  assert.equal(warn.length, 2); warn.forEach((w) => assert.ok(!/sequence|timeline/i.test(w), w));
+  assert.ok(!/(?:Bu sequence zaten|Önce videonun sequence)/.test(read('js/allinone.js') + read('js/main.js') + read('js/home.js')));
+  assert.match(html, /\.chcard \.chvit-lv b\{white-space:normal;overflow:visible\}/);
+});

@@ -41,7 +41,7 @@
     if (window.ACHOME) window.ACHOME.video(cur.name);
     const box = $('all_game');
     if (document.activeElement !== box) box.value = game;
-    $('all_gamenote').textContent = !cur.name ? T('Videonun sequence\'i açılınca bulunur') : game ? T(TH.askedGame(cur.media, cur.name) ? 'Senin yazdığın ad' : 'Videodan bulundu, yanlışsa değiştir') : TH.askedGame(cur.media, cur.name) ? T('Oyun adı hiçbir yere yazılmayacak.') : T('Oyunu bulamadım. Yaz ya da boş bırak, başlarken bir kez sorarım.');
+    $('all_gamenote').textContent = !cur.name ? T('Videonu Premiere\'de açınca bulunur') : game ? T(TH.askedGame(cur.media, cur.name) ? 'Senin yazdığın ad' : 'Videodan bulundu, yanlışsa değiştir') : TH.askedGame(cur.media, cur.name) ? T('Oyun adı hiçbir yere yazılmayacak.') : T('Oyunu bulamadım. Yaz ya da boş bırak, başlarken bir kez sorarım.');
   }
   async function refresh() {
     if (reading || A.isBusy() || Date.now() - last < GAP_MS) return;
@@ -61,7 +61,7 @@
   // Sohbetten: "oyunun adi Minecraft"
   async function say(v) {
     last = 0; reading = false; await refresh();
-    if (!cur.media && !cur.name) throw new Error(T('Önce videonun sequence\'ini aç.'));   // ad baska videoya yazilmasin
+    if (!cur.media && !cur.name) throw new Error(T('Önce videonu Premiere\'de aç.'));   // ad baska videoya yazilmasin
     TH.setGame(cur.media, cur.name, v); $('all_game').value = v; paint(v);
   }
   window.ACGAMEASK = { refresh, say, need, close: () => finish && finish(null) };
