@@ -43,6 +43,7 @@ async function panel(t, o = {}) {
   const mains = (o.media || ['oyun kaydı.mp4']).map((n) => addMedia(n)), decoy = addMedia('başka video.mp4', { dur: 200 });
   const durs = new Map(), W = makePremiere({ durOf: (f) => (media[f] ? media[f].dur : durs.get(f) || 3), hasAudio: () => true, failCall: o.failCall });
   const others = [W.newSeq('Başka video A', decoy)], main = W.newSeq(o.name || 'Oyun kaydı', mains);
+  if (o.seed) o.seed(W, main);
   others.push(W.newSeq('Başka video B', decoy)); W.active = main;
 
   // ---------- sahte surecler ----------

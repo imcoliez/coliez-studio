@@ -521,6 +521,49 @@ function libBin() {
   }
   return root.createBin(name);
 }
+// 2.1.2'deki video sonu ekrani kaldirildi: projede kalan ekran silinir, onun susturdugu ses geri acilir.
+// Yalnizca kendi kutuphane klasorumuze bakar (cabuk). Kilitli satira dokunulmaz, kilit acilinca temizlenir. Donus: "OK|degisen parca"
+var END_MARK = "[son ekranda sessiz] ", END_CLIP = "son_ekran_";
+function endItems(bin, out) {
+  var i, c;
+  for (i = 0; i < bin.children.numItems; i++) {
+    c = bin.children[i];
+    if (c.type === ProjectItemType.BIN) endItems(c, out);
+    else if (String(c.name).indexOf(END_CLIP) === 0) out.push(c);
+  }
+  return out;
+}
+function toolCleanEndScreen() {
+  try {
+    var root = app.project.rootItem, i, k, t, s, n = 0, left = 0, found = [], tracks, cl, c, name;
+    for (i = 0; i < root.children.numItems; i++) {
+      c = root.children[i];
+      if (c.type === ProjectItemType.BIN && c.name === "Coliez Kutuphane") endItems(c, found);
+    }
+    if (!found.length) return "OK|0";
+    for (s = 0; s < app.project.sequences.numSequences; s++) for (k = 0; k < 2; k++) {
+      tracks = k ? app.project.sequences[s].audioTracks : app.project.sequences[s].videoTracks;
+      for (t = 0; t < tracks.numTracks; t++) {
+        cl = tracks[t].clips;
+        for (i = cl.numItems - 1; i >= 0; i--) {
+          c = cl[i]; name = String(c.name);
+          if (name.indexOf(END_CLIP) !== 0 && name.indexOf(END_MARK) !== 0) continue;
+          if (isLocked(tracks[t])) { left++; continue; }
+          if (name.indexOf(END_MARK) === 0) { c.disabled = false; c.name = name.substring(END_MARK.length); }
+          else c.remove(false, false);
+          n++;
+        }
+      }
+    }
+    if (!left) try {   // artik kullanilmayan dosya kaydi da projeden cikar
+      var bin = root.createBin("son_ekran_sil"), ok = true;
+      for (i = 0; i < found.length; i++) found[i].moveBin(bin);
+      for (i = 0; i < bin.children.numItems; i++) if (String(bin.children[i].name).indexOf(END_CLIP) !== 0) ok = false;
+      if (ok && bin.name === "son_ekran_sil") bin.deleteBin();
+    } catch (e1) {}
+    return "OK|" + n;
+  } catch (e) { return "ERR|" + e.toString(); }
+}
 function subBin(parent, name) {
   var i;
   for (i = 0; i < parent.children.numItems; i++) {

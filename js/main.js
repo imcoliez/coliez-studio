@@ -3291,6 +3291,17 @@
   // host.jsx her panel acilisinda diskten yeniden yuklenir: guncellemeden sonra Premiere'i kapatip acmak gerekmez
   evalJSX('$.evalFile(' + JSON.stringify(path.join(extDir(), 'jsx', 'host.jsx').replace(/\\/g, '/')) + ')');
   evalJSX('$.evalFile(' + JSON.stringify(path.join(extDir(), 'jsx', 'tools.jsx').replace(/\\/g, '/')) + ')');
+  // Kaldirilan video sonu ekrani projede kaldiysa kendiliginden temizlenir. Proje panelden sonra da acilabilir: panele gelince yeniden bakilir
+  const END_LOOK_MS = 30000;
+  let endLooked = 0;
+  async function cleanEndScreen() {
+    if (busy || Date.now() - endLooked < END_LOOK_MS) return;
+    endLooked = Date.now();
+    const n = Number(String(await evalJSX('toolCleanEndScreen()')).split('|')[1]) || 0;
+    if (n) log(T('Eski video sonu ekranı kaldırıldı, sesin geri açıldı.'));
+  }
+  cleanEndScreen().catch(() => { /* proje acik degil */ });
+  document.documentElement.addEventListener('mouseenter', () => { cleanEndScreen().catch(() => { /* proje acik degil */ }); });
 
   // Araclar sekmesi (js/tools.js) bu yardimcilari kullanir
   window.ACF = {

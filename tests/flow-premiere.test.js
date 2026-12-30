@@ -33,9 +33,9 @@ function makePremiere(o = {}) {
   let ids = 0;
   const w = { problems: [], calls: [], undo: 0, durOf: o.durOf || (() => 3), hasAudio: o.hasAudio || (() => true), onCall: null, seqs: [], active: null };
   const nid = () => 'n' + (++ids);
-  class Item { constructor(name, media, seq) { this.name = name; this.media = media || ''; this.seq = seq || null; this.nodeId = nid(); this.type = 1; this.treePath = '\\Proje\\' + name; } getMediaPath() { return this.media; } isSequence() { return !!this.seq; } }
+  class Item { constructor(name, media, seq) { this.name = name; this.media = media || ''; this.seq = seq || null; this.nodeId = nid(); this.type = 1; this.treePath = '\\Proje\\' + name; } moveBin(b) { const from = (function find(x) { return x.children.includes(this) ? x : x.children.filter((y) => y.children).map(find, this).find(Boolean); }).call(this, root); from.children.splice(from.children.indexOf(this), 1); b.add(this); } getMediaPath() { return this.media; } isSequence() { return !!this.seq; } }
   class Bin { constructor(name, up) { this.name = name; this.type = 2; this.nodeId = nid(); this.up = up; this.children = list([], 'numItems'); this.treePath = (up ? up.treePath + '\\' : '\\') + name; }
-    createBin(n) { const b = new Bin(n, this); this.children.push(b); return b; } add(it) { it.treePath = this.treePath + '\\' + it.name; this.children.push(it); return it; } }
+    createBin(n) { const b = new Bin(n, this); this.children.push(b); return b; } deleteBin() { this.up.children.splice(this.up.children.indexOf(this), 1); } add(it) { it.treePath = this.treePath + '\\' + it.name; this.children.push(it); return it; } }
   class Clip {
     constructor(track, item, s, e, inn) { Object.assign(this, { track, item, s, e, i: inn, name: item ? item.name : 'yazı', nodeId: nid(), disabled: false, trs: [] });
       const v = track.kind === 'v'; this.comps = v ? [['AE.ADBE Opacity', [new Prop(100)]], ['AE.ADBE Motion', [new Prop([0.5, 0.5]), new Prop(100)]]] : [['AE.ADBE Audio Volume', [new Prop(false), new Prop(0.17782794)]]]; }
