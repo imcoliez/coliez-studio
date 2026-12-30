@@ -150,7 +150,7 @@
     const lines = A.S.buildLines(tw.words, {});
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'coliez-')); // ara dosyalar kullanicinin klasorune yazilmaz
     try { return await writeMeta({ f, o, st, name, dir, episode, lines, tw, tmp }); } finally {   // iptal ve hatada da konusma dokumu diskte kalmaz
-      ['dokum.json', 'yukleme.json', 'sablon.txt'].forEach((n) => { try { fs.unlinkSync(path.join(tmp, n)); } catch (e) { /* yok */ } });
+      fs.readdirSync(tmp).forEach((n) => { try { fs.unlinkSync(path.join(tmp, n)); } catch (e) { /* kullanimda */ } });
       try { fs.rmdirSync(tmp); } catch (e) { /* sonraki temizlikte silinir */ }
     }
   }

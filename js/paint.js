@@ -66,7 +66,7 @@
       fs.writeFileSync(inp, JSON.stringify({ files }), 'utf8');
       const r = await A.runProc(STUDIO().P.mainPy(), ['-X', 'utf8', '-I', STUDIO().P.script('people.py'), '--input', inp, '--model', model], { timeout: 60000 + files.length * 3000, keep: 4000 + files.length * 1500 });
       for (const ln of r.text.split(/\r?\n/)) if (ln.startsWith('KISI {')) { const v = JSON.parse(ln.slice(5)); if (v.i in none) none[v.i] = v.people; }
-    } catch (e) { /* bakilamadi: sahne oldugu gibi cizilir */ }
+    } catch (e) { /* bakilamadi: sahne oldugu gibi cizilir */ } finally { try { fs.unlinkSync(inp); } catch (e) { /* yok */ } }
     return none;
   }
 

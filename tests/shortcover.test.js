@@ -76,7 +76,7 @@ function shortsPanel(t, opt) {
     getContext: () => ({ clearRect() {}, drawImage() {}, strokeRect() {}, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) });
   const $ = (id) => els[id] || (els[id] = mk()), jobs = [], logs = [];
   function Image() { Object.defineProperty(this, 'src', { set(v) { setImmediate(() => (/yok/.test(v) ? this.onerror() : this.onload())); } }); }
-  const win = { ACF: { log: (m) => logs.push(m), fileUrlOf: (f) => f, isBusy: () => busy.on, rootDir: () => dir }, ACCOVERPARTS: require('../js/coverparts.js'), ACCOVERSTYLE: require('../js/coverstyle.js'),
+  const win = { ACGIZLI: require('../js/gizli.js').make(fs, path, (a, ok) => ok(), 1), ACF: { log: (m) => logs.push(m), fileUrlOf: (f) => f, isBusy: () => busy.on, rootDir: () => dir }, ACCOVERPARTS: require('../js/coverparts.js'), ACCOVERSTYLE: require('../js/coverstyle.js'),
     cep: { fs: { showOpenDialogEx: () => ({ data: [dir] }) } }, ACSCENETEXT: { spotsOf: () => [1], draw: () => ({ rows: [], spot: 0 }) }, ACSUBJECT: Object.assign({}, require('../js/subject.js'), { fixedCamera: () => false, pasted: () => !!opt.pasted }),
     ACPAINT: { ready: () => true, picks: () => [], glowOf: () => null, subjectFor: () => null, editor: () => ({ sync() {}, part() {}, grab: () => '' }), faces: async (f) => f.map(() => [{ x: 0.4, y: 0.2, w: 0.2, h: 0.2 }]), paint: async (items, o) => { jobs.push(items); if (opt.onPaint) await opt.onPaint($); items.forEach((x, i) => o.onDone(i, mk(), null)); return items.length; } } };
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/shortcover.js'), 'utf8'), vm.createContext({ window: win, document: { getElementById: $, createElement: mk, addEventListener() {} }, Image, require, Buffer, setTimeout: () => 0, clearTimeout() {}, console }));
@@ -110,7 +110,7 @@ test('shorts cover: a folder whose frames are gone is reported, not "0 covers op
   const fs = require('fs'), path = require('path'), vm = require('vm'), root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'kd ş-'));
   fs.writeFileSync(path.join(root, 'viral_1_50_kapak.json'), JSON.stringify({ frame: 'viral_1_50_kapak_kare.jpg' }));   // kare silinmis
   const els = {}, $ = (id) => els[id] || (els[id] = { value: '', style: {}, addEventListener() {}, appendChild() {} });
-  const win = { ACF: { isBusy: () => false, rootDir: () => root, fileUrlOf: (f) => f, log() {} }, ACPAINT: { editor: () => ({ sync() {} }), picks: () => [] }, ACCOVERSTYLE: require('../js/coverstyle.js'), ACCOVERPARTS: require('../js/coverparts.js'), ACSCENETEXT: {},
+  const win = { ACGIZLI: require('../js/gizli.js').make(fs, path, (a, ok) => ok(), 1), ACF: { isBusy: () => false, rootDir: () => root, fileUrlOf: (f) => f, log() {} }, ACPAINT: { editor: () => ({ sync() {} }), picks: () => [] }, ACCOVERSTYLE: require('../js/coverstyle.js'), ACCOVERPARTS: require('../js/coverparts.js'), ACSCENETEXT: {},
     cep: { fs: { showOpenDialogEx: () => ({ data: [root] }) } } };
   function Image() { Object.defineProperty(this, 'src', { set() { setImmediate(() => this.onerror()); } }); }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/shortcover.js'), 'utf8'), { window: win, document: { getElementById: $ }, Image, require, setTimeout, clearTimeout, Buffer });

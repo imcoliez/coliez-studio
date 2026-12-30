@@ -792,7 +792,7 @@
     try {
       const file = it.base + '.mp4';
       const all = readBook(dir).filter((x) => x.file !== file && fs.existsSync(path.join(dir, x.file))).concat(Object.assign({ file, title: it.title, tags: it.tags, score: it.score }, it.span)).sort((a, b) => (b.score || 0) - (a.score || 0));
-      fs.writeFileSync(path.join(dir, BOOK), JSON.stringify({ items: all }), 'utf8');
+      window.ACGIZLI.write(path.join(dir, BOOK), JSON.stringify({ items: all }));
       fs.writeFileSync(path.join(dir, T('Shorts başlıkları') + '.txt'), '\ufeff' + all.map((x) => `${x.title} ${(x.tags || ['#shorts']).find((t) => t !== '#shorts') || '#shorts'}`).join('\r\n\r\n') + '\r\n', 'utf8');
     } catch (e) { log('⚠ ' + T('Shorts başlıkları kaydedilemedi') + ': ' + e.message); }
   }

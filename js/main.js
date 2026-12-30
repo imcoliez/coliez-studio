@@ -1,5 +1,5 @@
 (function () {
-  const VERSION = '2.1.3';
+  const VERSION = '2.1.4';
   const cep = window.__adobe_cep__;
   const fs = require('fs');
   const os = require('os');
@@ -2668,7 +2668,7 @@
         if (!have || normSrc(have) !== want) continue;
       } else {
         fs.mkdirSync(d, { recursive: true });
-        try { fs.writeFileSync(mk, JSON.stringify({ kaynak: source }), 'utf8'); }
+        try { window.ACGIZLI.write(mk, JSON.stringify({ kaynak: source })); }
         catch (e) { log(`ℹ ${T('Klasör işareti yazılamadı')} (${mk}): ${e.message}`); }
       }
       pickedDirs.set(key, d);
@@ -3308,7 +3308,7 @@
     $, T, log, fmt, ytTime, copyText, exportDir, outDir, stamp, num, tick, fileUrlOf, ffmpegPath, runProc, probeMedia, probeAgain,
     evalJSX, evalJSXTimeout, fetchClips, timelineWords, trustedWords, sourceJob, analyzeMedia, playMedia, curseRules, mediaGroups, setProgress,
     ensureSeq, holdSeq, findCurses, applyCensor, duckVariants, clearedCurses: () => (censorState ? censorState.items.filter((w) => !w.on).map((w) => ({ key: w.key, ms: w.ms })) : []), keptCurses: () => (censorState ? censorState.items.filter((w) => w.kept).map((w) => w.text) : []), checkCutLength, generateSubtitles, styledSubtitles, relisten, scoreTexts, transcriptModel, detectedLang, D, S, WIN,
-    logMark: () => logCount, logSince: (n) => recent.filter((x) => x.n > n).map((x) => x.m), VERSION, detectEngine, extDir, runOneClick, playDone, desktopDir, videoDir, videoFound, rootDir, runPs, closeModal: () => $('mclose').onclick(),
+    logMark: () => logCount, logSince: (n) => recent.filter((x) => x.n > n).map((x) => x.m), VERSION, detectEngine, extDir, runOneClick, playDone, desktopDir, videoDir, videoFound, outRoot, rootDir, runPs, closeModal: () => $('mclose').onclick(),
     stopAudio: () => { if (audioEl) audioEl.pause(); }, clearWordCache: () => protCache.clear(),
     aiSoon: (on) => { aiAhead = !!on; if (window.ACSTUDIO && window.ACSTUDIO.hold) window.ACSTUDIO.hold(aiAhead); }, isBusy: () => busy, isCancelled: () => cancel, resetCancel: () => { cancel = false; }, baseVideoName, preflight, setAutoStreams, backupOnce, procs, killAll
   };

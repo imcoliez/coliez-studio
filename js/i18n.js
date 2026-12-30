@@ -1832,6 +1832,7 @@
     "Konuşmadığın boş yerleri bulup çıkarır. Hızını seç, sonra en alttaki düğmeye bas.": "Finds the silent parts and takes them out. Pick a pace, then press the button at the bottom.",
     "kısalır": "shorter",
     "Yedek": "Backup",
+    "Eski sürümlerden kalan gereksiz parçalar silindi": "Unneeded parts left over from old versions were removed",
     "Eski video sonu ekranı kaldırıldı, sesin geri açıldı.": "The old end screen was removed and your voice is back on.",
     "Ayarların, kapak tarzın, kanalların, oyun kaydın ve kedin tek dosyada. Yeni bilgisayarda bu dosyayı seçmen yeter. Sohbetlerin de içindedir, dosyayı başkasına verme.": "Your settings, thumbnail style, channels, game progress and cat in one file. On a new computer just pick this file. Your chats are in it too, so do not share the file.",
     "Yedeğimi al": "Back up now",

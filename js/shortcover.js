@@ -194,7 +194,7 @@
   let covers = [], selected = 0;
   const metaOf = (out) => out.replace(/\.jpg$/i, '.json');
   const rawOf = (out) => out.replace(/\.jpg$/i, '_kare.jpg'), artOf = (out) => out.replace(/\.jpg$/i, '_resim.jpg'), cutOf = (out) => out.replace(/\.jpg$/i, '_kalip.png');
-  const writeUrl = (file, url) => fs.writeFileSync(file, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
+  const writeUrl = (file, url) => window.ACGIZLI.write(file, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
   function save(d) {
     writeUrl(d.out, d.cv.toDataURL('image/jpeg', 0.92));
     // cizilen resim ve karakter kalibi ayri dosyada: yazi sonradan degisince yeniden cizdirmek gerekmez
@@ -205,7 +205,7 @@
       } catch (e) { /* kapagin kendisi kayitli */ }
     }
     try {
-      fs.writeFileSync(metaOf(d.out), JSON.stringify({ frame: path.basename(d.raw || ''), art: d.pic ? path.basename(artOf(d.out)) : '', mask: d.pic && d.mask ? path.basename(cutOf(d.out)) : '', look: d.look, fx: d.fx, spot: d.spot, seed: d.seed, t: d.t, text: d.text, alts: d.alts || [], size: d.size, tOff: d.tOff, lOff: d.lOff, parts: d.parts, game: d.game || '' }), 'utf8');
+      window.ACGIZLI.write(metaOf(d.out), JSON.stringify({ frame: path.basename(d.raw || ''), art: d.pic ? path.basename(artOf(d.out)) : '', mask: d.pic && d.mask ? path.basename(cutOf(d.out)) : '', look: d.look, fx: d.fx, spot: d.spot, seed: d.seed, t: d.t, text: d.text, alts: d.alts || [], size: d.size, tOff: d.tOff, lOff: d.lOff, parts: d.parts, game: d.game || '' }));
     } catch (e) { /* bilgi yazilamazsa kapak yine kayitli */ }
   }
   // ham kareyi (yazisiz) kapagin yanina kaydet: sonradan acilip yazisi degistirilebilsin

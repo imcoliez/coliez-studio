@@ -75,3 +75,57 @@ test('leftover speech sentences go after a day, the model files stay', () => {
   assert.deepEqual(fs2.readdirSync(d).sort(), ['baska.gguf', 'syeni']);
   fs2.rmSync(d, { recursive: true });
 });
+
+test('cleanProgram: only files of old versions go, own files and the development folder stay', () => {
+  const root = sandbox();
+  try {
+    const all = ['CSXS/manifest.xml', 'js/main.js', 'js/sonekran.js', 'js/sonmuzik.js', 'music/youtube-parca-listesi.txt', 'scripts/ai/locks/cpu.txt', 'scripts/ai/core.json', 'scripts/ai/locks/benim.txt', 'js/benim.js'];
+    all.forEach((f) => put(root, f));
+    const has = (f) => fs.existsSync(path.join(root, f));
+    put(root, '.git/x'); assert.strictEqual(C.cleanProgram(fs, path, root), 0); assert.ok(all.every(has));
+    fs.rmSync(path.join(root, '.git'), { recursive: true });
+    assert.ok(C.cleanProgram(fs, path, root) > 0);
+    assert.deepStrictEqual(all.filter(has), ['CSXS/manifest.xml', 'js/main.js', 'scripts/ai/core.json', 'scripts/ai/locks/benim.txt', 'js/benim.js']);
+    assert.ok(!has('music')); assert.strictEqual(C.cleanProgram(fs, path, root), 0);
+    fs.rmSync(path.join(root, 'CSXS'), { recursive: true }); put(root, 'js/sonekran.js'); C.cleanProgram(fs, path, root); assert.ok(has('js/sonekran.js'), 'eklenti klasoru degilse dokunulmaz');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('GONE matches the repository: nothing in use is listed, every removed program file is listed', () => {
+  const root = path.join(__dirname, '..');
+  C.GONE.forEach((f) => assert.ok(!fs.existsSync(path.join(root, f)), f + ' hâlâ kullanılıyor'));
+  let out = '';
+  try { out = require('child_process').execFileSync('git', ['log', '--diff-filter=D', '--name-only', '--format=', '--', '.'], { cwd: root, encoding: 'utf8' }); } catch (e) { return; }   // git yok
+  const skip = /^(\.|tests\/|tools\/|dist\/|docs\/|whisper\/|installer\/|ses-denemesi\/|(README|CLAUDE|AGENTS|SHARED_WORK)[^/]*\.md$)/;
+  const miss = [...new Set(out.split('\n'))].filter((f) => f && !skip.test(f) && !f.startsWith('"') && !fs.existsSync(path.join(root, f)) && !C.GONE.includes(f));
+  assert.deepStrictEqual(miss, [], 'js/cleanup.js GONE listesine ekle');
+});
+
+test('cleanParts: removed features go, active programs, models, unfinished downloads and links stay', async () => {
+  const root = sandbox(), out = sandbox();
+  try {
+    const keep = ['env-1/Scripts/python.exe', 'llm/models/m.gguf', 'tts/model.bin', 'downloads/llama.zip', 'cache/python/x', 'models/large/model.bin', 'paint/models/y.part', 'cuda-env/python.exe', 'ext-backup/2.1.2/a.js'];
+    const drop = ['ai-env/a/b.dll', 'node/node.exe', 'cache/uv/x', 'models/ecapa/m.bin', 'voice_python.txt'];
+    keep.concat(drop).forEach((f) => put(root, f));
+    put(root, 'python.txt', path.join(root, 'cuda-env', 'python.exe'));   // etkin yol icindeyse durur
+    put(root, 'voice_python.txt', path.join(root, 'ai-env', 'python.exe'));
+    put(out, 'benim.txt'); fs.symlinkSync(out, path.join(root, 'tts-env'), 'junction');
+    assert.strictEqual(await C.cleanParts(fs, path, root), 5);
+    keep.forEach((f) => assert.ok(fs.existsSync(path.join(root, f)), f)); drop.forEach((f) => assert.ok(!fs.existsSync(path.join(root, f)), f));
+    assert.ok(fs.existsSync(path.join(out, 'benim.txt'))); assert.strictEqual(await C.cleanParts(fs, path, root), 0);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(out, { recursive: true, force: true }); }
+});
+
+test('OLD_PARTS stays the same as the list in setup-ai.ps1', () => {
+  const ps = fs.readFileSync(path.join(__dirname, '../scripts/setup-ai.ps1'), 'utf8'), m = /function Remove-OldParts \{\s*foreach \(\$d in @\(([^)]*)\)/.exec(ps);
+  assert.deepStrictEqual(C.OLD_PARTS, m[1].split(',').map((x) => x.trim().replace(/'/g, '').replace(/\\/g, '/')));
+});
+
+test('end screen videos go after a week, subscribe panels on the timeline stay', () => {
+  const root = sandbox();
+  try {
+    const f = ['panel/son_ekran_0123456789ab.mov', 'panel/abone_paneli_0123456789ab.mov', 'panel/son_ekran_benim.mov'].map((x) => put(root, x)), o = { tmp: path.join(root, 'yok'), voice: path.join(root, 'yok'), panels: path.join(root, 'panel', 'shorts') };
+    C.cleanAll(fs, path, Object.assign({ now: Date.now() + 24 * HOUR }, o)); assert.ok(f.every((x) => fs.existsSync(x)));
+    C.cleanAll(fs, path, Object.assign({ now: Date.now() + 400 * 24 * HOUR }, o)); assert.deepStrictEqual(f.map((x) => fs.existsSync(x)), [false, true, true]);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
