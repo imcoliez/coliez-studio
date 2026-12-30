@@ -352,6 +352,7 @@
   const VIEWS = 8, SAME_GAP = 0.3;   // sn: bundan yakin iki kare ayni gorseldir
   // Baska andan gelen yuz, oyuncunun kendi karakteri mi: kiyafet renkleri videodaki karakterle karsilastirilir (konusulan kisi kapaga gecmesin)
   // ready(): kapak yazilari bitti (yazi modeli karttan indi); kare karaktere ancak o zaman aranir, ikisi ayni anda karta sigmaz
+  const FEW_SHOTS = 4;
   async function placeFaces(shots, { alts, views }, ready) {
     const fronts = shots.map((s) => s.front).filter(Boolean), all = fronts.concat(alts), isFace = (c) => all.some((f) => Math.abs(f.t - c.t) < 0.3);
     const frames = shots.flatMap((s) => [s, s.second]).filter((c) => c && c.img), faceless = frames.filter((c) => !isFace(c));
@@ -365,7 +366,9 @@
     const learn = async (list) => { if (SJ.ownLook(looks).length >= 2) return; await find(list); known = known.concat(list); looks = looksOf(known); };
     // resim modeli her aramada bastan acilir (~8 sn): kiyafeti benzeyen yuzlu kareler de ilk aramada bakilir, sonuc ayni kalir
     const near = firsts.map((c) => P.hint(c.img)).filter(Boolean), likely = (c) => !!P.hint(c.img) && near.some((h) => SJ.alike(h, P.hint(c.img)) >= HINT_SAME);
-    if (firsts.length) await find(firsts.concat(fronts.filter(likely)));
+    // az kapakta (2-3 kare) karakteri tanimaya ikinci kareler de gerekir: model ikinci kez acilmasin diye onlar da ilk aramada
+    const few = firsts.length < FEW_SHOTS ? faceless.filter((c) => !firsts.includes(c)) : [];
+    if (firsts.length) await find(firsts.concat(few, fronts.filter(likely)));
     await learn(firsts); await learn(faceless.filter((c) => !firsts.includes(c)));
     if (SJ.ownLook(looks).length < Math.max(2, firsts.length / 2)) { extra = views; await find(extra); known = known.concat(extra); looks = looksOf(known); }
     const me = SJ.ownLook(looks), own = SJ.judge(looks), ok = (c) => own(colorsOf(c.img));
