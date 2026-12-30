@@ -114,6 +114,7 @@
         box.append(el('div', 'hint', T('İstediklerini aç, kutuları bir kez doldur. Her videonun açıklaması böyle hazırlanır.')));
         const auto = (kind, title, hint) => step(title, hint, !!part(d, kind), (on) => { if (on) add(d, kind); else drop(d, kind); save(); });
         box.append(auto('bolum', 'Bölümler', 'Hangi dakikada ne olduğu, kendiliğinden yazılır'), auto('etiket', 'Etiketler', 'Videonun bulunmasını kolaylaştırır, kendiliğinden yazılır'));
+        box.append(step('Aralara çizgi koy', 'Başlıkların altına ve üstüne', o.lines.get(), (on) => { o.lines.set(on); show(); }));
         box.append(step('Bilgisayarımın özellikleri', 'Açınca kendiliğinden okunur', !!part(d, 'pc'), async (on, c) => {
           if (!on) { drop(d, 'pc'); save(); draw(); return; }
           c.disabled = true;
@@ -121,7 +122,6 @@
           try { const rows = pcRows(await o.readPc()); if (!rows.length) throw new Error('0'); if (at === d) { add(d, 'pc', rows); save(); } } catch (e) { o.log('⚠ ' + T('Bilgisayar bilgileri okunamadı') + ': ' + e.message); }
           draw();
         }));
-        box.append(step('Aralara çizgi koy', 'Başlıkların altına ve üstüne', o.lines.get(), (on) => { o.lines.set(on); show(); }));
         const pc = part(d, 'pc');
         if (pc) pc.body.forEach((l, i) => { const r = rowOf(l); if (r.name) box.append(field(r.name, r.value, '', (v) => { r.value = v; pc.body[i] = rowText(r); save(); })); });
         box.append(el('b', 'ac-bas', T('Bağlantıların')), el('div', 'hint', T('Boş bıraktığın yazılmaz.')));
