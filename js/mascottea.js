@@ -45,7 +45,6 @@
   const tr = (list) => list.map(([a, b]) => { EN[a] = b; return a; });
   for (const n of Object.keys(TALES)) EVENTS[n] = TALES[n].map(([face, ...say]) => ({ face, say: tr(say) }));
   for (const n of Object.keys(TALK)) SAY[n] = tr(TALK[n]);
-  Object.assign(EN, { 'bardak çay': 'glasses of tea', 'sigara': 'cigarettes', 'Bu işte': 'This job' });
 
   const api = { PROPS, EVENTS, SAY, CHAINS, EN, desk };
   root.ACMASCOTTEA = api;

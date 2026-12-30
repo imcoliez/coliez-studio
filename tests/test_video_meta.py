@@ -495,6 +495,14 @@ def test_short_drafts_are_scored_for_their_own_length():
     assert score(two, 2) > score(three, 2) and score(three, 3) > score(two, 3)
 
 
+def test_glued_words_are_parted():
+    assert vm.unglue('Araç KontrolüYaptım') == 'Araç Kontrolü' and vm.unglue('Erzakları YerleştirYaptım') == 'Erzakları Yerleştir'
+    assert vm.unglue('Depoyu DoldurduKapıyı') == 'Depoyu Doldurdu Kapıyı'
+    assert vm.unglue('YouTube ve TikTok') == 'YouTube ve TikTok' and vm.unglue('CraftRise açtık', {'craftrise'}) == 'CraftRise açtık'
+    raw = json.dumps({'a': 'ilk\nKanal'}, ensure_ascii=False)
+    assert json.loads(vm.unglue(raw)) == json.loads(raw)
+
+
 if __name__ == '__main__':
     n = 0
     for name, fn in sorted(globals().items()):

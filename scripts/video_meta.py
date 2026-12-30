@@ -751,6 +751,21 @@ def no_slang(text):
     return re.sub(r'\b([Ll])avu(k|ğ)([a-zçğıöşü]*)', swap, text)
 
 
+GLUED = re.compile(r'(?<!\\)\b([^\W\d_]*[a-zçğıöşü])([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})\b')
+GLUED_VERB = ('yaptım', 'yaptık', 'ettim', 'ettik', 'oldum', 'olduk', 'oldu', 'yapıyoruz', 'ediyoruz')
+JOINED_NAMES = ('youtube', 'tiktok', 'playstation', 'minecraft', 'whatsapp', 'gameplay', 'bynogame')
+
+
+def unglue(text, known=()):
+    """Modelin iki kelimeyi yapistirmasi: 'Araç KontrolüYaptım' -> 'Araç Kontrolü'. Gercek adlar (YouTube, konusmada ya da oyun adinda gecenler) kalir."""
+    def split(m):
+        whole = low_tr(m.group(0))
+        if whole in JOINED_NAMES or whole in known:
+            return m.group(0)
+        return m.group(1) if low_tr(m.group(2)) in GLUED_VERB else m.group(1) + ' ' + m.group(2)
+    return GLUED.sub(split, text)
+
+
 def clean_speech(text):
     """Otomatik altyazinin konusma olmayan isaretleri: '[kahkaha]', '[ __ ]', '>>'."""
     return ' '.join(re.sub(r'\[[^\]]*\]|>>', ' ', str(text or '')).split())
@@ -822,6 +837,7 @@ def find_moments(llm, segs, game, creator, step=lambda i, n: None):
     """Videodaki anlar: [{t, olay, ad, tur}]. Bolum adi konusmanin kendisini goren istemde yazilir: somut ve kisinin sozleriyle olur."""
     parts, speech = text_tools.chunks(text_tools.timeline(segs, MOMENT_WINDOW)), ' '.join(x['t'] for x in segs)
     known = set(re.findall(r'[^\W\d_]+', low_tr(speech)))
+    names = known | set(re.findall(r'[^\W\d_]+', low_tr('%s %s' % (game, creator))))
     who = ' Videoyu çeken ve "ben" diyen kişi %s.' % creator if creator else ''
 
     start = '\nVideonun açılışı (kişileri buradan tanı, buradan olay yazma): %s' % speech[:START_CHARS]
@@ -836,7 +852,8 @@ def find_moments(llm, segs, game, creator, step=lambda i, n: None):
     out = []
     for got in text_tools.each(llm, one, range(len(parts))):
         for e in got:
-            olay = no_slang(text_tools.clean(str(e.get('olay') or ''), creator))
+            e = dict(e, olay=unglue(str(e.get('olay') or ''), names), ad=unglue(str(e.get('ad') or ''), names))
+            olay = no_slang(text_tools.clean(e['olay'], creator))
             if olay and not text_tools.address_as_person(olay, speech):     # hitap sozunden uydurulan kisi: olay supheli
                 out.append({'t': text_tools.parse_mmss(e['t']), 'olay': olay, 'ad': no_slang(str(e.get('ad') or '')), 'tur': e.get('tur')})
     return sorted(out, key=lambda e: e['t'])
@@ -1214,7 +1231,7 @@ def main():
         took['yazma'] = round(time.time() - t0, 1)
         progress(asama='son_okuma')
         evidence = ' '.join([speech] + [e['olay'] for e in events])
-        checked = no_slang(spell_check(llm, raw, chosen))
+        checked = no_slang(unglue(spell_check(llm, raw, chosen), known | set(re.findall(r'[^\W\d_]+', low_tr(' '.join([a.game, a.channel, a.handle] + every))))))
         chosen = checked_names(checked, chosen)
         meta = build(checked, chosen, a, ep, titles, evidence, every, speech, sum(e['tur'] == 'komik' for e in events) >= FUNNY_MIN, trend())
     finally:

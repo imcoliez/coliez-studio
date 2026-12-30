@@ -543,7 +543,7 @@
     // acik analiz dosyanin eski halinden: olcumu silindi, sureleri de tutmaz
     if (state && !resume && state.clips.some((c) => c.media === file)) {
       dropPlan();
-      log(`ℹ ${T('Video analizden sonra değişmiş, tekrar "Analiz et"')}: ${path.basename(file)}`);
+      log(`ℹ ${T('Video analizden sonra değişmiş, tekrar "Sadece bul"')}: ${path.basename(file)}`);
     }
   }
   function dropPlan() {
@@ -734,7 +734,7 @@
     if (window.ACFOCUS && !!busy !== focusOn) { focusOn = !!busy; if (focusOn) window.ACFOCUS.start(); else window.ACFOCUS.stop(); }
     const has = !!(plan && plan.cuts.length);
     $('apply').disabled = busy || !(resume || has);
-    $('apply').textContent = resume ? `Devam et (${resume.remaining.length} kesim kaldı)` : '2) Kes';
+    $('apply').textContent = resume ? `Devam et (${resume.remaining.length} kesim kaldı)` : '2) Bulduklarını kes';
     $('mark').disabled = busy || !(plan && plan.allCuts.length) || !!resume;
     $('xmlseq').disabled = busy || !has || !!resume;
     $('oneclick').disabled = busy;
@@ -747,14 +747,14 @@
     ['s1', 's2', 's3'].forEach((id, i) => { $(id).className = i + 1 < n ? 'done' : (i + 1 === n ? 'cur' : ''); });
   }
   function clearCards() {
-    $('c_cuts').textContent = '–'; $('c_gain').textContent = '–'; $('c_gainp').textContent = 'kazanç'; $('c_new').textContent = '–'; $('c_thr').textContent = '–';
+    $('c_cuts').textContent = '–'; $('c_gain').textContent = '–'; $('c_gainp').textContent = 'kısalır'; $('c_new').textContent = '–'; $('c_thr').textContent = '–';
     $('pempty').style.display = 'flex';
   }
   function updateCards() {
     const pct = plan.total > 0 ? (100 * plan.saved) / plan.total : 0;
     $('c_cuts').textContent = String(plan.cuts.length);
     $('c_gain').textContent = fmt(plan.saved);
-    $('c_gainp').textContent = `−%${pct.toFixed(0)} kazanç`;
+    $('c_gainp').textContent = `−%${pct.toFixed(0)} kısalır`;
     $('pempty').style.display = 'none';
     $('c_new').textContent = fmt(plan.total - plan.saved);
     $('c_thr').textContent = `${Math.round(plan.thr)} dB`;
@@ -768,7 +768,7 @@
     if (plan.breathCount) extras.push(`${plan.breathCount} nefes adayı`);
     const fillTxt = extras.length ? ` (${extras.join(', ')})` : '';
     const skipTxt = !$('fillreview').checked && plan.allCuts.length !== plan.cuts.length ? `, ${plan.allCuts.length - plan.cuts.length} atlandı` : '';
-    const many = plan.cuts.length > 400 ? ' · çok kesim: "Yeni sequence (hızlı)" önerilir' : '';
+    const many = plan.cuts.length > 400 ? ' · çok kesim: "Yeni kopyada kes (hızlı)" önerilir' : '';
     $('info').textContent = plan.cuts.length
       ? `${plan.cuts.length} kesim${fillTxt}${skipTxt} · ${fmt(plan.total)} → ${fmt(plan.total - plan.saved)} (-%${pct.toFixed(0)}) · eşik ${plan.thr.toFixed(0)} dB${plan.local ? ' (bölgesel)' : ''}` +
         (plan.protected ? ` · ${plan.rescued.toFixed(1)} sn konuşma korundu` : (readParams().protect ? ' · ⚠ konuşma koruması YOK' : '')) + many
@@ -1619,7 +1619,7 @@
       if (wantEnd >= 0 && endBefore >= 0 && Math.abs(endBefore - wantEnd) > slack) {
         if (!job.fresh) resume = job;   // yanlis sequence acikti: dogrusu acilinca kaldigi yerden surer
         log('⚠ Timeline analizden / önceki işlemden sonra değişmiş. Tekrar analiz et.');
-        outcome = { type: 'fail', msg: 'Timeline analizden / önceki işlemden sonra değişmiş. Panelde tekrar "Analiz et".' };
+        outcome = { type: 'fail', msg: 'Timeline analizden / önceki işlemden sonra değişmiş. Panelde tekrar "Sadece bul".' };
         return;
       }
 
@@ -1673,7 +1673,7 @@
       job.expectedEnd = endAfter;
       log(`${job.doneCount}/${job.allCuts.length} kesim yapıldı, ~${job.savedDone.toFixed(1)} sn ${job.ripple ? 'kısaldı' : 'boşluk bırakıldı'}${job.dropped.length ? `, ${job.dropped.length} atlandı` : ''}.`);
       if (job.locked) log(`⚠ ${job.locked} kilitli track atlandı, senkron bozulmuş olabilir.`);
-      if (job.noop) log(`⚠ ${job.noop} kesimde Premiere hiçbir klibi silmedi. Timeline'ı kontrol et; sorun sürerse "Kesme yöntemi"ni "Yeni sequence (hızlı)" yap.`);
+      if (job.noop) log(`⚠ ${job.noop} kesimde Premiere hiçbir klibi silmedi. Timeline'ı kontrol et; sorun sürerse "Nasıl kessin?" ayarını "Yeni kopyada kes (hızlı)" yap.`);
       if (job.razorFail) log(`⚠ ${job.razorFail} ${T('kesim noktasında Premiere klibi bölmedi.')}`);
       if (job.razorBase && job.fps && Math.abs(job.razorBase - job.fps) > 0.01) log(`ℹ ${T('Razor kare tabanı')}: ${job.razorBase} (sequence ${(+job.fps).toFixed(2)} fps)`);
       if (job.razorMiss) log(`ℹ ${job.razorMiss} ${T('razor denemesi yanlış yere düştü ve reddedildi (klipte zararsız ek bölme kalabilir).')}`);
@@ -1689,7 +1689,7 @@
       if (job.activeMs && job.doneCount >= 20) {
         perCut = job.activeMs / job.doneCount / 1000;
         saveSpeed(perCut);
-        log(`ℹ Ortalama ${perCut.toFixed(2)} sn/kesim (Premiere'de yerinde kesme).` + (perCut > 0.7 ? ` Bu hızda 1000 kesim ≈ ${fmt(perCut * 1000)}. Çok kesimde "Yeni sequence (hızlı)" yöntemi daha hızlıdır.` : ''));
+        log(`ℹ Ortalama ${perCut.toFixed(2)} sn/kesim (Premiere'de yerinde kesme).` + (perCut > 0.7 ? ` Bu hızda 1000 kesim ≈ ${fmt(perCut * 1000)}. Çok kesimde "Yeni kopyada kes (hızlı)" yöntemi daha hızlıdır.` : ''));
       }
       if (endBefore >= 0 && endAfter >= 0 && job.savedDone > 0 && job.ripple && job.doneCount === job.allCuts.length && endBefore - endAfter < job.savedDone * 0.9 && !job.dropped.length) {
         log('⚠ Sequence beklenenden az kısaldı. Track\'lerde Sync Lock açık mı kontrol et.');
@@ -1814,7 +1814,7 @@
       setEngineStat('whisper.cpp ✓');
       return engine;
     }
-    setEngineStat(pyi ? 'Python var, faster-whisper yok. "Motoru kontrol et / kur"a bas.' : 'bulunamadı. "Motoru kontrol et / kur"a bas.');
+    setEngineStat(pyi ? 'Python var, faster-whisper yok. "Programı denetle, eksikse kur"a bas.' : 'bulunamadı. "Programı denetle, eksikse kur"a bas.');
     return null;
   }
 
@@ -1985,7 +1985,7 @@
       } catch (e) { /* bozuk onbellek: yeniden uret */ }
     }
     const eng = await detectEngine();
-    if (!eng) throw new Error(T('Konuşma tanıma motoru yok. Altyazı sekmesinde "Motoru kontrol et / kur"a bas.'));
+    if (!eng) throw new Error(T('Konuşma tanıma motoru yok. Altyazı sekmesinde "Programı denetle, eksikse kur"a bas.'));
     const t0 = Date.now();
     log(`${label}: ${path.basename(g.media)} (${fmt(g.hi - g.lo)}) ${T('yazıya dökülüyor, model')}: ${o.model}...`);
     const r = await transcribeRange(eng, g, o, label);

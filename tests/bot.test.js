@@ -40,7 +40,7 @@ test('rehberdeki sekme adlari paneldekilerle ayni', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const tabs = [...html.matchAll(/class="tab[^"]*" data-tab="\w+">([^<]+)</g)].map((m) => m[1]);
   assert.ok(tabs.length >= 8); assert.ok(B.GUIDE.includes('Sekmeler: ' + tabs.join(', ') + '.'));
-  for (const b of ['Hepsini yap', 'Analiz et', 'Küfürleri bul', 'Seçilenleri sansürle', 'Sadece anları bul', 'Seçtiklerimi kaydet']) assert.ok(html.includes(b), b);
+  for (const b of ['Hepsini yap', 'Sadece bul', 'Küfürleri bul', 'Seçilenleri sansürle', 'Sadece anları bul', 'Seçtiklerimi kaydet']) assert.ok(html.includes(b), b);
 });
 test('kaynak adresi: yalnizca duz https', () => {
   assert.equal(sourceUrl('https://tr.wikipedia.org/wiki/A'), 'https://tr.wikipedia.org/wiki/A');

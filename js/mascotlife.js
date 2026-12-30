@@ -229,13 +229,12 @@
   const SIP_EVERY = 20000, SIP_MS = 6000, SMOKE_EVERY = 45000, $id = (id) => document.getElementById(id);
   let drawn = '';
   function smoker(t) {
-    const past = t - began, teas = Math.floor(past / SIP_EVERY), butts = Math.floor(past / SMOKE_EVERY), key = teas + '/' + butts, T = root.ACF.T;
+    const past = t - began, teas = Math.floor(past / SIP_EVERY), butts = Math.floor(past / SMOKE_EVERY), key = teas + '/' + butts;
     document.body.classList.toggle('yudum', past > SIP_EVERY - SIP_MS && (past + SIP_MS) % SIP_EVERY < SIP_MS);
     if (root.ACWORK) root.ACMASCOT.dress('is', root.ACWORK.kind($id('info').textContent, $id('bjob').textContent));
     if (key === drawn || !root.ACMASCOTTEA) return;
     drawn = key;
     document.querySelectorAll('.bmasa').forEach((x) => { x.innerHTML = root.ACMASCOTTEA.desk(teas, butts); });   // yalnizca sabit cizimler
-    $id('btiryaki').textContent = teas ? `${T('Bu işte')}: ${teas} ${T('bardak çay')}, ${butts} ${T('sigara')}` : '';
   }
   // Is penceresinde susmaz: cogu laf o an yaptigi isle ilgilidir
   function workTalk(t) {

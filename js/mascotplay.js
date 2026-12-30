@@ -115,7 +115,7 @@
   // Balon figurun yanina konur; figur ekranda degilse balon da gorunmez
   const STRIP_GAP = 170;
   function place(s, b) {
-    // ust serit: balon kedinin sagindan baslar, yer varsa dugmelere varmadan biter; ustteki ad ve surum hic kapanmaz
+    // alt serit: balon kedinin sagindan baslar, yer varsa dugmelere varmadan biter; ustteki ad ve surum hic kapanmaz
     const strip = s.closest('.serit');
     if (strip) {
       const cat = strip.querySelector('.kedi'), next = strip.querySelector('.powersel'), box = strip.getBoundingClientRect(), x = (cat || s).getBoundingClientRect().right + 8, gap = next ? next.getBoundingClientRect().left - x - 8 : 0;

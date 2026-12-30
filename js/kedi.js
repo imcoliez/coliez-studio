@@ -181,11 +181,6 @@
     alone();
   }, ALONE_MIN + Math.random() * ALONE_MORE); })();
   [['mmaskot', 64], ['bmaskot', 64], ['ch2_card', 58]].forEach(([id, px]) => { const x = doc.getElementById(id); if (x) x.appendChild(api.make(px)); });
-  // Ustteki seritte Chat Coliez'in ve sohbet basligindaki figurun dibinde de oturur: her sayfada gorunur
+  // Alttaki sabit seritte Chat Coliez'in ve sohbet basligindaki figurun dibinde de oturur: her sayfada gorunur
   [['.serit .logo', 34], ['.bothead svg.mk', 28]].forEach(([q, px]) => { const x = doc.querySelector(q); if (x && x.parentNode) x.parentNode.insertBefore(api.make(px), x.nextSibling); });
-  // Her sayfanin sonunda Chat Coliez ile yan yana durur, altinda ikisinin adi yazar
-  ['more', 'cut', 'subs', 'shorts', 'chan', 'pub', 'tools', 'set'].forEach((id) => doc.querySelectorAll(`.tabpane[data-pane=${id}]:not(.segpane):not(#logpane)`).forEach((p) => {
-    const x = doc.createElement('div'), two = doc.createElement('div'), n = doc.createElement('small'), a = doc.createElement('span');
-    x.className = 'kedi-yeri'; two.className = 'botikili'; a.className = 'kedi-ad'; a.setAttribute('data-ham', ''); a.textContent = api.name(); n.append('Chat Coliez & ', a);
-    if (root.ACMASCOT) two.append(root.ACMASCOT.make(72)); two.append(api.make(62)); x.append(two, n); p.appendChild(x);
-  }));})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== 'undefined' ? window : globalThis);

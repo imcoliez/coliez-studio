@@ -1,0 +1,26 @@
+// Hic edit bilmeyen biri icin: sayfalardaki yazilarda meslek dili olmaz, az kullanilan ayarlar kapali durur, her yazinin Ingilizcesi vardir.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const html = read('index.html');
+const body = html.slice(html.indexOf('<div class="tabpane"'), html.indexOf('<div class="dock">')).replace(/<script[\s\S]*?<\/script>|<svg[\s\S]*?<\/svg>|<!--[\s\S]*?-->/g, '');
+const texts = [...body.matchAll(/>([^<>]+)</g)].map((m) => m[1].trim()).filter(Boolean);
+
+test('sayfalarda meslek dili yok', () => {
+  const bad = texts.filter((t) => /\b(track|marker|sequence|ripple|crossfade|LUFS|dB|whisper|render|timeline|eşik|manuel|önbellek|motor|oynatma kafası)/i.test(t) && t !== '-40 dB' && !/^Motor: /.test(t));
+  assert.deepEqual(bad, []);
+});
+
+test('ince ayarlar kapali acilir, calisirken cay sayaci yazmaz', () => {
+  for (const m of html.matchAll(/<details([^>]*)><summary>(Daha fazla ayar|Uzman ayarları|Görünüm)<\/summary>/g)) assert.ok(!/\bopen\b/.test(m[1]), m[0]);
+  assert.equal(/btiryaki/.test(html + read('js/mascotlife.js')), false);
+});
+
+test('yeni yazilarin Ingilizcesi var', () => {
+  const { EN } = require('../js/i18n.js');
+  const miss = texts.filter((t) => /[a-zçğıöşü]{3}/i.test(t) && !EN[t] && !EN[t.replace(/&amp;/g, "&")]);
+  assert.deepEqual(miss.filter((t) => /(Daha fazla ayar|Nasıl|Hangi|Kesilecek|satır)/.test(t)), []);
+  assert.ok(miss.length < 60, miss.join(' | '));
+});
