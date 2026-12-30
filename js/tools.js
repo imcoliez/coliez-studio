@@ -311,7 +311,7 @@
     e.addEventListener('input', upd);
     upd();
   }
-  window.ACTOOLS_UI = { punchZoom, jsx, seqInfo, backupIfWanted, el, btn, timeCell, focusName, timelineLevels, percentile, bindPrefs, showVal };
+  window.ACTOOLS_UI = { punchZoom, jsx, seqInfo, el, btn, timeCell, focusName, timelineLevels, percentile, bindPrefs, showVal };
 
   // ---------- konusana gore kamera ----------
   const CAM_ROWS = 3, CAM_STEP = 0.1;

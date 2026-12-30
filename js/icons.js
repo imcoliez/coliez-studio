@@ -33,8 +33,8 @@
     folder: 'M3 6h6l2 2h10v11H3z'
   };
   const AT = [
-    ['.stepx', { all_cut: 'cut', all_cens: 'mute', all_zoom: 'zoom', all_fade: 'fade', all_check: 'check', all_teaser: 'film', all_calls: 'bell', all_son: 'film', all_srt: 'file', all_tlsubs: 'subs', all_shorts: 'shorts', all_thumb: 'image', all_meta: 'text' }],
-    ['details.tool', { box_1: 'text', box_2: 'bell', tl_ch: 'list', tl_rep: 'repeat', tl_zoom: 'zoom', tl_sh: 'shorts', tl_cam: 'camera', tl_tr: 'swap', tl_edge: 'fade', tl_son: 'film', tl_even: 'check', tl_batch: 'list', tl_lib: 'folder', tl_tts: 'mic' }]
+    ['.stepx', { all_cut: 'cut', all_cens: 'mute', all_zoom: 'zoom', all_fade: 'fade', all_check: 'check', all_teaser: 'film', all_calls: 'bell', all_srt: 'file', all_tlsubs: 'subs', all_shorts: 'shorts', all_thumb: 'image', all_meta: 'text' }],
+    ['details.tool', { box_1: 'text', box_2: 'bell', tl_ch: 'list', tl_rep: 'repeat', tl_zoom: 'zoom', tl_sh: 'shorts', tl_cam: 'camera', tl_tr: 'swap', tl_edge: 'fade', tl_even: 'check', tl_batch: 'list', tl_lib: 'folder', tl_tts: 'mic' }]
   ];
 
   function icon(name, cls) {
