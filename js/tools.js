@@ -283,6 +283,7 @@
 
   // Viral anlar (js/viral.js) ve kapak (js/thumb.js) bu ortak yardimcilari kullanir
   // Bolum ayarlarini hatirlar: ids'deki alanlar localStorage[key]'e yazilir; degisince onChange(id) cagrilir
+  const nearest = (list, v) => (String(v).trim() && isFinite(v) && list.length && list.every((x) => x.trim() && isFinite(x)) ? list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a)) : '');
   function bindPrefs(key, ids, onChange) {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { saved = {}; }
@@ -297,6 +298,7 @@
       if (id in saved) {
         if (e.type === 'checkbox') e.checked = !!saved[id];
         else if (e.tagName !== 'SELECT' || [...e.options].some((x) => x.value === String(saved[id]))) e.value = saved[id];
+        else { const v = nearest([...e.options].map((x) => x.value), saved[id]); if (v) e.value = v; }   // listeden kalkan sayi (15 Shorts): en yakini
       }
       e.addEventListener(e.type === 'checkbox' || e.tagName === 'SELECT' ? 'change' : 'input', () => { save(); if (onChange) onChange(id); });
     });

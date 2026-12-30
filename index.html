@@ -218,11 +218,11 @@
   input[type=range]:focus{outline:none}
   input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--accent-tint)}
   .val{text-align:right;font-variant-numeric:tabular-nums;min-width:42px;font-size:var(--t-s);color:var(--fg-2);opacity:1}
-  label.chk input[type=checkbox],.stepx input[type=checkbox],.row>input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:28px;height:16px;margin:0;border-radius:8px;background:#26324c;position:relative;cursor:pointer;transition:background .15s}
-  label.chk input[type=checkbox]::after,.stepx input[type=checkbox]::after,.row>input[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#8996b0;transition:transform .15s,background .15s}
-  label.chk input[type=checkbox]:checked,.stepx input[type=checkbox]:checked,.row>input[type=checkbox]:checked{background:var(--accent)}
-  label.chk input[type=checkbox]:checked::after,.stepx input[type=checkbox]:checked::after,.row>input[type=checkbox]:checked::after{transform:translateX(12px);background:#fff}
-  label.chk input[type=checkbox]:focus-visible,.stepx input[type=checkbox]:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
+  label.chk input[type=checkbox],.stepx input[type=checkbox],.ac-satir input[type=checkbox],.row>input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:28px;height:16px;margin:0;border-radius:8px;background:#26324c;position:relative;cursor:pointer;transition:background .15s}
+  label.chk input[type=checkbox]::after,.stepx input[type=checkbox]::after,.ac-satir input[type=checkbox]::after,.row>input[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#8996b0;transition:transform .15s,background .15s}
+  label.chk input[type=checkbox]:checked,.stepx input[type=checkbox]:checked,.ac-satir input[type=checkbox]:checked,.row>input[type=checkbox]:checked{background:var(--accent)}
+  label.chk input[type=checkbox]:checked::after,.stepx input[type=checkbox]:checked::after,.ac-satir input[type=checkbox]:checked::after,.row>input[type=checkbox]:checked::after{transform:translateX(12px);background:#fff}
+  label.chk input[type=checkbox]:focus-visible,.stepx input[type=checkbox]:focus-visible,.ac-satir input[type=checkbox]:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
   label.chk{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--fg-2);cursor:pointer;line-height:1.35}
   label.chk small{margin-left:2px}
   .cr input[type=checkbox],.trow input[type=checkbox],.vline input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:13px;height:13px;margin:0;border:1px solid var(--line-2);border-radius:3px;background:var(--input);position:relative;cursor:pointer}
@@ -307,7 +307,7 @@
   .hero .grp{margin:16px 0 0}
   .stepx{display:flex;margin:0;cursor:pointer;gap:10px;align-items:flex-start;padding:8px 0;border-top:0;border-bottom:1px solid var(--line)}
   .grp+.stepx{margin-top:4px}
-  .stepx input[type=checkbox]{margin-top:1px}
+  .stepx input[type=checkbox],.ac-satir input[type=checkbox]{margin-top:1px}
   .stepx b{font-size:var(--t-m);font-weight:500;color:var(--fg)}
   .barow{display:flex;align-items:center}.barow .baname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.barow small{margin-left:8px;max-width:50%;text-align:right}
   .barow.ok small{color:var(--ok)}.barow.bad small{color:var(--warn)}.barow.now small{color:var(--info)}
@@ -461,8 +461,8 @@
   .stepx{align-items:center;padding:9px 0}
   .stepx .chip{order:-1}
   .stepx>span:not(.chip){flex:1}
-  .stepx input[type=checkbox]{order:2;margin-top:0}
-  .stepx input:checked~.chip{background:var(--accent-tint);color:var(--info)}
+  .stepx input[type=checkbox],.ac-satir input[type=checkbox]{order:2;margin-top:0}
+  .stepx input:checked,.ac-satir input:checked~.chip{background:var(--accent-tint);color:var(--info)}
   .stepx input:not(:checked)~span b{color:var(--muted)}
   .stepx:hover .chip{color:var(--fg)}
   .subopts{margin-left:40px}
@@ -1334,7 +1334,7 @@
     <details class="tool shbox" id="tl_vir" open><summary>Viral anlar → Shorts</summary>
       <div class="grid2">
         <div><label>Klip uzunluğu</label><select id="vr_len"><option value="15">15 sn</option><option value="20">20 sn</option><option value="30" selected>30 sn</option><option value="45">45 sn</option><option value="60">60 sn</option><option value="90">90 sn</option></select></div>
-        <div><label>Kaç tane</label><select id="vr_n"><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="8">8</option><option value="10">10</option><option value="15">15</option></select></div>
+        <div><label>Kaç tane</label><select id="vr_n"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div>
       </div>
       <label class="stepx" title="Kapatırsan yalnızca videolar çıkar, daha hızlı biter"><input id="vr_cover" type="checkbox" checked><span><b>Shorts kapağı yap</b></span></label>
       <button id="vr_auto" class="go">Viral Shorts çıkar (MP4)</button>
@@ -1443,7 +1443,7 @@
     <details class="tool shbox" id="tl_th" open><summary>Kapak yapıcı (1280x720)</summary>
       <div class="row"><label>Oyun <small>(boşsa kendisi bulur)</small></label><input id="th_game" type="text" placeholder="ör. Minecraft" style="width:140px"></div>
       <div id="th_suggest" class="mini"></div>
-      <div class="row"><label>Kaç öneri</label><select id="th_n"><option value="3">3</option><option value="5">5</option><option value="10" selected>10</option></select></div>
+      <div class="row"><label>Kaç öneri</label><select id="th_n"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10" selected>10</option></select></div>
       <button id="th_go" class="go">Kapak önerileri yap</button>
       <div id="th_list" class="thumbs"></div>
       <div id="th_edit" style="display:none">
