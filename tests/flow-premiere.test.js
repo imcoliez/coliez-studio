@@ -123,7 +123,9 @@ function makePremiere(o = {}) {
     v.concat(a).forEach((tx, k) => { for (const c of tx.match(/<clipitem [\s\S]*?<\/clipitem>/g) || []) {
       const id = c.match(/<file id="([^"]+)"/)[1], u = c.match(/<pathurl>([^<]*)</), g = (n) => +c.match(new RegExp(`<${n}>(\\d+)</${n}>`))[1];
       if (u) { const m = decodeURIComponent(un(u[1]).replace('file://localhost/', '')).replace(/\//g, '\\'); files[id] = root.add(new Item(path.win32.basename(m), m)); }
-      q.all()[k].clips.push(new Clip(q.all()[k], files[id], g('start') / fps, g('end') / fps, g('in') / fps));
+      const clip = new Clip(q.all()[k], files[id], g('start') / fps, g('end') / fps, g('in') / fps), lv = c.match(/<effectid>audiolevels<[\s\S]*?<value>([\d.]+)</);
+      if (lv) clip.comps[0][1][1].setValue(+lv[1] * 0.17782794);
+      q.all()[k].clips.push(clip);
     } });
     w.add(q);
     if (w.seqs[1]) w.active = w.seqs[1];   // icerik geldi ama baska sequence acik kaldi

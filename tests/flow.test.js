@@ -115,3 +115,12 @@ test('a short video, a silent video and two recordings side by side', async (t) 
   same(two, [two.main, ...two.others]); assert.deepStrictEqual(two.W.problems, []);
   assert.deepStrictEqual([...new Set(cutSeq(two).audioTracks[0].clips.filter((c) => !c.item.seq).map((c) => c.name))], ['bir.mp4', 'iki.mp4']);
 });
+test('fast cut keeps the volume the person set on the clips', async (t) => {
+  const k = await panel(t, { channel: 'Deniz', say: SAY, set: Object.assign({ method: 'fast', cens: false, all_cens: false }, NOCOVER) });
+  for (const tr of k.main.audioTracks) for (const c of tr.clips) c.comps[0][1][1].setValue(0.05);
+  const old = new Set(k.W.seqs);
+  await k.$('oneclick').onclick();
+  const made = k.W.seqs.filter((q) => !old.has(q) && q.audioTracks[0] && q.audioTracks[0].clips.length > 1);
+  assert.ok(made.length, k.log().slice(-600));
+  for (const c of made[0].audioTracks[0].clips) assert.ok(Math.abs(c.comps[0][1][1].v - 0.05) < 1e-4 || c.comps[0][1][1].keys, String(c.comps[0][1][1].v));
+});

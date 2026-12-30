@@ -763,7 +763,7 @@
         const k = mi + ':' + startF + ':' + inF;
         if (dup.has(k)) continue; // ayni parca iki kez (video+ses kopyasi)
         dup.add(k);
-        all.push({ mi, startF, endF, inF, outF: inF + (endF - startF) });
+        all.push({ mi, startF, endF, inF, outF: inF + (endF - startF), gains: p.gains });
       }
     });
     all.sort((a, b) => a.startF - b.startF || a.mi - b.mi);
@@ -811,7 +811,12 @@
       const links = it.group.map((g) =>
         `<link><linkclipref>clipitem-${g.id}</linkclipref><mediatype>${g.t.kind}</mediatype><trackindex>${g.t.trackIndex}</trackindex><clipindex>${g.idx + 1}</clipindex>${g.t.kind === 'audio' ? `<groupindex>1</groupindex>` : ''}</link>`).join('');
       const src = t.kind === 'audio' ? `<sourcetrack><mediatype>audio</mediatype><trackindex>${t.ch}</trackindex></sourcetrack>` : '';
-      return `<clipitem id="clipitem-${it.id}"><masterclipid>masterclip-${it.mi + 1}</masterclipid><name>${xesc(m.name)}</name><enabled>TRUE</enabled><duration>${durF}</duration>${rate}<start>${it.startF}</start><end>${it.endF}</end><in>${it.inF}</in><out>${it.outF}</out>${fileXml(m, it.mi)}${src}${links}</clipitem>`;
+      return `<clipitem id="clipitem-${it.id}"><masterclipid>masterclip-${it.mi + 1}</masterclipid><name>${xesc(m.name)}</name><enabled>TRUE</enabled><duration>${durF}</duration>${rate}<start>${it.startF}</start><end>${it.endF}</end><in>${it.inF}</in><out>${it.outF}</out>${fileXml(m, it.mi)}${src}${levelXml(t, it)}${links}</clipitem>`;
+    };
+
+    const levelXml = (t, it) => {
+      const g = t.kind === 'audio' && it.gains ? it.gains[t.ch - 1] : 1;
+      return g === undefined || g === 1 ? '' : `<filter><effect><name>Audio Levels</name><effectid>audiolevels</effectid><effectcategory>audiolevels</effectcategory><effecttype>audiolevels</effecttype><mediatype>audio</mediatype><parameter authoringApp="PremierePro"><parameterid>level</parameterid><name>Level</name><valuemin>0</valuemin><valuemax>3.98109</valuemax><value>${g}</value></parameter></effect></filter>`;
     };
 
     const trackXml = (t, attrs) => `<track${attrs || ''}>${t.items.map((it) => clipXml(t, it)).join('')}</track>`;
@@ -822,8 +827,34 @@
     return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="sequence-1"><name>${xesc(o.name)}</name><duration>${totalEnd}</duration>${rate}${tcXml}<media><video>${vfmt}${vXml}</video><audio><numOutputChannels>2</numOutputChannels>${afmt}${aXml}</audio></media></sequence></xmeml>\n`;
   }
 
+  // Kliplerin ses duzeyi yeni sequence'e nasil tasinir. rows: clipLevels(); media: [{path, streams: [kanal sayisi]}]
+  // -> {ok, of(yol, medya sn) -> kanal basina kazanc ya da null (hepsi 0 dB)}. ok degilse yerinde kesilir: duzey sessizce degismesin
+  const GAIN_MAX = 3.981;      // XML'in tasidigi en yuksek duzey: +12 dB
+  function levelPlan(rows, media) {
+    const tracks = new Map();   // yol -> [her kanalin satirlari]
+    let ok = true;
+    for (const { path, streams } of media) {
+      const mine = rows.filter((r) => r[0] === path);
+      if (mine.every((r) => r[4] === 1)) continue;
+      if (mine.some((r) => r[4] < 0 || r[4] > GAIN_MAX)) { ok = false; continue; }
+      const list = [...new Set(mine.map((r) => r[1]))].sort((a, b) => a - b).map((t) => mine.filter((r) => r[1] === t).sort((a, b) => a[2] - b[2]));
+      // ayni an iki kez kullanilmis ve duzeyleri farkli: hangi parca hangisi bilinemez
+      for (const l of list) for (let i = 1, end = l[0]; i < l.length; i++) { if (l[i][2] < end[3] - 0.001 && l[i][4] !== end[4]) ok = false; if (l[i][3] > end[3]) end = l[i]; }
+      const same = list.length !== streams.length;   // kanal hangi akisin, belli degil: hepsi ayni duzeydeyse sorun yok
+      if (same && list.some((l) => l.length !== list[0].length || l.some((r, i) => r[4] !== list[0][i][4] || Math.abs(r[2] - list[0][i][2]) > 0.001))) { ok = false; continue; }
+      tracks.set(path, { list, streams, same });
+    }
+    const of = (path, t) => {
+      const m = tracks.get(path);
+      if (!m) return null;
+      const at = (l) => { const r = l.find((x) => t >= x[2] - 0.001 && t < x[3] - 0.001); return r ? r[4] : 1; };
+      return m.streams.flatMap((n, i) => new Array(n).fill(at(m.list[m.same ? 0 : i])));
+    };
+    return { ok, of };
+  }
+
   const api = {
-    WIN, FT, LEVELS, norm, sub, silenceCuts, quietSpeech, fillerCuts, featureStats, computeFeatures, finalizeFeatures, fillerCandidates, fillerScore, trainFillerModel, FILLER_PRIOR, breathCuts, makeFeatureStreamer, makeEnergyMeter, otsuThreshold, otsuInfo, localThresholds,
+    levelPlan, WIN, FT, LEVELS, norm, sub, silenceCuts, quietSpeech, fillerCuts, featureStats, computeFeatures, finalizeFeatures, fillerCandidates, fillerScore, trainFillerModel, FILLER_PRIOR, breathCuts, makeFeatureStreamer, makeEnergyMeter, otsuThreshold, otsuInfo, localThresholds,
     audioArgs, parseSrt, buildSrt, postCutPieces, mapSubtitles, tidySubtitles, parseProbe, fileUrl, buildXmeml
   };
   root.ACDSP = api;

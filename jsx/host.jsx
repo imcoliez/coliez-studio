@@ -205,10 +205,11 @@ function getSeqFormat() {
 // Hizli mod (XML ile yeni sequence) yalnizca analiz edilen medyanin parcalarini tasir. Sequence'te baska icerik varsa
 // (V2+/A2+ klipleri, ayri mikrofon/video dosyalari, ayar katmani / yazi gibi medyasiz klipler, altyazi, hizi degistirilmis
 // ya da ic ice klipler) hizli mod bunlari sessizce dusururdu. Donus JSON: {reasons:{...}, lockedClips:n}
-function seqComplexity() {
+function seqComplexity(id) {
   try {
     var seq = app.project.activeSequence;
     if (!seq) return '{"error":"Aktif sequence yok."}';
+    if (id && seq.sequenceID !== id) return '{"other":1}';
     var fps = 254016000000 / Number(seq.timebase), r = { upper: 0, files: 0, nomedia: 0, captions: 0, speed: 0, nested: 0, off: 0 }, aTracks = 0;
     var vMedia = {}, aMedia = {}, base = {}, lockedClips = 0, pass, t, j, nv = 0, na = 0, fileNames = {}, nNames = 0;
     var mediaKey = function (c) {
@@ -263,6 +264,33 @@ function seqComplexity() {
     for (key in fileNames) { if (fileNames.hasOwnProperty(key)) names.push('"' + esc(key.replace(/^.*\//, "")) + '"'); }
     return '{"reasons":{' + parts.join(",") + '},"aTracks":' + aTracks + ',"lockedClips":' + lockedClips + ',"names":[' + names.join(",") + ']}';
   } catch (e) { return '{"error":"' + esc(e.toString()) + '"}'; }
+}
+
+// Hizli kesim icin: ses kliplerinin elle ayarlanmis duzeyi. rows: [medya, kanal, giris, cikis, kazanc]; kazanc 1 = 0 dB, -1 = anahtar kareli
+function clipLevels(id) {
+  try {
+    var seq = app.project.activeSequence, out = [], t, j;
+    if (!seq) return '{"error":"Aktif sequence yok."}';
+    if (id && seq.sequenceID !== id) return '{"other":1}';
+    for (t = 0; t < seq.audioTracks.numTracks; t++) {
+      var cl = seq.audioTracks[t].clips;
+      for (j = 0; j < cl.numItems; j++) {
+        var c = cl[j], mp = "", p = levelParam(c), g = 1;
+        try { mp = String(c.projectItem.getMediaPath() || ""); } catch (e0) {}
+        if (!mp) continue;
+        if (p) { try { g = keyedLevel(p) ? -1 : Number(p.getValue()) / 0.17782794; } catch (e1) { g = 1; } }
+        if (!(g >= 0) && g !== -1) g = 1;
+        out.push('["' + esc(mp) + '",' + t + ',' + c.inPoint.seconds + ',' + c.outPoint.seconds + ',' + (Math.abs(g - 1) < 0.002 ? 1 : Math.round(g * 100000) / 100000) + ']');
+      }
+    }
+    return '{"rows":[' + out.join(",") + ']}';
+  } catch (e) { return '{"error":"' + esc(e.toString()) + '"}'; }
+}
+// Hizli kesimden gelen klipte isTimeVarying() dogru ama anahtar yok: sabit ses sayilir
+function keyedLevel(p) {
+  if (!p.isTimeVarying()) return false;
+  var k = p.getKeys();
+  return !!(k && k.length);
 }
 
 // Oynatma kafasini tasi (kesim listesinden)

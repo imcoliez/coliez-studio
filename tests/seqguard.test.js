@@ -262,23 +262,28 @@ test('while "do it all" is paused, buttons work on the open sequence, not on the
 // ---------- hizli kesim: kisinin kapattigi / sildigi ses kanali yeni sequence'te geri gelmesin ----------
 function soundHost(tracks) {      // tracks: [{muted, clips: [{off}]}] (ses kanallari)
   const T = (s) => ({ seconds: s }), many = (a, k) => Object.defineProperty(a, k, { get() { return this.length; } }), M = 'C:\\Kayıt\\İLK.mp4';
-  const clip = (o) => ({ start: T(0), end: T(9), inPoint: T(0), outPoint: T(9), disabled: !!o.off, getSpeed: () => 1, isSpeedReversed: () => 0, projectItem: { isSequence: () => false, getMediaPath: () => M } });
+  const comps = (o) => many([{ matchName: 'AE.ADBE Audio Volume', properties: many([{ areKeyframesSupported: () => true, getValue: () => (o.v || 1) * 0.17782794, isTimeVarying: () => !!o.keys, getKeys: () => (o.keys > 1 ? [T(1)] : []) }], 'numItems') }], 'numItems');
+  const clip = (o) => ({ components: comps(o), start: T(0), end: T(9), inPoint: T(0), outPoint: T(9), disabled: !!o.off, getSpeed: () => 1, isSpeedReversed: () => 0, projectItem: { isSequence: () => false, getMediaPath: () => M } });
   const track = (o) => ({ clips: many(o.clips.map(clip), 'numItems'), isLocked: () => false, isMuted: () => !!o.muted });
   const seq = { sequenceID: 'x', timebase: String(254016000000 / 25), videoTracks: many([track({ clips: [{}] })], 'numTracks'), audioTracks: many(tracks.map(track), 'numTracks') };
   const sb = { app: { project: { activeSequence: seq } }, $: { sleep() {} } };
   vm.createContext(sb); vm.runInContext(read('jsx/host.jsx'), sb);
-  return { M, ask: () => String(sb.seqComplexity()) };
+  return { M, ask: (c) => String(/^clipLevels/.test(c) ? sb.clipLevels('x') : sb.seqComplexity('x')) };
 }
 async function soundReasons(tracks, streams) {
   const h = soundHost(tracks), src = read('js/main.js'), a = src.indexOf('  const COMPLEX_TEXT = '), b = src.indexOf("  // A1'de olup bu analizde olmayan");
-  const fn = vm.runInNewContext(src.slice(a, b) + ';complexReasons', { T: (x) => x, log() {}, evalJSXTimeout: async () => h.ask(), probeMedia: async () => ({ audio: Array(streams).fill({ channels: 2 }) }) });
+  const fn = vm.runInNewContext(src.slice(a, b) + ';complexReasons', { T: (x) => x, log() {}, evalJSXTimeout: async (c) => h.ask(c), D: require('../js/dsp.js'), probeMedia: async () => ({ audio: Array(streams).fill({ channels: 2 }) }) });
   return (await fn([{ media: h.M }, { media: h.M }])).list.join();
 }
 test('fast cut: an audio track the person muted, switched off or deleted does not come back (cut in place instead)', async () => {
   const on = { clips: [{}] };
   assert.strictEqual(await soundReasons([on], 1), '');
   assert.strictEqual(await soundReasons([on, on], 2), '');
+  assert.strictEqual(vm.runInNewContext(read('jsx/host.jsx') + ';clipLevels("y")', { app: { project: { activeSequence: { sequenceID: 'x' } } }, $: {} }), '{"other":1}', 'baska video okunmaz');
   assert.strictEqual(await soundReasons([on, on], 1), '', 'eklentinin kendi kesilmis videosu: tek akis iki kanalda');
   for (const [t, n] of [[[on], 2], [[on, { muted: true, clips: [{}] }], 2], [[on, { clips: [{ off: true }] }], 2]]) assert.match(await soundReasons(t, n), /ses/, JSON.stringify(t));
   assert.strictEqual(await soundReasons([on, { muted: true, clips: [] }], 1), '', 'bos kanal sayilmaz');
+  assert.strictEqual(await soundReasons([{ clips: [{ v: 0.3 }] }], 1), '', 'sabit duzey XML ile tasinir');
+  assert.strictEqual(await soundReasons([{ clips: [{ keys: 1 }] }], 1), '', 'hizli kesimden gelen klip: hareketli gorunur ama anahtari yok');
+  for (const c of [{ keys: 2 }, { v: 5 }]) assert.match(await soundReasons([{ clips: [c] }], 1), /düzeyi/);
 });

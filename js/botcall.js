@@ -82,11 +82,13 @@
     Object.keys(list || {}).forEach((t) => { map[key(t)] = list[t]; });
     return map[key(text)] || map[key(String(text || '').replace(CALL_WORD, '$1'))] || '';
   }
+  // Tek sozcuklu cevabi canli okuyucu bozabiliyor ("Yok." -> "yo"): dinlenip secilmis sesi calinir
+  const SHORT = ['Evet.', 'Hayır.', 'Yok.', 'Var.', 'Tamam.', 'Tamamdır.', 'Olur.', 'Olmaz.', 'Tabii.', 'Anladım.', 'Buyur.', 'Aynen.', 'Hazır.', 'Bitti.'];
   // Onceden okutulacak butun sozler (Turkce)
   function prepared() {
     const Q = root.ACQUICK || require('./botquick.js');
     const own = ABOUT_ASKS.map((q) => Q.about(q, 'tr').text);
-    return [...new Set([].concat(Object.values(SAY).flat(), ...Q.SETS.map((s) => s.say.map((x) => x[0])), own))];
+    return [...new Set([].concat(Object.values(SAY).flat(), ...Q.SETS.map((s) => s.say.map((x) => x[0])), own, SHORT))];
   }
   const api = { SAY, wants, wantsEnd, clip, pieces, early, fresh, find, prepared };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

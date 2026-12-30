@@ -1353,6 +1353,8 @@
     "altyazı track'i": "caption track",
     "hızı değiştirilmiş klipler": "speed-changed clips",
     "kapatılmış ses kanalı ya da klip": "a muted audio track or a disabled clip",
+    "ses düzeyi hareketli ya da çok yüksek klipler": "clips with animated or very high volume",
+    "Açık sequence değişti": "The open sequence changed",
     "timeline'dan silinmiş ses kanalı": "an audio track removed from the timeline",
     "Video analizden sonra değişmiş, tekrar \"Analiz et\"": "The video changed after the analysis, press \"Analyze\" again",
     "iç içe sequence'ler": "nested sequences",

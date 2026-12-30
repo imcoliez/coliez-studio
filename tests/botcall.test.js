@@ -21,6 +21,7 @@ test('her hazır sözün sesi paketle gelir (metin değişirse tools/telefon_ses
   const list = JSON.parse(fs.readFileSync(path.join(TEL, 'liste.json'), 'utf8')), all = C.prepared();
   assert.deepEqual(all.filter((t) => !list[t]), []);
   assert.deepEqual(Object.keys(list).filter((t) => !all.includes(t)), []);
+  for (const t of ['Yok.', 'yok', 'Evet aga.', 'Hayır!']) assert.ok(C.find(list, t), t + ': tek sözcük canlı okunmaz');
   let size = 0;
   for (const f of fs.readdirSync(TEL)) size += fs.statSync(path.join(TEL, f)).size;
   for (const f of Object.values(list)) assert.ok(/^[0-9a-f]{12}\.mp3$/.test(f) && fs.statSync(path.join(TEL, f)).size > 2000, f);

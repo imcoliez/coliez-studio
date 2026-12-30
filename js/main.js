@@ -1065,31 +1065,48 @@
   const COMPLEX_TEXT = () => ({
     upper: T('V2/A2 ve üstündeki klipler'), files: T('ayrı mikrofon / video dosyaları'), nomedia: T('ayar katmanı / yazı gibi medyasız klipler'),
     captions: T('altyazı track\'i'), speed: T('hızı değiştirilmiş klipler'), nested: T('iç içe sequence\'ler'),
-    off: T('kapatılmış ses kanalı ya da klip'), gone: T('timeline\'dan silinmiş ses kanalı')
+    off: T('kapatılmış ses kanalı ya da klip'), gone: T('timeline\'dan silinmiş ses kanalı'), level: T('ses düzeyi hareketli ya da çok yüksek klipler')
   });
   // Hizli modun dusurecegi icerik listesi; okunamazsa guvenli taraf: yerinde kesim
-  async function complexReasons(clips) {
-    let r = null, raw = '';
-    try { raw = String(await evalJSXTimeout('seqComplexity()', 120000)); r = JSON.parse(raw); }
-    catch (e) { r = null; log(`⚠ ${T('Sequence içeriği kontrol edilemedi')}: ${(e && e.message) || raw.slice(0, 200)}`); }
+  // Sorulan sequence'i okur: bu arada baska video acildiysa dogrusu acilip yeniden okunur
+  async function readSeq(fn, seqId) {
+    for (let i = 0; i < 4; i++) {
+      const raw = String(await evalJSXTimeout(`${fn}(${JSON.stringify(seqId || '')})`, 120000)), r = JSON.parse(raw);
+      if (!r.other) return r;
+      await ensureSeq(seqId);
+    }
+    throw new Error(T('Açık sequence değişti'));
+  }
+  async function complexReasons(clips, seqId) {
+    let r = null;
+    try { r = await readSeq('seqComplexity', seqId); }
+    catch (e) { r = null; log(`⚠ ${T('Sequence içeriği kontrol edilemedi')}: ${(e && e.message) || ''}`); }
     if (r && r.error) log(`⚠ ${T('Sequence içeriği kontrol edilemedi')}: ${r.error}`);
     if (!r || r.error || !r.reasons) return { list: [T('sequence içeriği okunamadı')], lockedClips: 0 };
     // yeni sequence dosyadaki butun ses akislarini tasir: timeline'da daha az ses kanali varsa silinen akis (ayri mikrofon) geri gelirdi
+    const media = [];
     for (const m of new Set((clips || []).map((c) => c.media))) {
       const pr = await probeMedia(m);
+      media.push({ path: m, streams: pr.audio.map((s) => s.channels) });
       if (pr.audio.length > 1 && !(r.aTracks >= pr.audio.length)) r.reasons.gone = (r.reasons.gone || 0) + 1;
     }
+    // kisinin kliplerde degistirdigi ses duzeyi yeni sequence'e yazilir; yazilamayacak turdense yerinde kesilir
+    let lv = null;
+    try { const q = await readSeq('clipLevels', seqId); if (q.rows) lv = D.levelPlan(q.rows, media); } catch (e) { /* okunamadi: asagida */ }
+    if (!lv || !lv.ok) r.reasons.level = 1;
     const tx = COMPLEX_TEXT();
     const list = Object.keys(tx).filter((k) => r.reasons[k] > 0).map((k) => `${tx[k]} (${r.reasons[k]})`);
     if (list.length && Array.isArray(r.names) && r.names.length) log(`ℹ ${T('Hızlı modu engelleyen dosyalar')}: ${r.names.join(', ')}`);
-    return { list, lockedClips: r.lockedClips || 0 };
+    return { list, lockedClips: r.lockedClips || 0, gains: lv && lv.of };
   }
   // A1'de olup bu analizde olmayan (secilmemis / deneme araligi disinda) klip var mi
-  async function leavesOut(clips) {
+  async function leavesOut(clips, seqId) {
     const id = (c) => `${c.media}|${(+c.start).toFixed(2)}|${(+c.end).toFixed(2)}`, have = new Set(clips.map(id));
+    let turns = 0;
     try {
       for (let off = 0, total = 1; off < total; off += PAGE) {
         const info = JSON.parse(await evalJSXTimeout(`getClipsPage("trk",0,${off},${PAGE})`, 300000));
+        if (!info.error && info.seqId !== seqId && turns++ < 4) { await ensureSeq(seqId); off -= PAGE; continue; }
         if (info.error || info.clips.some((c) => !have.has(id(c)))) return true;
         total = info.total;
       }
@@ -1225,11 +1242,12 @@
   // Premiere'de binlerce razor/ripple yerine tek bir iceri aktarma. Orijinal sequence'e dokunmaz.
   // Donus: {ok, name, seqId, end (beklenen uzunluk)} | {ok: false} (sequence olusmadi) | {ok: false, stop: mesaj} (olustu ya da
   // olusmus olabilir: orijinali yerinde kesmeye GECILMEZ)
-  async function buildAndImportXml(clips, cuts, fps, seqId) {
+  async function buildAndImportXml(clips, cuts, fps, seqId, gains) {
     await ensureSeq(seqId);
     const fmtInfo = JSON.parse(await evalJSX('getSeqFormat()'));
     if (fmtInfo.error) { log('⚠ ' + fmtInfo.error); return { ok: false }; }
     const pieces = D.postCutPieces(clips, cuts, true);
+    if (gains) for (const p of pieces) p.gains = gains(p.media, p.mStart);
     const medias = [...new Set(clips.map((c) => c.media))];
     const media = [];
     for (const m of medias) {
@@ -1573,8 +1591,8 @@
     // hizli mod yalnizca analiz edilen medyayi tasir: sequence'te baska icerik varsa bu calisma icin yerinde kesilir
     let forced = null;
     if (wantFast) {
-      forced = await complexReasons(job.clips);
-      if (await leavesOut(job.clips)) forced = { list: forced.list.concat(T('analiz edilmeyen klipler')), lockedClips: forced.lockedClips };
+      forced = await complexReasons(job.clips, job.seqId);
+      if (await leavesOut(job.clips, job.seqId)) forced = { list: forced.list.concat(T('analiz edilmeyen klipler')), lockedClips: forced.lockedClips };
       if (forced && forced.list.length) {
         wantFast = false;
         log(`ℹ ${T('Hızlı mod (yeni sequence) şunları düşürürdü')}: ${forced.list.join(', ')}. ${T('Bu kesim Premiere\'de yerinde yapılıyor.')}`);
@@ -1609,7 +1627,7 @@
         if (method === 'auto') log(`ℹ ${job.allCuts.length} kesim: hızlı mod (yeni sequence) kullanılıyor. Yerinde kesmek için "Kesme yöntemi"ni değiştir.`);
         mStepTo('Yeni sequence');
         let r = { ok: false };
-        try { r = await buildAndImportXml(job.clips, job.allCuts, job.fps, job.seqId); } catch (e) { log('⚠ Hızlı mod hatası: ' + e.message); }
+        try { r = await buildAndImportXml(job.clips, job.allCuts, job.fps, job.seqId, forced.gains); } catch (e) { log('⚠ Hızlı mod hatası: ' + e.message); }
         if (r.stop || (cancel && !r.ok)) { outcome = { type: 'fail', msg: r.stop || T('İptal edildi.') }; return; }
         if (r.ok) {
           job.fresh = false; job.remaining = []; job.doneCount = job.allCuts.length;
@@ -1725,9 +1743,9 @@
       log(`Yeni sequence hazırlanıyor (${plan.cuts.length} kesim)...`);
       await ensureSeq(state.seqId);
       // elle secildi: engellenmez ama yeni sequence'e tasinmayacak icerik acikca soylenir
-      const cx = await complexReasons(state.clips);
+      const cx = await complexReasons(state.clips, state.seqId);
       if (cx.list.length) log(`⚠ ${T('Yeni sequence\'e taşınmayacak içerik')}: ${cx.list.join(', ')}.`);
-      await buildAndImportXml(state.clips, plan.cuts, state.fps, state.seqId);
+      await buildAndImportXml(state.clips, plan.cuts, state.fps, state.seqId, cx.gains);
     } catch (e) { log('⚠ ' + e.message); }
     finally { busy = false; updateInfo(); setButtons(); }
   };

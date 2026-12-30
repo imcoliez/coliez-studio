@@ -85,3 +85,12 @@ test('quietSpeech: kesim disina bakmaz; surekli ses kesimin en cok ceyregini kor
   const cuts = [[5, 55]], kept = D.quietSpeech(levels(60, many), cuts).reduce((a, [s, e]) => a + e - s, 0);
   assert.ok(kept > 5 && kept <= 12.5 + 1e-6);
 });
+test('levelPlan: the volume the person set goes to the right channels, anything unclear is refused', () => {
+  const p = (rows, streams = [2]) => D.levelPlan(rows, [{ path: 'v', streams }]);
+  assert.strictEqual(p([['v', 0, 0, 9, 1]]).of('v', 1), null);
+  assert.deepStrictEqual(p([['v', 0, 0, 5, 0.3], ['v', 0, 5, 9, 1]]).of('v', 4.99), [0.3, 0.3]);
+  assert.deepStrictEqual(p([['v', 0, 0, 5, 0.3], ['v', 0, 5, 9, 1]]).of('v', 5), [1, 1]);
+  assert.deepStrictEqual(p([['v', 0, 0, 9, 1], ['v', 1, 0, 9, 0.2]], [2, 1]).of('v', 3), [1, 1, 0.2], 'ayri mikrofon akisi');
+  assert.deepStrictEqual(p([['v', 0, 0, 9, 0.5], ['v', 1, 0, 9, 0.5]]).of('v', 3), [0.5, 0.5], 'tek akis iki kanalda');
+  for (const [rows, s] of [[[['v', 0, 0, 9, -1]]], [[['v', 0, 0, 9, 4.5]]], [[['v', 0, 0, 9, 0.5], ['v', 1, 0, 9, 1]]], [[['v', 0, 0, 9, 0.5], ['v', 0, 4, 6, 1]]]]) assert.strictEqual(p(rows, s).ok, false, JSON.stringify(rows));
+});
