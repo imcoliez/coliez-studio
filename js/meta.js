@@ -24,7 +24,8 @@
 
   const tplText = () => $('m_tpl').value.trim() || DEFAULT_TPL;
   try { $('m_tpl').value = localStorage.getItem(TPL_KEY) || DEFAULT_TPL; } catch (e) { $('m_tpl').value = DEFAULT_TPL; }
-  $('m_tpl').onchange = () => { try { localStorage.setItem(TPL_KEY, $('m_tpl').value); } catch (e) { /* yok say */ } };
+  let easy = null;   // dugmeli kurulum (js/sablon.js)
+  $('m_tpl').onchange = () => { try { localStorage.setItem(TPL_KEY, $('m_tpl').value); } catch (e) { /* yok say */ } if (easy) easy.draw(); };
   // Yapimcinin baglantisi degisirse sablondaki eskisi de yenilenir (baska kanallarin yazisinda bu adresler gecmez)
   if (window.ACLINKS && window.ACLINKS.onChange) window.ACLINKS.onChange(() => {
     const was = $('m_tpl').value, now = window.ACLINKS.renewText(was);
@@ -51,15 +52,9 @@
         } catch (x) { bad(e || x); }
       }));
   }
-  $('m_pc').onclick = async () => {
-    const b = $('m_pc');
-    b.disabled = true;
-    try {
-      $('m_tpl').value = window.ACSTUDIOCORE.withPcInfo(tplText(), await readPc());
-      $('m_tpl').onchange();
-    } catch (e) { log('⚠ ' + T('Bilgisayar bilgileri okunamadı') + ': ' + e.message); }
-    b.disabled = false;
-  };
+  if (window.ACSABLON) easy = window.ACSABLON.mount($('m_kolay'), { T, log, readPc, base: DEFAULT_TPL, get: tplText,
+    set: (t) => { $('m_tpl').value = t; $('m_tpl').onchange(); },
+    old: { get: () => { try { return localStorage.getItem(TPL_KEY + '_eski') || ''; } catch (e) { return ''; } }, set: (t) => { try { if (t) localStorage.setItem(TPL_KEY + '_eski', t); else localStorage.removeItem(TPL_KEY + '_eski'); } catch (e) { /* yok say */ } } } });
 
   function copy(text, btn) {
     const ok = A.copyText(text);

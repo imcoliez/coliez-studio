@@ -44,6 +44,10 @@ test('kedi Chat Coliez neredeyse orada: masada hemen yaninda, sohbette, aramada,
   assert.ok(k.includes("['ch2_card', 58]") && k.includes("['more', 'cut', 'subs', 'shorts', 'chan', 'pub', 'tools', 'set']") && k.includes("['.serit .logo', 34], ['.bothead svg.mk', 28]") && k.includes('two.append(root.ACMASCOT.make(72)); two.append(api.make(62))'));
   assert.match(read('js/oyun-masa.js'), /row\('oy-foe', ui\.face, window\.ACKEDI \? window\.ACKEDI\.make\(54\)/);
   assert.ok(read('js/bot.js').includes('ACKEDI.make(58)') && read('js/botcall.js').includes('ACKEDI.make(72)'));
+  // ayni ekranda tek Chat Coliez: profil kartinda ve Sohbet dugmesinde figur yok, is ekrani acikken seritteki gizli
+  const h = read('index.html'), card = h.split('id="kisi"')[1].split('</section>')[0], bar = h.split('class="serit"')[1].split('id="updbar"')[0];
+  assert.ok(!card.includes('#maskot') && !bar.includes('#maskot') && !k.includes("['kisi',"));
+  assert.ok(h.includes('body.is-acik .serit .logo,body.is-acik .serit>.kedi{display:none}')); assert.equal(read('js/main.js').split("'is-acik'").length, 4);
 });
 test('en ustte yalnizca ad ve surum var; Chat Coliez, kedi ve dugmeler alttaki seritte', () => {
   const h = read('index.html');

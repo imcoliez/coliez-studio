@@ -2504,10 +2504,10 @@
       bell.tick(busy, Date.now(), chain || document.body.classList.contains('allrun'), lastToast !== bellToast && /^⚠/.test(lastToast));
     }
     const box = $('busy');
-    if (!busy) { busySince = 0; busyTitle = ''; box.classList.remove('show'); return; }
+    if (!busy) { busySince = 0; busyTitle = ''; box.classList.remove('show'); document.body.classList.remove('is-acik'); return; }
     if (!busySince) busySince = Date.now();
     const ms = Date.now() - busySince;
-    if ($('modal').classList.contains('show') || ms < BUSY_SHOW_AFTER_MS) { box.classList.remove('show'); return; }
+    if ($('modal').classList.contains('show') || ms < BUSY_SHOW_AFTER_MS) { box.classList.remove('show'); document.body.classList.remove('is-acik'); return; }
     const p = parseFloat($('prog').style.width) || 0;
     // yalnizca degisen degerler yazilir (250 ms'de bir 5 ogeyi yeniden yazmak gereksiz yerlesim yapiyordu)
     const now = $('info').textContent.trim();
@@ -2521,7 +2521,7 @@
     setIf('btime', 'textContent', `${T('Geçen süre')}: ${fmt(ms / 1000)}${ind ? '' : ' · %' + Math.round(p)}`);
     const sd = $('stop').style.display === 'block' ? 'block' : 'none';
     if (busyLast.sd !== sd) { busyLast.sd = sd; $('bstop').style.display = sd; }
-    if (!box.classList.contains('show')) box.classList.add('show');
+    if (!box.classList.contains('show')) { box.classList.add('show'); document.body.classList.add('is-acik'); }
   }
   const busyLast = {};
   function setIf(id, prop, v) { const k = id + '.' + prop; if (busyLast[k] === v) return; busyLast[k] = v; $(id)[prop] = v; }
