@@ -3,6 +3,8 @@
 Adobe Premiere Pro CEP eklentisi. Bu klasör hem **canlı kurulum** (Premiere buradan yükler) hem de **git deposu**: https://github.com/imcoliez/coliez-studio (herkese açık).
 Kullanıcı Türkçe ve samimi konuşur ("aga"); işlerin baştan sona yapılmasını ister.
 
+**Hata geldiyse önce `docs/ARIZA_REHBERI.md` oku:** projeyi tanıtır, kayıtların yerini ve belirti / neden / çözüm tablosunu verir.
+
 ## Yapı
 - `index.html` + `js/main.js` (panel, Node açık) · `js/speech.js` (küfür listeleri, altyazı satırları, ASS) · `js/dsp.js` · `js/i18n.js` (TR/EN; Türkçe metin eklersen EN karşılığını da ekle) · `js/boot.js` (açılış koruması, küçük ve bağımsız kalmalı)
 - `jsx/host.jsx` — ExtendScript (yalnızca ES3!). Panel her açılışta `$.evalFile` ile yeniden yükler.

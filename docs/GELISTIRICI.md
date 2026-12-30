@@ -1,6 +1,6 @@
 # Coliez Studio: geliştirici kılavuzu
 
-Bu belge, projeyi yıllar sonra bile ayağa kaldırabilmek için yazıldı. Kullanıcı tarafı için [README](../README.md) var.
+Bu belge, projeyi yıllar sonra bile ayağa kaldırabilmek için yazıldı. Kullanıcı tarafı için [README](../README.md) var. Bir hata çıktıysa önce [arıza rehberini](ARIZA_REHBERI.md) aç.
 
 > Adlandırma: kullanıcıya görünen ad **Coliez Studio**. Eklenti kimliği (`com.coliez.autocut`), klasör adı (`ColiezAutoCut`) bilerek eski kaldı; GitHub deposu `imcoliez/coliez-studio` (eski `coliez-autocut` adresi buraya yönlenir); değiştirirsen mevcut kullanıcıların güncellemesi kopar.
 
