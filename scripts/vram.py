@@ -12,11 +12,11 @@ import subprocess
 import sys
 
 MARGIN = 720         # MiB; olcum (RX 7600, 8 GB): bu kadar yer bos kalmazsa Windows bellegi tasimaya basliyor
-GROWTH = 200         # MiB; model acildiktan sonra Premiere biraz daha buyur (olcum: 70-110): o yer bastan ayrilir ki MARGIN hep bos kalsin
+GROWTH = 300         # MiB; model acildiktan sonra Premiere biraz daha buyur (olcum: 70-110, fragmanli tam iste 290): o yer bastan ayrilir ki MARGIN hep bos kalsin
 COUNTER = r'\GPU Adapter Memory(*)\Dedicated Usage'
 PROCESS = r'\GPU Process Memory(pid_%d_*)\Dedicated Usage'
 TIGHTER = 200        # MiB; otekiler bu kadar buyudu ve pay FEWEST'in altina indiyse model kuculerek yeniden acilir (olcum: Premiere fragmandan sonra 390 buyudu)
-FEWEST = 620         # MiB
+FEWEST = 700         # MiB
 GREW = 400           # MiB; bundan az degisen yer icin model yeniden acilmaz (acilis ~8 sn)
 WINDOWS_HOG = 1800   # MiB; Windows'un pencere yoneticisi (dwm.exe) normalde 100-900 tutar, gunlerce acik kalan bilgisayarda sizip 3 GB'i gecebiliyor
 PDH_FMT_LARGE = 0x00000400
