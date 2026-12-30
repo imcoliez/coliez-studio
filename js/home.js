@@ -4,10 +4,10 @@
   'use strict';
   const LONG = ['cut', 'cens', 'zoom', 'fade', 'check', 'teaser', 'calls', 'srt', 'thumb', 'meta'];
   const SETS = { hepsi: LONG.concat('shorts'), uzun: LONG, shorts: ['shorts'] };
-  const STEPS = LONG.concat('shorts', 'tlsubs');
+  const STEPS = LONG.concat('shorts', 'tlsubs'), EXTRA = ['son'];   // EXTRA: kartlardan bagimsiz, kisi isterse acar
   // Isaretli adimlar -> hangi kart yanar; hicbirine uymuyorsa 'kendim'
   const which = (on) => Object.keys(SETS).find((k) => SETS[k].length === on.length && SETS[k].every((x) => on.includes(x))) || 'kendim';
-  if (typeof module !== 'undefined' && module.exports) module.exports = { SETS, STEPS, which };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { SETS, STEPS, EXTRA, which };
   if (typeof document === 'undefined') return;
   const A = window.ACF, U = window.ACTOOLS_UI;
   if (!A || !U || !document.getElementById('home_pick')) return;
@@ -19,6 +19,7 @@
   function choose(k) {
     if (window.ACALL && window.ACALL.isRunning()) return;
     if (k === 'kendim') { steps.open = true; steps.scrollIntoView({ block: 'nearest' }); return; }
+    if (k === 'shorts' && $('all_son').checked) $('all_son').click();   // yalnizca Shorts istenince uzun videoya dokunulmaz
     STEPS.forEach((s) => { const e = $('all_' + s), on = SETS[k].includes(s); if (e.checked !== on) { e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); } });
     paint();
   }

@@ -57,6 +57,7 @@ Düzeltmeyi "şu dosyada şu satırı bul, şununla değiştir" diye, tek parça
 | Etkin Python ve ffmpeg | aynı klasörde `python.txt`, `ffmpeg.txt` (öncekiler `*.prev.txt`) |
 | Sorunlu işaretlenen sürümler | aynı klasörde `bad.json` |
 | Panel ayarlarının yedeği | `%LOCALAPPDATA%\ColiezAutoCut\ayar\` (`ayarlar.json`, `ayarlar.onceki.json`, `ayarlar.eski.json`) |
+| Kullanıcının aldığı yedek yüklenmeden önceki hâl | `%LOCALAPPDATA%\ColiezAutoCut\ayar\yedek_oncesi.json` (Ayarlar sayfasındaki "Yüklemeden önceki hâline dön" bunu geri koyar) |
 
 ## 4. Belirti, neden, çözüm
 

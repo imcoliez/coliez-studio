@@ -167,6 +167,8 @@
     const args = [st.P.script('video_meta.py'), '--transcript', tr, '--out', out, '--llama', st.P.llama(), '--model', st.P.llm(),
       '--game', game, '--channel', st.creator(), '--handle', ownHandle(st), '--template', tpl, '--searches', SEARCHES]; // kanal yoksa bos: ilk satir isimsiz
     if (haveTitles) args.push('--titles', TITLES);
+    const won = window.ACSTATS && window.ACSTATS.winners && window.ACSTATS.winners();   // kanalda cok izlenen basliklar: yenileri onlarin diline yakin olsun
+    if (won) { const wf = path.join(tmp, 'tutan.json'); fs.writeFileSync(wf, JSON.stringify(won), 'utf8'); args.push('--best', wf); }
     // kayit dosyasinin adi: 'Warband Native Bolum 1' gibi adlarda bolum numarasi ve seri buradan gelir
     if (src) args.push('--source', path.basename(src));
     const al = (game && window.ACLOGO && window.ACLOGO.shortNames(game)) || [];

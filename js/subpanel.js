@@ -166,6 +166,21 @@
     im.onload = () => ok(im); im.onerror = () => ok(null);
     try { im.src = 'data:image/' + (/\.png$/i.test(file) ? 'png' : /\.webp$/i.test(file) ? 'webp' : 'jpeg') + ';base64,' + require('fs').readFileSync(file).toString('base64'); } catch (e) { ok(null); }
   });
+  // n karelik ham goruntuyu ffmpeg'e akitir. frame(i): RGBA verisi
+  async function pipe(ffmpeg, args, n, frame, cancelled) {
+    const p = require('child_process').spawn(ffmpeg, args, { windowsHide: true });
+    let err = '';
+    p.stderr.on('data', (d) => { err = (err + d).slice(-500); });
+    p.stdin.on('error', () => { /* ffmpeg kapandi: sebep asagida */ });
+    const done = new Promise((ok, bad) => { p.on('error', bad); p.on('close', (code) => (code === 0 ? ok() : bad(new Error(err.trim() || 'ffmpeg ' + code)))); });
+    done.catch(() => { /* asagida beklenir */ });
+    for (let i = 0; i < n && p.exitCode === null && p.signalCode === null && !p.stdin.destroyed; i++) {
+      if (cancelled && cancelled()) { p.kill(); await done.catch(() => {}); throw new Error(root.ACF ? root.ACF.T('İptal edildi.') : 'İptal edildi.'); }
+      if (!p.stdin.write(Buffer.from(frame(i).buffer))) await new Promise((r) => { p.stdin.once('drain', r); p.once('close', r); });
+    }
+    p.stdin.end();
+    await done;
+  }
   // o: scene ayarlari + {avatarFile, fps, ffmpeg, out, sound, cancelled()}. Donus: panelin suresi (sn)
   async function render(o) {
     const fs = require('fs'), fps = o.fps || 30, wav = o.out + '.wav', tmp = o.out + '.tmp.mov';
@@ -177,23 +192,10 @@
     if (o.sound) { fs.writeFileSync(wav, soundWav(s.plan, 48000)); args.push('-i', wav, '-c:a', 'pcm_s16le'); }
     args.push('-vf', `pad=${o.w}:${o.h}:0:${s.top}:color=black@0`, '-c:v', 'qtrle', '-pix_fmt', 'argb', tmp);
     try {
-      const p = require('child_process').spawn(o.ffmpeg, args, { windowsHide: true });
-      let err = '';
-      p.stderr.on('data', (d) => { err = (err + d).slice(-500); });
-      p.stdin.on('error', () => { /* ffmpeg kapandi: sebep asagida */ });
-      const done = new Promise((ok, bad) => { p.on('error', bad); p.on('close', (code) => (code === 0 ? ok() : bad(new Error(err.trim() || 'ffmpeg ' + code)))); });
-      done.catch(() => { /* asagida beklenir */ });
-      for (let i = 0; i < n && p.exitCode === null && p.signalCode === null && !p.stdin.destroyed; i++) {
-        if (o.cancelled && o.cancelled()) { p.kill(); await done.catch(() => {}); throw new Error(root.ACF ? root.ACF.T('İptal edildi.') : 'İptal edildi.'); }
-        s.draw(c, (i + 0.5) / fps);
-        const d = c.getImageData(0, 0, o.w, s.height).data;
-        if (!p.stdin.write(Buffer.from(d.buffer))) await new Promise((r) => { p.stdin.once('drain', r); p.once('close', r); });
-      }
-      p.stdin.end();
-      await done;
+      await pipe(o.ffmpeg, args, n, (i) => { s.draw(c, (i + 0.5) / fps); return c.getImageData(0, 0, o.w, s.height).data; }, o.cancelled);
       fs.renameSync(tmp, o.out);
       return s.plan.dur;
     } finally { [wav, tmp].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* yok */ } }); }
   }
-  root.ACSUBPANEL = Object.assign({ render }, api);
+  root.ACSUBPANEL = Object.assign({ render, pipe }, api);
 })(typeof window !== 'undefined' ? window : globalThis);

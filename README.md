@@ -225,6 +225,7 @@ Kanalının adını yaz ya da bağlantısını yapıştır. Giriş yapılmaz, ya
 | **Kesimlere video geçişi** | Seçtiğin geçişi bütün kesimlere ekler |
 | **Yayın öncesi kontrol** | Açık kalan küfrü ve siyah boşluğu düzeltir |
 | **Başta ve sonda karartma** | Görüntüyü ve sesi yumuşakça açar, kapatır |
+| **Video sonu ekranı** | Son saniyelere YouTube'un "sıradaki video" ve "abone ol" kutuları için sade bir ekran koyar. Ekran müziğin ritmiyle oynar, o sırada senin sesin susar. On çeşit müziği eklenti kendisi üretir; istersen kendi müziğini seçersin, en vurucu yerini bulur |
 | **Efekt kütüphanem** | Kendi ses, video ve görsel klasörünü bağlar, tek tıkla koyar |
 
 **Birden çok video:** Ana sayfanın altında. Videoları seç, sırayla yapılsın, bitenler MP4 olarak çıksın. İstersen sonunda bilgisayar kapanır; önce geri sayım çıkar, vazgeçebilirsin.

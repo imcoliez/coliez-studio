@@ -7,7 +7,7 @@ test('kart: işaretli adımlardan hangisinin seçili olduğu bulunur', () => {
 });
 test('kartlardaki adımlar panelde var, "Her şey" kutuların ilk hâliyle aynı', () => {
   const all = [...html.matchAll(/<label class="stepx"[^>]*><input id="all_(\w+)" type="checkbox"( checked)?/g)];
-  assert.deepEqual(all.map((m) => m[1]).sort(), H.STEPS.slice().sort());
+  assert.deepEqual(all.map((m) => m[1]).sort(), H.STEPS.concat(H.EXTRA).sort());
   assert.equal(H.which(all.filter((m) => m[2]).map((m) => m[1])), 'hepsi');
   assert.deepEqual([...html.matchAll(/data-set="(\w+)"/g)].map((m) => m[1]), Object.keys(H.SETS).concat('kendim'));
 });

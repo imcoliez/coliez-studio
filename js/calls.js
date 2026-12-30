@@ -8,7 +8,7 @@
   const { $, T, log } = A;
 
   // Timeline'daki abone panellerinin [basi, sonu] (sn): yeni panel onlarin ustune binmesin, aralarina sigsin (ES3)
-  const SPANS = '(function(){var q=app.project.activeSequence,o=[],t,i,c;for(t=0;t<q.videoTracks.numTracks;t++){c=q.videoTracks[t].clips;for(i=0;i<c.numItems;i++)if(String(c[i].name).indexOf("abone_paneli")===0)o.push("["+c[i].start.seconds+","+c[i].end.seconds+"]");}return "["+o.join(",")+"]";})()';
+  const SPANS = '(function(){var q=app.project.activeSequence,o=[],t,i,c;for(t=0;t<q.videoTracks.numTracks;t++){c=q.videoTracks[t].clips;for(i=0;i<c.numItems;i++)if(String(c[i].name).search(/^(abone_paneli|son_ekran)/)===0)o.push("["+c[i].start.seconds+","+c[i].end.seconds+"]");}return "["+o.join(",")+"]";})()';
   async function takenSpans(starts) {
     try {
       const list = JSON.parse(String(await A.evalJSX(SPANS)));

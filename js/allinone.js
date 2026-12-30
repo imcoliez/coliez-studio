@@ -10,14 +10,14 @@
 
   const PREF_KEY = 'coliezautocut_all';
   const PREF_IDS = ['all_cut', 'all_cens', 'all_tlsubs', 'all_srt', 'all_zoom', 'all_zoomamt', 'all_zoomfreq', 'all_teaser', 'all_teaserlen', 'all_teasersub', 'all_teaserflash', 'all_fade', 'all_check', 'all_shorts', 'all_thumb', 'all_meta',
-    'all_review', 'all_submask', 'all_calls', 's_min'];
+    'all_review', 'all_submask', 'all_calls', 'all_son', 's_min'];
   U.bindPrefs(PREF_KEY, PREF_IDS, () => showOpts());
   U.showVal('all_zoomamt', (v) => v + '%');
   function showOpts() {
     $('all_zoomopts').style.display = $('all_zoom').checked ? '' : 'none';
     $('all_teaseropts').style.display = $('all_teaser').checked ? '' : 'none';
     $('all_shortsopts').style.display = $('all_shorts').checked ? '' : 'none';
-    const n = PREF_IDS.filter((id) => /^all_(cut|cens|tlsubs|srt|zoom|teaser|calls|fade|check|shorts|thumb|meta)$/.test(id) && $(id).checked).length;
+    const n = PREF_IDS.filter((id) => /^all_(cut|cens|tlsubs|srt|zoom|teaser|son|calls|fade|check|shorts|thumb|meta)$/.test(id) && $(id).checked).length;
     $('all_go').disabled = !n;
     $('all_go').textContent = n ? `${T('Hepsini yap')} (${n} ${T('adım')})` : T('Adım seç');
   }
@@ -56,7 +56,7 @@
   const own = () => held.reduceRight((o, h) => Object.assign(o, h.undo && h.undo.old), {});
 
   // Adim listesinde canli durum (yalnizca gorunum): 'now' calisiyor, 'ok' bitti, 'bad' sorunlu
-  const STEP_KEYS = [['Kesim', 'cut'], ['Küfürler aranıyor', 'cens'], ['Sansür', 'cens'], ['Altyazı (timeline)', 'tlsubs'], ['Zoom', 'zoom'], ['Başa fragman', 'teaser'], ['Abone paneli', 'calls'],
+  const STEP_KEYS = [['Kesim', 'cut'], ['Küfürler aranıyor', 'cens'], ['Sansür', 'cens'], ['Altyazı (timeline)', 'tlsubs'], ['Zoom', 'zoom'], ['Başa fragman', 'teaser'], ['Video sonu ekranı', 'son'], ['Abone paneli', 'calls'],
     ['Karartma', 'fade'], ['Yayın öncesi kontrol', 'check'], ['Tam altyazı', 'srt'], ['Shorts', 'shorts'], ['Kapak', 'thumb'], ['Başlık ve açıklama', 'meta']];
   const keyOf = (name) => (STEP_KEYS.find((x) => T(x[0]) === name) || [])[1];
   function mark(key, state) {
@@ -150,7 +150,7 @@
     running = true;
     if (window.ACFOCUS) window.ACFOCUS.start();
     const want = {};
-    for (const k of ['cut', 'cens', 'tlsubs', 'srt', 'zoom', 'teaser', 'calls', 'fade', 'check', 'shorts', 'thumb', 'meta']) want[k] = $('all_' + k).checked;
+    for (const k of ['cut', 'cens', 'tlsubs', 'srt', 'zoom', 'teaser', 'son', 'calls', 'fade', 'check', 'shorts', 'thumb', 'meta']) want[k] = $('all_' + k).checked;
     const review = $('all_review').checked && !batch;   // toplu iste kimse basinda beklemez
     let fatal = '', lastSeq = '';
     const rep = [], t0 = Date.now();
@@ -276,7 +276,7 @@
         // kesimden sonra secim kalmaz: sonraki adimlar A1'in tamamini dinler
         if (!srcHeld && $('src').value === 'sel') { hold({ src: 'a1' }); srcHeld = true; }
       }
-      if (!cutRan && $('backup').checked && (want.cens || want.zoom || want.teaser || want.calls || want.fade || want.check)) {
+      if (!cutRan && $('backup').checked && (want.cens || want.zoom || want.teaser || want.son || want.calls || want.fade || want.check)) {
         // kesim yoksa timeline'i degistiren adimlardan once TEK yedek (her adim ayri yedek alip aktif sequence'i karistirmasin)
         const info = await workInfo();
         const r = await A.backupOnce(info.seqId);
@@ -317,6 +317,17 @@
       if (window.ACMOMENTS) window.ACMOMENTS.wantCovers(Math.max(want.shorts && $('vr_cover').checked ? +$('vr_n').value : 0, want.thumb ? thN : 0) && Math.max(+$('vr_n').value, thN) + 2);
       if (window.ACMOMENTS) window.ACMOMENTS.wantWhys(want.shorts ? +$('vr_n').value : 0);
       if (want.teaser) await addTeaser();
+
+      // 2a1) son saniyelere YouTube kutulari icin yer; abone paneli bunun ustune binmesin diye ondan once
+      if (want.son) {
+        await step(rep, T('Video sonu ekranı'), async () => {
+          await $('se_go').onclick();
+          const say = $('se_stat').textContent.replace(/^[✔⚠]\s*/, '').split(' · toplam')[0];
+          if ($('se_stat').className.indexOf('ok') < 0) throw new Error(say);
+          return say;
+        }, true);
+        await gate();
+      }
 
       // 2a2) konusmada 'abone olun / begenin / yorumlara yazin' denen yerlere abone paneli
       if (want.calls && window.ACCALLS) {

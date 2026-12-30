@@ -135,6 +135,33 @@
     return b;
   }
 
+  // Hangi baslik tuttu: ayni gunlerde yuklenen videolarla karsilastirma (js/baslik.js)
+  const TITLES_SHOWN = 3;
+  function titleCard(list) {
+    const B = window.ACBASLIK, s = B && B.study(list, Date.now() / 1000);
+    if (!s || !s.n) return null;
+    const b = el('div', 'cs-bars'), line = (text, cls) => b.appendChild(el('p', 'cs-not' + (cls ? ' ' + cls : ''), text));
+    b.appendChild(el('h4', '', T('Hangi başlık tuttu')));
+    if (!s.enough) { line(`${T('En az 20 uzun videon olunca burada yazar.')} (${s.n} / ${B.MIN})`); return b; }
+    s.good.forEach((x) => line(`${T(x.name)}: %${x.pct} ${T('daha çok izlenmiş')}`, 'up'));
+    s.bad.forEach((x) => line(`${T(x.name)}: %${x.pct} ${T('daha az izlenmiş')}`));
+    if (!s.good.length && !s.bad.length) line(T('Başlıklarının yazılışı izlenmeyi belirgin değiştirmemiş.'));
+    if (s.best.length) line(T('O günlerdeki videolarına göre en çok tutanlar:'));
+    s.best.slice(0, TITLES_SHOWN).forEach(({ v, times }) => {
+      const row = el('div', 'cs-top');
+      row.appendChild(el('span', '', v.baslik)); row.appendChild(el('b', '', `${times.toFixed(1).replace('.', en() ? '.' : ',')} ${T('kat')}`));
+      link(row, 'video', v.id); row.title = v.baslik;
+      b.appendChild(row);
+    });
+    line(T('Yeni başlık önerileri bunlara bakılarak yazılır.'));
+    return b;
+  }
+  // Baslik yazan programa: tutan basliklar ve ortak yanlari; yeterli video yoksa null
+  function winners() {
+    const B = window.ACBASLIK, d = ofChannel(read(), st.channelInfo()), s = B && d && B.study(d.uzun, Date.now() / 1000);
+    return s && s.enough ? B.forWriter(s) : null;
+  }
+
   function linkCard(id) {
     ['ch2_img', 'ch2_name'].forEach((x) => link($(x), 'channel', id));
   }
@@ -156,6 +183,8 @@
     if (s.lastShort) box.appendChild(link(lastCard(T('Son Shorts'), s.lastShort, d.resim && d.resim.shorts, s.avgShort), 'shorts', s.lastShort.id));
     if (s.recent.length) box.appendChild(columns(T('Son 10 uzun video'), s.recent));
     if (s.top.length) box.appendChild(topList(T('En çok izlenenler'), s.top, d.resim && d.resim.top));
+    const won = titleCard(d.uzun);
+    if (won) box.appendChild(won);
     if (s.games.length > 1) box.appendChild(bars(T('Oyunlara göre ortalama izlenme'), s.games.map((x) => ({ name: `${x.game} (${x.n})`, n: x.avg, go: ['video', x.best] }))));
     const f = el('div', 'cs-foot'), b = el('button', 'sec tiny', T('Yenile'));
     b.onclick = () => refresh(true);
@@ -205,7 +234,7 @@
     const s = summary(d, Date.now() / 1000, gameOf), row = (v) => ({ title: v.baslik, views: v.izlenme, when: v.t ? ago(v.t) : '' });
     return { total: d.izlenme, avgLong: s.avgLong, avgShort: s.avgShort, growth: s.growth, recent: s.recent.map(row), top: s.top.map(row), games: s.games };
   }
-  window.ACSTATS = { show, refresh, brief };
+  window.ACSTATS = { show, refresh, brief, winners };
   show();
   setTimeout(() => refresh(false), 4000);
 })();

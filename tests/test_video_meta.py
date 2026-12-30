@@ -75,6 +75,27 @@ def test_every_template_style_gets_the_text():
         assert '{' not in t.replace('{Discord grubum}', '') and '\r' not in t, (tpl, t)
 
 
+def test_titles_that_worked_are_shown_but_never_copied():
+    import tempfile
+    p = os.path.join(tempfile.mkdtemp(), 'tutan.json')
+    with open(p, 'w', encoding='utf-8') as f:
+        json.dump({'iyi': ['PORTALI AÇTIK! | MINECRAFT #7', 5, ' '], 'ipucu': ['ünlemle bitir']}, f)
+    best, hints = vm.read_best(p)
+    assert best == ['PORTALI AÇTIK! | MINECRAFT #7'] and hints == ['ünlemle bitir']
+    text = ' '.join(map(vm.calm, vm.style_titles(['KALEYİ ALDIK! | MINECRAFT #8', 'PORTALI AÇTIK! | MINECRAFT #7'], best))) + vm.hint_text(hints)
+    assert text.index('ortalı') < text.index('aleyi') and text.count('ortalı') == 1, text
+    assert 'ortalı açtık' in text and 'ünlemle bitir' in text and '#7' not in text, text
+    assert vm.hint_text([]) == '' and vm.style_titles([], []) == [] and vm.read_best(p + 'yok') == ([], [])
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write('[1')
+    assert vm.read_best(p) == ([], [])
+    a = SimpleNamespace(channel='Ali', game='Minecraft')
+    raw = json.dumps({'basliklar': ['Portalı açtık', 'Köyü yaktık'], 'aciklama': 'Portalı açtık.'}, ensure_ascii=False)
+    chosen, talk = [{'t': 0, 'olay': 'Giriş'}, {'t': 60, 'olay': 'Portalı açtık.'}], 'portalı açtık köyü yaktık'
+    got = vm.build(raw, chosen, a, None, [], talk, best)['basliklar']
+    assert got and not [t for t in got if 'portal' in vm.low_tr(t)], got
+
+
 def test_title_has_no_empty_bracket_word():
     a = SimpleNamespace(channel='Ali', game='Minecraft')
     raw = json.dumps({'basliklar': ['Portalı açtık (Macera)', 'Portalı açtık (üç can kaldı)'], 'aciklama': 'Portalı açtık.'}, ensure_ascii=False)

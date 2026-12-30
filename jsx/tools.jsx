@@ -543,6 +543,85 @@ function freeTrack(seq, kind, rng, from) {
   return tracks.numTracks > before ? tracks.numTracks - 1 : -1;
 }
 // plan: {seqId, path, kind: "audio" | "video", dur, at?, bin?}. bin: kutuphanede bu isin alt klasoru (iptalde toplu silinir). at verilmezse oynatma kafasinda bos bir track'e koyar (yoksa yeni track ekler)
+// Videonun gercek sonu: video sonu ekraninin kendisi sayilmaz (ikinci kez eklenirken yeri kaymasin)
+function toolContentEnd(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), sets = [seq.videoTracks, seq.audioTracks], k, t, i, end = 0;
+    for (k = 0; k < 2; k++) for (t = 0; t < sets[k].numTracks; t++) {
+      var cl = sets[k][t].clips;
+      for (i = 0; i < cl.numItems; i++) if (String(cl[i].name).indexOf("son_ekran_") !== 0) end = Math.max(end, cl[i].end.seconds);
+    }
+    return "OK|" + end;
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+// Video sonu ekrani: plan.at'ten sonraki butun sesler susar, yalnizca ekranin muzigi kalir. Ses satiri o anda bolunur, sonraki parca kapatilir.
+// Kapatilan parcanin adina isaret konur: yeniden basilinca once eskiler acilir (at < 0: yalnizca acar). Kullanicinin kendi kapattigi parcaya dokunulmaz
+var QUIET_MARK = "[son ekranda sessiz] ";
+function toolQuietFrom(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), at = seq.audioTracks, t, i, n = 0, bad = 0, tol = 0.5 / plan.fps, cl, c, name;
+    for (t = 0; t < at.numTracks; t++) {
+      if (!isLocked(at[t])) continue;
+      cl = at[t].clips;
+      for (i = 0; i < cl.numItems; i++) {
+        name = String(cl[i].name);
+        if (name.indexOf(QUIET_MARK) === 0 || (plan.at >= 0 && !cl[i].disabled && cl[i].end.seconds > plan.at + tol && name.indexOf("son_ekran_") !== 0))
+          return "ERR|Kilitli track var (" + at[t].name + "): kilidi acip tekrar dene.";
+      }
+    }
+    for (t = 0; t < at.numTracks; t++) {
+      cl = at[t].clips;
+      for (i = 0; i < cl.numItems; i++) {
+        name = String(cl[i].name);
+        if (name.indexOf(QUIET_MARK) === 0) { cl[i].disabled = false; cl[i].name = name.substring(QUIET_MARK.length); }
+      }
+    }
+    if (plan.at < 0) return "OK|0|0";
+    app.enableQE();
+    var qs = qe.project.getActiveSequence(), rc = razorCtx(seq, plan.fps);
+    try {
+      for (t = 0; t < at.numTracks; t++) {
+        c = null; cl = at[t].clips;
+        for (i = 0; i < cl.numItems; i++) if (cl[i].start.seconds < plan.at - tol && cl[i].end.seconds > plan.at + tol) c = cl[i];
+        if (c && !c.disabled && String(c.name).indexOf("son_ekran_") !== 0) razorAt(qs.getAudioTrackAt(t), at[t], plan.at, plan.fps, rc);
+      }
+    } finally { rc.restore(); }
+    for (t = 0; t < at.numTracks; t++) {
+      cl = at[t].clips;
+      for (i = 0; i < cl.numItems; i++) {
+        c = cl[i]; name = String(c.name);
+        if (c.end.seconds <= plan.at + tol || c.disabled || name.indexOf("son_ekran_") === 0) continue;
+        if (c.start.seconds >= plan.at - 1.5 / plan.fps) {
+          c.disabled = true;
+          try { c.name = QUIET_MARK + name; } catch (e1) {}
+          n++;
+        } else if (muteByKeys(c, plan.at, c.end.seconds, 0.2)) n++;   // bolunemedi: ses duzeyi noktalariyla susturulur
+        else bad++;
+      }
+    }
+    return bad ? "ERR|Konusma son ekranda susturulamadi." : "OK|" + n + "|0";
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+// Adi plan.name ile baslayan kendi kliplerimizi kaldirir (yeri bos kalir, hicbir sey kaymaz)
+function toolRemoveNamed(plan) {
+  try {
+    var seq = toolSeq(plan.seqId), t, i, n = 0;
+    // goruntusu ve muzigi ayri kliplerdir: ikisi de kalkar. Biri kilitliyse hicbirine dokunulmaz
+    var all = [], pass;
+    for (t = 0; t < seq.videoTracks.numTracks; t++) all.push(seq.videoTracks[t]);
+    for (t = 0; t < seq.audioTracks.numTracks; t++) all.push(seq.audioTracks[t]);
+    for (pass = 0; pass < 2; pass++) for (t = 0; t < all.length; t++) {
+      var cl = all[t].clips;
+      for (i = cl.numItems - 1; i >= 0; i--) if (String(cl[i].name).indexOf(plan.name) === 0) {
+        if (isLocked(all[t])) return "ERR|Kilitli track var (" + all[t].name + "): kilidi acip tekrar dene.";
+        if (!pass) continue;
+        cl[i].remove(false, false); n++;
+      }
+    }
+    return "OK|" + n;
+  } catch (e) { return "ERR|" + e.toString(); }
+}
+// plan.silent: videonun sesi yoktur, ses track'i aranmaz
 function toolPlace(plan) {
   try {
     var seq = toolSeq(plan.seqId);
@@ -555,7 +634,7 @@ function toolPlace(plan) {
     var isAudio = plan.kind === "audio", pick = freeTrack(seq, plan.kind, rng, isAudio ? 0 : 1), aPick = -1;
     if (pick < 0) return "ERR|Bos track bulunamadi.";
     // sesli video (abone paneli): sesi ayni numarali ses track'ine yazilip oradaki anlatimi silmesin, o da bos track'e gider
-    if (!isAudio && !/\.(png|jpe?g|gif|bmp|tiff?|psd|webp)$/i.test(String(plan.path))) {
+    if (!isAudio && !plan.silent && !/\.(png|jpe?g|gif|bmp|tiff?|psd|webp)$/i.test(String(plan.path))) {
       aPick = freeTrack(seq, "audio", rng, 0);
       if (aPick < 0) return "ERR|Bos track bulunamadi.";
     }
@@ -653,8 +732,8 @@ function toolSpans(id) {
     for (k = 0; k < 2; k++) for (t = 0; t < sets[k].numTracks; t++) {
       var cl = sets[k][t].clips, one = [];
       for (i = 0; i < cl.numItems; i++) { var off = false; try { off = !!cl[i].disabled; } catch (e0) {}
-        // boydan boya saydam vurgulu altyazi goruntu sayilmaz: altindaki bosluk gizlenmesin
-        if (/^altyazi_vurgulu_/i.test(String(cl[i].name))) off = true;
+        // boydan boya saydam vurgulu altyazi ve video sonu ekrani goruntu sayilmaz: altindaki bosluk gizlenmesin
+        if (/^(altyazi_vurgulu|son_ekran)_/i.test(String(cl[i].name))) off = true;
         if (!off) one.push("[" + cl[i].start.seconds + "," + cl[i].end.seconds + "]"); }
       out.push('{"k":"' + (k ? "a" : "v") + '","t":' + t + ',"lock":' + (isLocked(sets[k][t]) && cl.numItems > 0 ? "true" : "false") + ',"c":[' + one.join(",") + ']}');
     }

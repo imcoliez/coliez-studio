@@ -36,6 +36,7 @@ MIN_STRONG = 5
 CHAPTER_MAX_CHARS = 40
 OPENING_CHARS = 700         # acilista kisi genelde ne oynadigini ve amacini soyler
 TITLE_MAX = 100
+BEST_SHOWN = 6             # modele gosterilen, kanalda en cok tutan baslik
 DESC_MAX = 360              # aciklama paragrafi (kanal adi dahil)
 DESC_SENTENCES = 4
 QUESTION_MAX = 120
@@ -869,7 +870,7 @@ Videoda olanlar (zaman: olay):
 
 Kanalın son video başlıkları (anlatım tarzını buradan öğren: ünlem, parantez):
 {TITLES}
-
+{HINTS}
 {COVER}Şunları yaz:
 1) "konu": bu videoda asıl ne yapılıyor, kimlerle; tek cümle (açılış konuşması ve olayların çoğu neyi gösteriyorsa). Aşağıdakilerin HEPSİ buna uysun.
 2) "basliklar": {N} farklı başlık. Yalnızca OLAYI yaz: oyunun adını, seri adını ve bölüm numarasını YAZMA (onları biz ekleriz). Kanalın tarzına uy (parantez, ünlem) ama NORMAL yazımla yaz, tamamı büyük harf YAZMA (büyütmeyi biz yapacağız). Gerçek, doğru yazılmış Türkçe kelimeler kullan; çekimli bir fiille biten net bir olay anlat ("köyü yağmaladık", "polisten kaçtık"). "karakter", "oyuncu" deme (biz ya da kişinin adı), "gördük", "izledik" ile bitirme. Videonun EN ilginç olayından yola çık, olmayan şey vaat etme. En fazla 55 karakter.
@@ -970,6 +971,26 @@ def title_core(t, game=''):
     s = re.sub(r'\([^)]*\)|#\s?\d+|[!?.]', ' ', low_tr(t))
     s = re.sub(re.escape(low_tr(game)) + r"['’]?\w*", ' ', s) if game else s
     return ' '.join(s.split())
+
+
+def read_best(path):
+    """js/baslik.js'in buldugu: kanalda cok izlenen basliklar ve ortak yanlari. Dosya yoksa ya da bozuksa bos."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return [], []
+    d = d if isinstance(d, dict) else {}
+    return tuple([t.strip()[:n] for t in d.get(k) or [] if isinstance(t, str) and t.strip()] for k, n in (('iyi', TITLE_MAX), ('ipucu', 80)))
+
+
+def style_titles(titles, best):
+    """Modele gosterilen tarz ornekleri: cok izlenenler basta, sonra son videolar. Ayri bir "cok izlenenler" listesi denendi: basliklar olay anlatmayi birakiyordu."""
+    return list(dict.fromkeys(event_titles(best)[:BEST_SHOWN] + event_titles(titles)))[:15]
+
+
+def hint_text(hints):
+    return 'Bu kanalda işe yarayan: %s.\n' % '; '.join(hints) if hints else ''
 
 
 def rank_titles(tl, game=''):
@@ -1121,7 +1142,8 @@ def build(raw, chosen, a, ep, titles, evidence='', every=None, speech='', funny=
     tl = []
     big = shouts(titles)
     raw = [str(t) for t in d.get('basliklar') or []]
-    past = {low_tr(only_event(strip_episode(t), a.game)).strip(' !?.') for t in titles}
+    old = list(titles) + list(every or [])
+    past = {low_tr(only_event(t, a.game)).strip(' !?.') for t in [strip_episode(x) for x in old] + event_titles(old)}
     place = name_place(every or titles, a.game, aliases, titles)
     raw = [only_event(clean_line(t, TITLE_MAX), a.game) for t in [t for t in raw if not garbled_game(t, a.game)] or raw]
     paren = any('(' in t for t in titles)       # '(İnşaat)', '(Macera)': tur adi baslik degildir; kanal parantez kullanmiyorsa hic konmaz
@@ -1191,6 +1213,7 @@ def main():
     ap.add_argument('--channel', default='')
     ap.add_argument('--aliases', default='', help='oyunun kisa adlari, | ile ayrilmis')
     ap.add_argument('--titles', default='')
+    ap.add_argument('--best', default='', help='kanalda cok izlenen basliklar (js/baslik.js)')
     ap.add_argument('--template', default='')
     ap.add_argument('--handle', default='', help='bagli kanalin @kulpu')
     ap.add_argument('--searches', default='', help='oyunun aranan sozlerinin saklandigi dosya; bossa internete bakilmaz')
@@ -1207,7 +1230,8 @@ def main():
     duration = max((s.get('e', s['s']) for s in segs), default=0)
     titles = saved_titles(a.titles) if a.titles else []
     tpl = open(a.template, encoding='utf-8').read() if a.template and os.path.exists(a.template) else DEFAULT_TEMPLATE
-    every, speech = titles, ' '.join(s['t'] for s in segs)
+    best, hints = read_best(a.best) if a.best else ([], [])
+    every, speech = titles + [t for t in best if t not in titles], ' '.join(s['t'] for s in segs)
     titles, ep = next_episode(titles, a.game, a.source, a.episode, speech)
     progress(asama='model_yukleniyor')
     llm, took = sw.Llm(a.llama, a.model, a.gpu_layers), {}
@@ -1221,7 +1245,8 @@ def main():
         name = text_tools.creator_name(a.channel)
         prompt = text_tools.fill(META_PROMPT, {
             'CHANNEL': (' "%s"' % name) if name else '', 'GAME': text_tools.game_line(a.game), 'ADDRESS': text_tools.ADDRESS_NOTE, 'EVENTS': evs, 'OPENING': speech[:OPENING_CHARS],
-            'TITLES': '\n'.join(calm(t) for t in event_titles(titles)[:15]) or '(yok: sade ve net yaz)',
+            'TITLES': '\n'.join(calm(t) for t in style_titles(titles, best)) or '(yok: sade ve net yaz)',
+            'HINTS': hint_text(hints),
             'COVER': ('Kapak yazısı: "%s" (başlık bununla aynı olaydan olsun).\n' % a.cover) if a.cover else '',
             'N': TITLE_OPTIONS + 1, 'FIRST': first_line_start(a.channel, shown_name(a.game, aliases, speech))})
         progress(asama='yaziliyor')

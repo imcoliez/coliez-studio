@@ -49,6 +49,9 @@ js/
   subtrust.js            Altyazıya girecek sözün son kapısı: söylenmeyen (özellikle dinî) söz yazılmaz, İngilizce İngilizce kalır
   studio.js, studio-core.js   Kanal bağlama, abone paneli ayarları, Python süreçleri
   calls.js, subpanel.js  Konuşmadaki abone / beğeni / yorum çağrılarını bulma ve panel animasyonu; çağrı yoksa heyecanlı anlarda en az 3 panel (studio-core.js hypePanelSpots), elle ekleme
+  sonekran.js            Video sonu ekranı: son 15 ya da 10 sn'nin üstüne saydam katman (panel/son_ekran_*.mov, ProRes 4444); sonmuzik.js on çeşit müziğin notalarını hesaplar (hazır kayıt yok), kişinin kendi dosyasında en vurucu yeri bulur ve vuruşları ölçer. toolQuietFrom o bölümde öteki sesleri kapatır; kapatılan parçanın adında "[son ekranda sessiz]" yazar, yeniden basınca önce geri açılır
+  yedek.js               Tek dosyalık yedek: ayarlar + kanal klasörü; geri yükleme panel açılırken yapılır (ayar/yedek_bekleyen.json), önceki hâl ayar/yedek_oncesi.json
+  baslik.js              Hangi başlık tuttu: komşu videolarla karşılaştırma; sonucu chstats.js gösterir, meta.js --best ile başlık yazana verir
   meta.js                Başlık, açıklama, bölümler, etiketler
   bot.js, bot-core.js    Chat Coliez: sohbet ekranı, sohbet listesi, mesaj biçimi, panel bilgisi
   botpremiere.js         Sohbetin Premiere'e bakan gözü: projenin o anki durumu (jsx botState, yalnızca okur) ve zamana git / işaret / kaydet
