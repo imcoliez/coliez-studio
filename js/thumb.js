@@ -879,7 +879,7 @@
     const fresh = (v) => !!v && v.seqId === f.info.seqId && v.items.length >= N && v.len === TH_LEN && (v.n || 0) >= N &&
       (!U.clipSig || v.sig === U.clipSig(f.clips)) && Math.abs((v.end || 0) - end) <= 0.05 && sameGame(v);
     let vr = fresh(coverVr) ? coverVr : (fresh(U.getVr()) ? U.getVr() : null);
-    if (!vr) vr = await U.findVr(f, { n: N, len: TH_LEN, detached: true, covers: N });
+    if (!vr) vr = await U.findVr(f, { n: N, len: TH_LEN, detached: true });   // yazilar burada istenmez: asagida, kareler aranirken yazilir
     if (!vr) return false;
     coverVr = vr;
     readSettings();
@@ -900,6 +900,7 @@
       const r = await writing;
       if (r.e) throw r.e;
       checkCancel();
+      items.forEach((it, k) => { const got = r.v && r.v.get(String(k)); if (got && got.length) it.yazi = got; });   // ayni anlarla yeniden basilinca bir daha yazilmaz
       return r.v;
     };
     let shots, spare;

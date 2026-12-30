@@ -27,7 +27,7 @@ function panel(t, opt = {}) {
       return { code: 0, text: '' };
     } };
   const vrOf = (f) => ({ seqId: f.info.seqId, name: f.name, end: opt.end || 300, f, lv: [], words: [], len: 30, n: +$('th_n').value, items: opt.items || [{ s: 20, e: 40, hit: 28, hitEnd: 30 }, { s: 100, e: 120, hit: 108, hitEnd: 110 }] });
-  const U = { bindPrefs: (k, ids, cb) => ids.forEach((id) => { $(id).addEventListener('input', () => cb(id)); $(id).addEventListener('change', () => cb(id)); }), showVal() {}, getVr: () => null, findVr: async (f) => vrOf(f), momentLine: () => 'yazı', piecesOf: (clips, a) => (opt.gap && opt.gap(a) ? [] : [{ media: clips[0].media, m0: a }]) };
+  const U = { bindPrefs: (k, ids, cb) => ids.forEach((id) => { $(id).addEventListener('input', () => cb(id)); $(id).addEventListener('change', () => cb(id)); }), showVal() {}, getVr: () => null, findVr: async (f, o) => { if (opt.asked) opt.asked(o); return vrOf(f); }, momentLine: () => 'yazı', piecesOf: (clips, a) => (opt.gap && opt.gap(a) ? [] : [{ media: clips[0].media, m0: a }]) };
   const P = Object.assign({ ready: () => false, picks: () => [], learn: (...a) => learned.push(a), glowOf: () => null, glance: async () => {}, hint: () => null, subjectFor: () => null, editor: () => ({ sync() {}, grab: () => '', part() {} }) }, opt.P);
   const win = { ACF: A, ACTOOLS: { trimWords: (x) => x }, ACTOOLS_UI: U, ACPAINT: P, ACSUBJECT: Object.assign({}, require('../js/subject.js'), { fixedCamera: () => false, pasted: () => false }), ACCOVERPARTS: { get: () => ({ x: 0, y: 0, s: 1, t: '', tilt: 0 }), set() {}, unmove() {} }, ACCOVERSTYLE: require('../js/coverstyle.js'),
     ACSCENETEXT: { spotsOf: () => [1, 2], draw: () => { st.draws = (st.draws || 0) + 1; return { rows: [], spot: 0 }; }, tagSize: () => ({ w: 1, h: 1 }), cornerAt: () => ({ x: 0, y: 0 }), tag() {} },
@@ -287,6 +287,15 @@ test('frames and faces are searched while the cover words are written; character
   assert.deepStrictEqual(order.slice(0, 4), ['yazi', 'yuz', 'bakis', 'yazi bitti']);
   if (order.includes('arama')) assert.ok(order.indexOf('arama') > order.indexOf('yazi bitti'));
 });
+test('finding the moments does not wait for cover words, and the written words are kept with the moments', async (t) => {
+  let asked = null;
+  const items = [{ s: 20, e: 40, hit: 28, hitEnd: 30 }, { s: 100, e: 120, hit: 108, hitEnd: 110 }];
+  const p = panel(t, { items, asked: (o) => { asked = o; }, words: async () => new Map([['0', [['KAPI', 'KIRILDI']]], ['1', [['KAÇTIK', '']]]]) });
+  await p.go('A', VA);
+  assert.ok(asked && !asked.covers, 'the words are written next to the frame search, not inside the moment search');
+  assert.deepEqual(items.map((it) => it.yazi), [[['KAPI', 'KIRILDI']], [['KAÇTIK', '']]]);
+});
+
 test('a cancel during the cover words stops the run; a missing frame does not leave the words running', async (t) => {
   const stop = Object.assign(new Error('İptal edildi.'), { cancelled: true });
   const p = panel(t, { words: async () => { throw stop; } });
