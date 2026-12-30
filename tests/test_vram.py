@@ -31,4 +31,7 @@ assert vram.moved(8176, 7241, 7542, True) == 'full' and 8176 - (8176 - vram.MARG
 assert vram.moved(8176, 7300, 7420, True) == 'same'
 assert vram.moved(12288, 7000, 7900, False) == 'same'
 assert vram.moved(8176, 7300, 6200, True) == 'more'
+# is surerken: 670-700'e inmek (30.12.2026 olcumu) modeli yeniden acmaz, gercekten dolunca acar; kimse buyumediyse kuculmek bosuna
+assert not vram.cramped(8176, 7156, 7506) and vram.cramped(8176, 7156, 7800)
+assert not vram.cramped(8176, 7700, 7800) and not vram.cramped(None, None, 7800) and not vram.cramped(8176, 7156, None)
 print('test_vram: OK')

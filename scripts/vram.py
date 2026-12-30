@@ -17,6 +17,7 @@ COUNTER = r'\GPU Adapter Memory(*)\Dedicated Usage'
 PROCESS = r'\GPU Process Memory(pid_%d_*)\Dedicated Usage'
 TIGHTER = 200        # MiB; otekiler bu kadar buyudu ve pay FEWEST'in altina indiyse model kuculerek yeniden acilir (olcum: Premiere fragmandan sonra 390 buyudu)
 FEWEST = 700         # MiB
+CRAMPED = 500        # MiB; is SURERKEN bos yer bunun altina inip orada kalirsa model beklemeden kuculur (olcum: 670-700'e inmek zararsiz, ona dokunulmaz)
 GREW = 400           # MiB; bundan az degisen yer icin model yeniden acilmaz (acilis ~8 sn)
 WINDOWS_HOG = 1800   # MiB; Windows'un pencere yoneticisi (dwm.exe) normalde 100-900 tutar, gunlerce acik kalan bilgisayarda sizip 3 GB'i gecebiliyor
 PDH_FMT_LARGE = 0x00000400
@@ -95,6 +96,11 @@ def moved(total, before, now, tight):
     if tight and before - now >= GREW and total - now >= MARGIN + GREW:
         return 'more'
     return 'full' if now - before >= TIGHTER and total - now < FEWEST else 'same'
+
+
+def cramped(total, before, now):
+    """Is surerken baska program (oyun, tarayici) karti doldurdu mu? Kart zaten doluysa (model acildigindan beri buyuyen yok) kuculmek ise yaramaz."""
+    return None not in (total, before, now) and now - before >= TIGHTER and total - now < CRAMPED
 
 
 def plan(exe):

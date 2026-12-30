@@ -78,6 +78,7 @@ Düzeltmeyi "şu dosyada şu satırı bul, şununla değiştir" diye, tek parça
 | Belirti | Olası neden | Ne yapmalı |
 |---|---|---|
 | Her yapay zekâ işi çok yavaş, "Windows ekran kartının belleğini şişirmiş" | Windows'un masaüstü programı (`dwm.exe`) bellek sızdırdı ya da Chrome, Discord, oyun kartı doldurdu | Projeyi kaydet, bilgisayarı yeniden başlat. Kod hatası değil. Model o sırada küçülerek açılır (`scripts/vram.py`) |
+| İş sürerken yapay zekâ birkaç saniye duraklayıp devam ediyor | Oyun ya da tarayıcı ekran kartını doldurdu (500 MB'tan az boş yer kaldı); yazı modeli yer açmak için küçülerek yeniden açıldı | Hata değil. Çok sık oluyorsa öteki programı kapat. Kod: `scripts/llm.py` (`watch_room`, `refit`), `scripts/vram.py` (`CRAMPED`) |
 | Yazı modeli hiç açılmıyor | Sürücü güncellemesi, silinen dosya, antivirüs | `ai_status.json`. Kurulum exe'sini yeniden çalıştırmak yalnızca eksik ya da bozuk parçayı indirir |
 | Açıklama adımı dakikalarca aynı yazıda | Çoğu zaman yavaş, takılı değil | `llama-server.exe` açık mı bak; adresinde `/slots` içindeki `n_decoded` artıyorsa çalışıyordur |
 | "Kapak yapay zekâsı kurulu değil" | İsteğe bağlı parça kurulmamış ya da kart 4 GB'tan küçük | `ai_status.json` içinde `paint`: `space` yer yok, `net` internet, `card` kart küçük, `gpu` denemede çalışmadı |

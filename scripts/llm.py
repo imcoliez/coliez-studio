@@ -10,6 +10,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -46,6 +47,10 @@ FROZEN_GAP_SEC = 10          # tek turda bundan uzun gecen sure: surec (nazik mo
 WAIT_HARD_FACTOR = 3         # donma sayilmasa da acilis toplamda limitin 3 katini gecemez
 REQ_TIMEOUT = 900
 REQ_RETRIES = 3
+LOOK_SEC = 5                 # is surerken kart bu aralikla yoklanir
+LOOKS = 3                    # ust uste bu kadar yoklamada dar kalirsa model kuculur: anlik dolma sayilmaz
+MOST_REFITS = 2              # bir acilista en cok bu kadar kuculur: kart surekli oynuyorsa is ilerlemeye devam etsin
+REFIT_WAIT_SEC = 120         # kuculen sunucuyu bekleme siniri
 EVENT_SCHEMA = {
     'type': 'object',
     'properties': {'olaylar': {'type': 'array', 'items': {
@@ -104,6 +109,25 @@ def free_port():
     return p
 
 
+def refit_mark(port):
+    """Bu dosya duruyorsa o kapidaki sunucu kuculerek yeniden aciliyor: betikler yanina ikinci bir model acmaz, bekler."""
+    return os.path.join(tempfile.gettempdir(), 'coliez_llm_%d.yer' % int(port))
+
+
+def back_soon(port):
+    """Kapidaki sunucu kuculuyorsa acilmasini bekler. True: yeniden hazir. False: kuculme yok ya da olmadi."""
+    end = time.monotonic() + REFIT_WAIT_SEC
+    while os.path.exists(refit_mark(port)) and time.monotonic() < end:
+        time.sleep(0.3)
+        try:
+            with LOCAL.open('http://127.0.0.1:%d/health' % int(port), timeout=3) as r:
+                if r.status == 200:
+                    return True
+        except Exception:  # noqa: BLE001 - henuz aciliyor
+            pass
+    return False
+
+
 class Llm:
     """llama-server'i baslatir; ekran kartinda (Vulkan) acilmazsa bir kez CPU ile yeniden dener."""
     cpu = tight = call = False
@@ -140,7 +164,8 @@ class Llm:
                 if r.status != 200:
                     return False
         except Exception:  # noqa: BLE001 - kapanmis: kendi sunucusunu acar
-            return False
+            if not back_soon(port):
+                return False
         self.port, self.shared, self.cpu, self.tight = int(port), True, kind in ('cpu', 'telcpu'), kind in ('dar', 'pencere')
         self.call = kind.startswith('tel')
         return True
@@ -153,6 +178,8 @@ class Llm:
             LOCAL.open('http://127.0.0.1:%d/health' % self.port, timeout=5).close()
             return False
         except Exception:  # noqa: BLE001
+            if back_soon(self.port):
+                return True
             self.shared, self.cpu, self.call = False, only_cpu(self.exe), False
             progress(asama='model_yukleniyor')
             try:
@@ -180,8 +207,23 @@ class Llm:
         progress(asama='model_yukleniyor', cpu=True)
         self._start(cpu_server(self.exe), self.model, 0)
 
-    def _start(self, exe, model, gpu_layers, extra=()):
-        self.port = free_port()
+    def refit(self):
+        """Is surerken kart doldu: sunucu ayni kapida, daha az katmani kartta tutarak yeniden acilir. Hafizanin boyu degismez, yazan betik kaldigi istekten surer."""
+        mark = refit_mark(self.port)
+        with open(mark, 'w'):
+            pass
+        try:
+            self.close()
+            fit, _ = vram.plan(self.exe)
+            self._start(self.exe, self.model, -1, KV_Q8 + type(KV_Q8)(fit), self.port)
+        finally:
+            try:
+                os.remove(mark)
+            except OSError:
+                pass
+
+    def _start(self, exe, model, gpu_layers, extra=(), port=0):
+        self.port = port or free_port()
         env = dict(os.environ, GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM='1')
         ctx = self.context()
         cmd = [exe, '-m', model, '--port', str(self.port), '--host', '127.0.0.1', '-c', str(ctx), '--no-webui']
@@ -387,18 +429,48 @@ def room_now(llm):
     return (dev[0][0], vram.used_mib()) if len(dev) == 1 else (None, None)
 
 
+def watch_room(llm, seen, lock):
+    """Is surerken karti yoklar; baska program doldurduysa modeli kucultur ki bilgisayar agirlasmasin. seen: {'total', 'base', 'small'}"""
+    tight = done = 0
+    while done < MOST_REFITS:
+        time.sleep(LOOK_SEC)
+        tight = tight + 1 if vram.cramped(seen['total'], seen['base'], vram.used_mib()) else 0
+        if tight < LOOKS:
+            continue
+        with lock:
+            try:
+                llm.refit()
+            except Exception:  # noqa: BLE001 - acilamadi: panel ve betikler kendi yolundan surer
+                os._exit(1)
+            seen['base'], seen['small'] = vram.used_mib(), True
+        tight, done = 0, done + 1
+
+
+def watch_server(llm, lock):
+    """Model sunucusu cokerse (surucu, bellek) bu surec de biter: panel olu kapiyi dagitmaz, sonraki iste yenisini acar."""
+    while True:
+        p = llm.proc
+        p.wait()
+        with lock:   # kuculme suruyorsa bitmesini bekler
+            if llm.proc is p:
+                os._exit(1)
+
+
 def serve(argv):
     """llm.py --serve <llama-server> <model> [--call]: sunucuyu acar, "PORT n" (":cpu" islemcide, ":dar" kartta yer az) yazar, stdin kapanana (panel birakana) kadar acik tutar."""
     os.environ.pop('COLIEZ_LLM_PORT', None)
     llm = Llm(argv[0], argv[1], call=argv[2:3] == ['--call'])
     try:
         print('PORT %d%s' % (llm.port, (':telcpu' if llm.cpu else ':tel') if llm.call else ':cpu' if llm.cpu else (':pencere' if vram.windows_hog() else ':dar') if llm.tight else ''), flush=True)
-        # model sunucusu cokerse (surucu, bellek) bu surec de biter: panel olu kapiyi dagitmaz, sonraki iste yenisini acar
-        threading.Thread(target=lambda p=llm.proc: (p.wait(), os._exit(1)), daemon=True).start()
+        lock = threading.Lock()
+        threading.Thread(target=watch_server, args=(llm, lock), daemon=True).start()
         total, base = room_now(llm)
+        seen = {'total': total, 'base': base, 'small': False}
+        if None not in (total, base):
+            threading.Thread(target=watch_room, args=(llm, seen, lock), daemon=True).start()
         for line in sys.stdin:   # panel is baslatmadan once sorar (js/warm.js fresh)
             if line.strip() == 'room':
-                print('ROOM ' + vram.moved(total, base, vram.used_mib(), llm.tight), flush=True)
+                print('ROOM ' + vram.moved(total, seen['base'], vram.used_mib(), llm.tight or seen['small']), flush=True)
     finally:
         llm.close()
 

@@ -220,16 +220,81 @@ def test_serve_ends_when_the_model_server_dies():
     import subprocess, sys
     code = ("import sys, subprocess; sys.path.insert(0, %r); import llm\n"
             "class F:\n"
-            "    port, cpu, tight, call = 5, False, False, False\n"
+            "    port, cpu, tight, call, exe = 5, False, False, False, ''\n"
             "    def __init__(self, *a, **k): self.proc = subprocess.Popen([sys.executable, '-c', 'pass'], stdin=subprocess.DEVNULL)\n"
             "    def close(self): pass\n"
-            "llm.Llm = F; llm.serve(['x', 'y'])") % os.path.dirname(os.path.abspath(sw.__file__))
+            "llm.vram.devices = lambda e: []; llm.Llm = F; llm.serve(['x', 'y'])") % os.path.dirname(os.path.abspath(sw.__file__))
     p = subprocess.Popen([sys.executable, '-I', '-c', code], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         assert p.stdout.readline().strip() == b'PORT 5'
         assert p.wait(20) == 1
     finally:
         p.kill()
+
+
+FAKE_SERVER = """import http.server, json, sys, time
+port, slow = int(sys.argv[1]), sys.argv[2] == 'slow'
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def out(self, d):
+        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps(d).encode())
+    def do_GET(self): self.out({})
+    def do_POST(self):
+        if slow: time.sleep(60)
+        self.out({'choices': [{'message': {'content': 'yeni'}}]})
+if not slow: time.sleep(1.5)
+http.server.ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()
+"""
+
+
+def test_card_filled_during_a_job_shrinks_the_model_on_the_same_door():
+    """Is surerken oyun acildi: sunucu ayni kapida kuculur, yazan betik ikinci model acmadan kaldigi istekten surer."""
+    import subprocess, sys, tempfile
+    code = """import sys, subprocess, tempfile, os
+sys.path.insert(0, %r)
+import llm
+llm.LOOK_SEC, runs, used = 0.3, [], [7156, 7156]
+def start(cmd, **kw):
+    runs.append(cmd)
+    p = subprocess.Popen([sys.executable, '-I', '-c', %r, cmd[cmd.index('--port') + 1], 'slow' if len(runs) == 1 else 'fast'], stdin=subprocess.DEVNULL)
+    print('RUN ' + ' '.join(cmd[3:]), flush=True)
+    return p, None
+llm.start, llm.usable, llm.only_cpu, llm.eyes = start, lambda e, a: list(a), lambda e: False, lambda m: ''
+llm.vram.devices = lambda e: [(8176, 7365)]
+llm.vram.windows_hog = lambda: False
+llm.vram.used_mib = lambda: 2000 if len(runs) == 0 else (used.pop() if used else 7800) if len(runs) == 1 else 7100
+llm.serve(['x', 'y'])
+""" % (os.path.dirname(os.path.abspath(sw.__file__)), FAKE_SERVER)
+    p = subprocess.Popen([sys.executable, '-I', '-c', code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    keep = sw.Llm._start_gpu
+    sw.Llm._start_gpu = lambda *a: (_ for _ in ()).throw(AssertionError('ikinci model acildi'))
+    try:
+        first = p.stdout.readline().split()
+        port = p.stdout.readline().split()[1]
+        os.environ['COLIEZ_LLM_PORT'] = port
+        llm = sw.Llm('x', 'y')
+        assert llm.shared and llm.chat('x', 0, 5) == 'yeni' and llm.shared
+        second = p.stdout.readline().split()
+        for k in ('--port', '-c', '-np'):       # betikler ayni kapiya, ayni boyda yazar
+            assert first[first.index(k) + 1] == second[second.index(k) + 1], k
+        end = sw.time.monotonic() + 10
+        while os.path.exists(sw.refit_mark(port.partition(':')[0])) and sw.time.monotonic() < end:
+            sw.time.sleep(0.1)
+        assert not os.path.exists(sw.refit_mark(port.partition(':')[0]))
+        p.stdin.write('room\n'); p.stdin.flush()
+        assert p.stdout.readline().strip() == 'ROOM same' and p.poll() is None
+    finally:
+        os.environ.pop('COLIEZ_LLM_PORT', None)
+        sw.Llm._start_gpu = keep
+        p.stdin.close()
+        try:
+            p.wait(15)
+        finally:
+            p.kill()
+
+
+def test_dead_server_is_not_waited_for():
+    assert not sw.back_soon(9)       # isaret yok: hemen kendi yoluna gider
 
 
 def test_unknown_game_and_address_events():
