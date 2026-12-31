@@ -744,7 +744,8 @@ LONE_E = {'': '', 'yi': 'ı', 'nin': 'ın', 'ye': 'a', 'de': 'da', 'den': 'dan',
 
 
 def no_slang(text):
-    """'lavuğun' -> 'adamın': konusmadaki argo hitap yuklemeye yazilmaz; ekler ayni kalir."""
+    """'lavuğun' -> 'adamın': konusmadaki argo hitap yuklemeye yazilmaz; ekler ayni kalir. Kesin yazim hatalari da burada duzelir."""
+    text = text_tools.spelling(text)
     def swap(m):
         tail = m.group(3).replace('u', 'ı')
         return ('Adam' if m.group(1) == 'L' else 'adam') + (('d' + tail[1:]) if tail[:2] == 'ta' else tail)

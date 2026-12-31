@@ -93,6 +93,8 @@ Düzeltmeyi "şu dosyada şu satırı bul, şununla değiştir" diye, tek parça
 | Kelimenin başı ya da sonu yutuldu | Eşik ya da dolgu | `js/dsp.js`, `scripts/quiet.py`. Şüphede kalan ses **kesilmez**: bu kuralı bozma |
 | Sansür yanlış yerde | Zaman hesabı kaydı | Ses noktaları **medya zamanıyla** yazılır, timeline zamanıyla değil |
 | Altyazıda söylenmeyen söz | Modelin uydurması | `js/subtrust.js`. `initial_prompt` ve `hotwords` ekleyerek çözmeye çalışma: konuşma kaybettiriyor, denendi |
+| Shorts başlığı yarım cümle | Emin olunmayan söz altyazıdan atıldı, kalan parça başlık oldu (2.1.5'te düzeldi) | `js/shortscore.js` içindeki `bestSentence`: `heard` süzgeçten önceki sözlerdir, sözü atılan cümle elenir |
+| Yazıda uydurma sözcük ("araçı", "mücadesi") | Yazı modeli yanlış yazdı, aynı model denetlerken görmedi | `scripts/text_tools.py` içindeki `spelling` listesine **yalnızca kesin yanlış** olan kökü ekle, `tests/test_text_tools.py` ile sına |
 | Altyazı ya da Shorts dosyası yok | Disk dolu, yol çok uzun, dosya başka programda açık | Boş yere bak; log'daki ffmpeg'in son satırını oku |
 
 ### Kanal, internet, güncelleme

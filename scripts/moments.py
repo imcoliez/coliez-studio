@@ -17,7 +17,7 @@ import time
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from text_tools import ADDRESS_NOTE, address_as_person, each, fill, game_line, game_name, letters  # noqa: E402
+from text_tools import ADDRESS_NOTE, address_as_person, each, fill, game_line, game_name, letters, spelling  # noqa: E402
 
 CHUNK_CHARS = 5200
 OVERLAP = 6             # parca sinirindaki olay bolunmesin: son satirlar sonraki parcada da gorunur
@@ -370,6 +370,7 @@ def main():
         items = cover_texts(llm, game, items, lines, int(req.get('covers') or 0), req.get('bad') or [])
     finally:
         llm.close()
+    items = [dict(m, **{k: spelling(m[k]) for k in ('olay', 'neden', 'oneri') if isinstance(m.get(k), str)}) for m in items]
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump({'items': items, **({} if opening is None else {'acilis': opening}), 'sure_sn': round(time.time() - t0, 1)}, f, ensure_ascii=False, indent=1)
     progress(asama='tamam', sure_sn=round(time.time() - t0, 1))

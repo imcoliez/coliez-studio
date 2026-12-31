@@ -85,7 +85,11 @@
   // Anin en vurucu TAM cumlesi (yapay zeka baslik yazamadiysa). words: [{text, s, e, p, seg}], bad(w): kufur / argo
   const HYPE = /(^|\s)(oha|vay|yok artık|olamaz|inanılmaz|nasıl|neden|niye|kaç|öldü|öldüm|geliyor|kaçtı|bitti|patladı)(\s|$)/i;
   const OPEN_END = /(^|\s)(ve|ama|çünkü|diye|için|gibi|ile|de|da|ki|bir|bu|şu|o|en|çok|daha|her|ne|hangi|şimdi|yani)$/i, OPEN_START = /^(ve|ama|çünkü|yani|ondan|diye|ki)\s/i;
-  function bestSentence(words, bad) {
+  const LOST_NEAR = 1;   // cumleye bu kadar yakin (sn) atilan soz o cumlenin parcasidir
+  // heard: suzgecten onceki butun sozler (istege bagli). Emin olunmadigi icin atilan soz cumleyi yarim birakir ("Şu an gerçekten" -> "An gerçekten"): baslik olmaz
+  function bestSentence(words, bad, heard) {
+    const kept = words || [], lost = (heard || []).filter((h) => !kept.some((w) => Math.min(w.e, h.e) - Math.max(w.s, h.s) > (h.e - h.s) / 2));
+    const torn = (ws) => lost.some((h) => (h.seg === undefined || ws.some((w) => w.seg === h.seg)) && h.e > ws[0].s - LOST_NEAR && h.s < ws[ws.length - 1].e + LOST_NEAR);
     const out = [];
     let cur = [];
     (words || []).forEach((w, i) => {
@@ -93,7 +97,7 @@
       const n = words[i + 1];
       if (!n || /[.!?…]$/.test(w.text) || n.s - w.e > 0.6 || (n.seg !== w.seg && /^\p{Lu}/u.test(n.text))) { out.push(cur); cur = []; }
     });
-    const good = out.map((ws) => ({ text: ws.map((w) => String(w.text).trim()).join(' ').replace(/[.,;:…]+$/, ''), n: ws.length, bad: ws.some((w) => bad(w)), p: Math.min(...ws.map((w) => (w.p === undefined ? 1 : w.p))) }))
+    const good = out.map((ws) => ({ text: ws.map((w) => String(w.text).trim()).join(' ').replace(/[.,;:…]+$/, ''), n: ws.length, bad: ws.some((w) => bad(w)) || torn(ws), p: Math.min(...ws.map((w) => (w.p === undefined ? 1 : w.p))) }))
       .filter((l) => !l.bad && l.n >= 3 && l.n <= 9 && l.text.length <= TITLE_MAX && l.p >= 0.35 && !OPEN_END.test(l.text) && !OPEN_START.test(l.text));
     const score = (l) => (HYPE.test(l.text) ? 3 : 0) + (/[!?]$/.test(l.text) ? 1.5 : 0) + 3 * l.p + Math.min(2, l.n / 3);
     return good.sort((a, b) => score(b) - score(a)).map((l) => l.text);

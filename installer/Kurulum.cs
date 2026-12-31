@@ -22,7 +22,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Coliez Studio")]
 [assembly: AssemblyCompany("Coliez")]
 [assembly: AssemblyDescription("Coliez Studio Kurulum")]
-[assembly: AssemblyVersion("2.1.4.0")]
+[assembly: AssemblyVersion("2.1.5.0")]
 
 namespace ColiezStudioSetup
 {
@@ -354,7 +354,7 @@ namespace ColiezStudioSetup
 
     class MainForm : Form
     {
-        const string Version = "2.1.4";
+        const string Version = "2.1.5";
         // sira sabit: ByNoGame, YouTube, Discord, Instagram (ByNoGame dugmesinde yalnizca "ByNoGame" yazar)
         static string T(string tr, string en) { return Lang.T(tr, en); }
         static readonly string[][] Links = {

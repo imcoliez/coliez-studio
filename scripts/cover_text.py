@@ -20,7 +20,7 @@ except Exception:
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from text_tools import ADDRESS_NOTE, address_as_person, each, game_line, game_name, lower_tr  # noqa: E402
+from text_tools import ADDRESS_NOTE, address_as_person, each, game_line, game_name, lower_tr, spelling  # noqa: E402
 
 LINE_MAX = 16
 WORDS_MAX = 5
@@ -324,7 +324,7 @@ def write(llm, game, items, bad, seed=0):
             for k, opts in cands.items():
                 pools[k] += scored(opts, scores, k)   # her an tek parcada: ayni anda yazilmaz
         each(llm, one, range(0, len(todo), BATCH))
-    return unrepeat({k: choose(v) for k, v in pools.items()})
+    return unrepeat({k: [[spelling(x) for x in o] for o in choose(v)] for k, v in pools.items()})
 
 
 def progress(**kw):

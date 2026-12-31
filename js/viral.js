@@ -781,7 +781,8 @@
     const list = items.map((it) => {
       const { ws, flags } = clipWords(it);
       const holy = window.ACTRUST.sacred, own = (it.titles || []).filter((t) => !dirty(t) && (!holy(t) || ws.some((w) => holy(w.text)))),   // soylenmemis dini soz ada girmez
-         said = C.bestSentence(ws, (w) => flags(w) || X.isSlang(w.text));
+         heard = it.subEdited ? null : firstWords(it).map((o) => o.x).filter((w) => !S.isFillerWord(w.text)),   // elle duzenlenen altyazi oldugu gibi kabul edilir
+         said = C.bestSentence(ws, (w) => flags(w) || X.isSlang(w.text), heard);
       return { span: spanOf(it), cands: own.concat(said, own.length || said.length ? [] : [momentLine(vrState, it.s, it.e, 50, { ws, flags })]).map((t) => C.titleOf(t, tr)).filter(Boolean) };
     });
     const names = C.nameAll(list, readBook(dir), (f) => fs.existsSync(path.join(dir, f)), dir, tag, tr);

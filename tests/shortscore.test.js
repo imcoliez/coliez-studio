@@ -58,3 +58,12 @@ test('names and tags of an English video are English', () => {
   assert.strictEqual(N.nameAll([{ cands: [] }], [], () => false, '', '', false)[0].title, 'BEST MOMENT!');
   assert.strictEqual(N.nameAll([{ cands: [] }], [], () => false, '')[0].title, 'EN İYİ AN!');
 });
+
+test('a sentence that lost an unsure word is not a title', () => {
+  const W = (l) => l.map(([text, s, e, p, seg]) => ({ text, s, e, p, seg }));
+  const heard = W([['Şu', 0, 0.8, 0.088, 1], ['an', 1.7, 1.8, 0.99, 1], ['gerçekten', 1.8, 2.2, 0.99, 1], ['o', 2.2, 2.5, 0.99, 1], ['durumda', 2.5, 2.8, 0.99, 1], ['mıyız', 2.8, 3.3, 0.98, 1],
+    ['Bence', 4.8, 5.6, 0.86, 2], ['o', 5.6, 5.8, 1, 2], ['durumda', 5.8, 6.2, 1, 2], ['değiliz', 6.2, 6.7, 1, 2]]);
+  assert.deepStrictEqual(C.bestSentence(heard.slice(1), () => false, heard), ['Bence o durumda değiliz']);
+  assert.equal(C.bestSentence(heard.slice(1), () => false).length, 2);           // onceki sozler bilinmiyorsa eskisi gibi
+  assert.equal(C.bestSentence(heard, () => false, heard).length, 2);             // hicbir soz atilmadiysa ikisi de olur
+});

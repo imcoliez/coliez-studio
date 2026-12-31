@@ -141,6 +141,34 @@ def lev(a, b):
     return d[len(b)]
 
 
+# ---------- yazim: modelin sik yaptigi, kurali kesin hatalar ----------
+# Sondaki sert unsuz unluyle baslayan ekten once yumusar: 'araçı' -> 'aracı', 'kitapı' -> 'kitabı', 'bıçakı' -> 'bıçağı'.
+# Yalnizca bu adlar: 'saçı', 'maçı', 'topu' gibi yumusamayanlara dokunulmaz
+SOFT_STEMS = {'ç': ('araç', 'ağaç', 'ilaç', 'amaç', 'kılıç', 'sonuç', 'kazanç', 'ihtiyaç', 'çekiç', 'borç'),
+              'p': ('kitap', 'dolap', 'cevap', 'mektup', 'kasap', 'çorap', 'şarap', 'hesap'),
+              'k': ('bıçak', 'sokak', 'çocuk', 'uçak', 'köpek', 'tabak', 'yatak', 'tüfek', 'bebek', 'toprak', 'bacak', 'parmak')}
+SOFT_TO = {'ç': 'c', 'p': 'b', 'k': 'ğ'}
+SOFT_TAIL = r'(?:(?:[ıiuü](?:m[ıiuü]z|n[ıiuü]z)?|[ıiuü][mn])(?:n?[ıiuü]n?|n?[ae]|n?[dt][ae]n?|yl[ae])?|[ae]|[ıiuü]n)'
+UP = str.maketrans('iı', 'İI')
+SOFT_RE = re.compile(r'(?<![^\W_])(%s)(%s)(?![^\W_])' % ('|'.join(w for ws in SOFT_STEMS.values() for w in ws), SOFT_TAIL))
+LOST_SYLLABLE = re.compile(r'(?<![^\W_])mücade(?=(?:si|m|miz|ye|de|den|yi|nin)?(?:n[ied]\w*)?(?![^\W_]))')    # 'mücadesi' -> 'mücadelesi'
+WORD_RE = re.compile(r'[^\W\d_]+')
+
+
+def spelling(text):
+    """Kesin kurali olan yazim hatalarini duzeltir; buyuk / kucuk harf bicimi korunur."""
+    def one(m):
+        w = m.group(0)
+        low = lower_tr(w)
+        new = LOST_SYLLABLE.sub('mücadele', SOFT_RE.sub(lambda x: x.group(1)[:-1] + SOFT_TO[x.group(1)[-1]] + x.group(2), low))
+        if new == low:
+            return w
+        if len(w) > 1 and w[1:] != lower_tr(w[1:]):
+            return new.translate(UP).upper()
+        return (new[0].translate(UP).upper() if w[0] != low[0] else new[0]) + new[1:]
+    return WORD_RE.sub(one, text)
+
+
 # ---------- gunluk agiz ----------
 # Ayni sozun yazi dili ve gunluk hali: 'geliyorsun' / 'geliyosun' / 'geliyon', 'yapacağım' / 'yapıcam', 'bir' / 'bi'
 STREET = [(re.compile(a), b) for a, b in (

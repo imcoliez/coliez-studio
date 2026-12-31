@@ -80,6 +80,15 @@ def test_one_at_a_time_stops_at_the_first_flawless_draft():
     assert st.best_draft(Slow(3), draft, 3, lambda i: pts[i], 4.5) == 2 and seen == [0, 1, 2]     # kart genis: hicbir sey degismez
 
 
+def test_spelling_fixes_certain_mistakes_only():
+    for bad, good in (('kaçarken araçı bozduk', 'kaçarken aracı bozduk'), ('Araçı ÇALIŞTIR', 'Aracı ÇALIŞTIR'), ('ARAÇI BULDUK', 'ARACI BULDUK'), ('İLAÇI ARIYORUZ', 'İLACI ARIYORUZ'),
+                      ('araçımızın içinde', 'aracımızın içinde'), ('araçına bindi', 'aracına bindi'), ('bıçakı aldım', 'bıçağı aldım'), ('kitapı', 'kitabı'), ('ağaçın altı', 'ağacın altı'),
+                      ('İLAÇ BULMA MÜCADESİ', 'İLAÇ BULMA MÜCADELESİ'), ('Hayatta kalma mücadesini', 'Hayatta kalma mücadelesini')):
+        assert st.spelling(bad) == good, st.spelling(bad)
+    for ok in ('araç içinde araçlar araçtan', 'saçı maçı suçu topu', 'mücadele mücadeleyi mücadelesi', 'uçakta çocuklar', 'ayaküstü', 'hesapladık', 'cevapladı', 'borçlandık', 'Araç\'ı', 'IŞIK İZİ', 'kitapevi'):
+        assert st.spelling(ok) == ok, st.spelling(ok)
+
+
 if __name__ == '__main__':
     n = 0
     for name, fn in sorted(globals().items()):
