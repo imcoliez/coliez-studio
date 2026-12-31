@@ -20,6 +20,10 @@ test('Goster on saniye surer; acilamayan surec surekli denenmez', () => {
   const b = world(); b.going = true; for (let i = 0; i < 20; i++) { b.c.tick(i); if (b.c.isOpen()) b.all[b.all.length - 1].emit('close', 1); }
   assert.equal(b.all.length, 2);
 });
+test('kapali gelir, yalnizca kullanici isaretlerse acilir', () => {
+  [null, undefined, '', '0'].forEach((v) => assert.equal(F.isOn(v), false)); assert.equal(F.isOn('1'), true);
+  assert.ok(!/id="fr_on"[^>]*checked/.test(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8')));
+});
 test('iki dilde ayni sayida, kisa ve ayri etiket var; panele bagli', () => {
   assert.equal(F.TR.length, F.EN.length); [F.TR, F.EN].forEach((l) => { assert.equal(new Set(l).size, l.length); l.forEach((x) => assert.ok(x.length <= 20, x)); });
   const h = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');

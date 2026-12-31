@@ -30,13 +30,13 @@
     }
     return { tick, close, show(now) { bad = 0; until = now + SHOW_S * 1000; tick(now); }, isOpen: () => !!me };
   }
-  const api = { make, TR, EN, COUNT };
+  const isOn = (saved) => saved === '1';   // kapali gelir, yalnizca kullanici acarsa calisir
+  const api = { make, isOn, TR, EN, COUNT };
   if (typeof module !== 'undefined' && module.exports && !root.document) { module.exports = api; return; }
 
   const A = root.ACF, st = root.ACSTUDIO, box = root.document.getElementById('fr_on');
   if (!A || !st || !box || process.platform !== 'win32') { if (box) box.closest('.fr').style.display = 'none'; return; }
-  const calm = root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const on = () => { const v = root.localStorage.getItem(KEY); return v === null ? !calm : v === '1'; };
+  const on = () => isOn(root.localStorage.getItem(KEY));
   const crowd = make({ on, going: () => root.ACOIS.going(), labels: () => (root.ACI18N && root.ACI18N.lang === 'en' ? EN : TR),
     start: () => (st.P.mainPy() ? require('child_process').spawn(st.P.mainPy(), ['-I', '-X', 'utf8', st.P.script('fareler.py')], { windowsHide: true, stdio: ['pipe', 'ignore', 'ignore'], env: st.pyEnv() }) : null) });
   box.checked = on();
