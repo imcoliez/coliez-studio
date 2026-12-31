@@ -1181,6 +1181,7 @@
     "Yenile": "Refresh",
     "Son güncelleme": "Last updated",
     "Kanal istatistikleri alınıyor": "Getting channel statistics",
+    "Kanalının yeni fotoğrafı alındı": "Your new channel picture is in",
     "Kanal istatistikleri": "Channel statistics",
     "Başlıklar.txt": "Titles.txt",
     "Açıklama.txt": "Description.txt",

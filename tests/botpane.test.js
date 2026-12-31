@@ -20,7 +20,7 @@ function world() {
   const document = { getElementById: $, createElement: (t) => new El(t), createElementNS: (n, t) => new El(t), querySelector: () => new El('x'), querySelectorAll: () => [], documentElement: new El('html') };
   const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
   const window = { document, localStorage, addEventListener() {}, matchMedia: () => ({ matches: true }), ACF: { $, T: (s) => s, log() {}, isBusy: () => false, outDir: () => dir, extDir: () => dir, setProgress() {} } };
-  const load = (f, more) => vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), Object.assign({ window, document, localStorage, require, process, console, setTimeout, clearTimeout, setInterval, clearInterval, navigator: { onLine: true }, performance, Image: class {} }, more));
+  const load = (f, more) => vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), Object.assign({ window, document, localStorage, require, process, console, setTimeout, clearTimeout, setInterval: (f, ms) => setInterval(f, ms).unref(), clearInterval, navigator: { onLine: true }, performance, Image: class {} }, more));
   return { window, $, dir, store, load };
 }
 function chat() {

@@ -29,9 +29,9 @@
   function card(c, src, me) {
     const v = c.mine ? { title: title || T('Videonun başlığı'), pic: src, sec: 1303 } : c.video, x = el('div', v ? '' : 'ytbos'), pic = el('div', 'ytpic'), info = el('div', 'ytinfo'), face = me && me.resim && v ? el('img', 'yz') : el('div', 'yz'), t = el('div');
     if (v) {
-      const im = el('img'); im.alt = ''; im.src = c.mine ? v.pic : A.fileUrlOf(v.pic); pic.appendChild(im);
+      const im = el('img'); im.alt = ''; im.src = c.mine ? v.pic : st.picUrl(v.pic); pic.appendChild(im);
       if (v.sec) pic.appendChild(el('span', '', clock(v.sec)));
-      if (face.tagName === 'IMG') { face.alt = ''; face.src = A.fileUrlOf(me.resim); }
+      if (face.tagName === 'IMG') { face.alt = ''; face.src = st.picUrl(me.resim); }
     }
     const small = c.mine ? T('şimdi yüklendi') : v && v.views != null ? `${short(v.views, window.ACI18N && window.ACI18N.lang === 'en')} ${T('izlenme')}` : '';
     t.append(el('b', '', v ? v.title : ''), el('small', '', v ? [me && me.ad, small].filter(Boolean).join(' · ') : ''));

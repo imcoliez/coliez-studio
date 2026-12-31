@@ -105,6 +105,27 @@ def test_broken_saved_titles_do_not_stop_the_job():
             assert ci.fetch_titles('@abc', 'y', p) == (['B'], 'ytdlp', [])
 
 
+def test_save_image_replaces_only_a_changed_real_picture():
+    import io
+    import tempfile
+    from unittest import mock
+    old, new = b'\xff\xd8\xffeski', b'\x89PNG\r\n\x1a\nyeni'
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'avatar.jpg')
+        get = lambda b: mock.patch.object(ci.urllib.request, 'urlopen', lambda *a, **k: io.BytesIO(b))  # noqa: E731
+        with get(old):
+            assert ci.save_image('https://x/a', p) == p
+            os.utime(p, (1000, 1000))
+            assert ci.save_image('https://x/a', p) == p and os.path.getmtime(p) == 1000   # ayni resim: hazir abone paneli gecerli kalir
+        for bad in (b'<html>giris yap</html>', b''):
+            with get(bad):
+                assert ci.save_image('https://x/a', p) == ''
+        assert open(p, 'rb').read() == old
+        with get(new):
+            assert ci.save_image('https://x/b', p) == p
+        assert open(p, 'rb').read() == new and os.listdir(d) == ['avatar.jpg']
+
+
 if __name__ == '__main__':
     n = 0
     for name, fn in sorted(globals().items()):

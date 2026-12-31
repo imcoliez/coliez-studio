@@ -175,6 +175,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
       }
       const me = spawn(py, ['-I', '-X', 'utf8'].concat(args), { windowsHide: true, env: Object.assign(pyEnv(), port ? { COLIEZ_LLM_PORT: port } : {}) });
       if (isTalk) talk = me; else if (isLlm || heavy) proc = me; else net.add(me);
+      me.look = /^channel_(info|stats)\.py$/.test(path.basename(String(args[0] || '')));   // yalnizca okur: kanal degistirmeyi ve yedegi bekletmez
       const free = () => { if (talk === me) talk = null; if (proc === me) proc = null; net.delete(me); };
       const at = stops;
       if (window.ACPOWER) window.ACPOWER.track(me);
@@ -231,6 +232,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   // Ayni ayarlarla cizilen panel saklanir: ikinci kez aninda gelir. Donus {path, dur}
   // fmt: {w, h, fps, lift, follow ('Takip et' yazsin)} verilirse (Shorts) zaman cizelgesinin olcusu yerine o kullanilir. Donus.box: panelin bulundugu serit
   async function makePanel(kinds, fmt) {
+    await latest();
     const sub = subSettings(), c = chInfo();
     if (!sub.name) throw new Error(T('Abone paneli için ad yok: kanalını bağla ya da adını yaz.'));
     let fm = fmt || {};
@@ -258,7 +260,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   async function preview() {
     const cv = $('s_view'), sub = subSettings(), me = ++previewRun;
     if (!sub.name) return fail('s_stat', new Error(T('Ad boş olamaz.')));
-    const im = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = sub.avatar ? A.fileUrlOf(sub.avatar) : ''; if (!sub.avatar) ok(null); });
+    const im = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = sub.avatar ? picUrl(sub.avatar) : ''; if (!sub.avatar) ok(null); });
     const c = chInfo(), sc = window.ACSUBPANEL.scene({ w: 1920, h: 1080, name: sub.name, sub: (c && c.ad === sub.name && c.kulp) || '', avatar: im, kinds: null,
       labels: { like: T('Beğen'), sub: T('Abone ol'), subbed: T('Abone olundu'), comment: T('Yorum') } });
     cv.width = 1920; cv.height = sc.height; cv.style.display = '';
@@ -281,11 +283,11 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
 
   // Bagli kanal: kart bilgisi (coliez_channel_info) varsa kayitli adres
   const channelArg = () => (chInfo() ? C.normalizeChannel(localStorage.getItem('coliez_channel') || chInfo().kulp || '') : '');
-  window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, alone, killTree, stop, warm, hold, room, phone, phoneOff, pyEnv, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || net.size > 0, channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
+  window.ACSTUDIO = { fmtSubs: (n) => fmtSubs(n), run, alone, killTree, stop, warm, hold, room, phone, phoneOff, pyEnv, chatting: (on) => { if (host) host.setIdle(on ? window.ACWARM.IDLE_CHAT_MS : 0); }, cool: () => { if (host && !proc && !talk) host.close(); }, isRunning: () => !!proc || [...net].some((p) => !p.look), channelDir: DATA, channelInfo: () => chInfo(), P, needLlm, hasModel, creator, subSettings, makePanel, channelArg,
     hasChannel: () => !!channelArg(), channelName: () => { const c = chInfo(); return c ? (c.ad || c.kulp || '') : ''; } };
 
   // ---------- Kanalim: ara, sec, bagla (yalnizca herkese acik bilgi) ----------
-  const CHDIR = path.join(DATA, 'ara'), REFRESH_MS = 24 * 3600 * 1000;
+  const CHDIR = path.join(DATA, 'ara'), REFRESH_MS = 3600 * 1000, OPEN_MS = 1500;
   // 1150 -> "1.150", 12400 -> "12,4 B", 1200000 -> "1,2 Mn" (Ingilizcede 1,150 / 12.4K / 1.2M)
   const fmtSubs = (n) => {
     if (n == null) return '';
@@ -295,12 +297,13 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     return t + ' ' + T('abone');
   };
   const chInfo = () => { try { return JSON.parse(localStorage.getItem('coliez_channel_info') || 'null'); } catch (e) { return null; } };
+  // sondaki sayi: ayni adla yeniden inen resim onbellekten eski haliyle gelmesin
+  const picUrl = (f) => { try { return A.fileUrlOf(f) + '?' + fs.statSync(f).mtimeMs; } catch (e) { return ''; } };
   const hasPicture = (c) => !!(c && c.resim && fs.existsSync(c.resim));
   function card(c, el) {
     const img = el.querySelector('img');
     const has = hasPicture(c);
-    // sondaki sayi: ayni adla yeniden inen resim onbellekten eski haliyle gelmesin
-    if (has) img.src = A.fileUrlOf(c.resim) + '?' + fs.statSync(c.resim).mtimeMs; else img.removeAttribute('src');
+    if (has) img.src = picUrl(c.resim); else img.removeAttribute('src');
     img.style.display = has ? '' : 'none';
     el.querySelector('b').textContent = c.ad || c.kulp || c.id;
     el.querySelector('small').textContent = [c.kulp, fmtSubs(c.abone)].filter(Boolean).join(' · ');
@@ -362,22 +365,46 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     if (c.son === undefined) refresh(true);
   }
   const fetchChannel = (ch, statId, dir) => run(P.mainPy(), [P.script('channel_info.py'), '--channel', ch, '--ytdlp', P.ytdlp(), '--out', dir || DATA], statId, null);
-  // Ad, resim, abone sayisi ve son video gunde bir (resim dosyasi kayipsa hemen) sessizce yenilenir; internet yoksa kayitli bilgi kalir
-  async function refresh(force) {
+  // Ad, resim, abone sayisi ve son video: panel her acildiginda / yenilendiginde ve acik kaldikca saatte bir. Internet yoksa kayitli bilgi kalir
+  let reading = null, tried = 0;
+  const picStamp = (c) => { try { return fs.statSync(c.resim).mtimeMs; } catch (e) { return 0; } };
+  function refresh(force) {
     const c = chInfo(), ch = channelArg();
-    if (!c || !ch || !P.mainPy() || (!force && hasPicture(c) && Date.now() - (c.t || 0) < REFRESH_MS)) return;
-    try {
-      const r = await fetchChannel(ch, null);
-      const now = chInfo();
-      if (!r || !r.ad || channelArg() !== ch || !now) return;
-      const keepName = $('s_name').value !== now.ad;   // kullanici panelde kendi adini yazdiysa dokunma
-      const n = Object.assign({}, now, { id: r.id || now.id, ad: r.ad, kulp: r.kulp || now.kulp, abone: r.abone != null ? r.abone : now.abone, resim: r.resim || now.resim, son: r.son || now.son || '', t: Date.now() });
-      localStorage.setItem('coliez_channel_info', JSON.stringify(n));
-      if (!keepName) $('s_name').value = n.ad;
-      if (!$('s_avatar').value && hasPicture(n)) $('s_avatar').value = n.resim; // panel resmi silinmisse kanalinki
-      subSave();
-      showChannel();
-    } catch (e) { /* internet yok: kayitli bilgiyle devam */ }
+    if (reading) return reading;
+    if (!c || !ch || !P.mainPy() || (!force && hasPicture(c) && Date.now() - Math.max(tried, c.t || 0) < REFRESH_MS)) return Promise.resolve();
+    tried = Date.now();
+    reading = look(ch).catch(() => { /* internet yok: kayitli bilgiyle devam */ }).then(() => { reading = null; return channelArg() && channelArg() !== ch ? refresh(true) : undefined; });   // bu arada kanal degisti
+    return reading;
+  }
+  async function look(ch) {
+    const old = picStamp(chInfo()), r = await fetchChannel(ch, null), now = chInfo();
+    if (!r || !r.ad || channelArg() !== ch || !now) return;
+    const keepName = $('s_name').value !== now.ad;   // kullanici panelde kendi adini yazdiysa dokunma
+    const n = CH.merge(now, r);
+    localStorage.setItem('coliez_channel_info', JSON.stringify(n));
+    if (!keepName) $('s_name').value = n.ad;
+    if ((!$('s_avatar').value || $('s_avatar').value === now.resim) && hasPicture(n)) $('s_avatar').value = n.resim; // elle secilen resim durur
+    subSave();
+    showChannel();
+    if (old && picStamp(n) !== old) {
+      document.querySelectorAll('img.botface').forEach((i) => { i.src = picUrl(n.resim); });   // acik sohbetteki eski yuzler
+      A.log('✔ ' + T('Kanalının yeni fotoğrafı alındı'));
+    }
+  }
+  // Abone paneli eski fotografla cizilmesin: suren okuma beklenir, bilgi eskiyse yeniden bakilir (internet takilirsa en cok bu kadar)
+  const PIC_WAIT_MS = 15000;
+  const latest = () => Promise.race([refresh(false), new Promise((ok) => setTimeout(ok, PIC_WAIT_MS))]);
+  // Her sey bastan: bagli kanal, istatistikleri, sonra oteki kanallarin kartlari
+  let scanning = null;
+  const scan = (loud) => scanning || (scanning = scanAll(loud === true).finally(() => { scanning = null; }));
+  async function scanAll(loud) {
+    await refresh(true);
+    if (window.ACSTATS) await window.ACSTATS.refresh(loud);
+    for (const x of CH ? CH.list().filter((v) => !v.on) : []) {
+      const ch = x.info.kulp || (x.info.id ? 'https://www.youtube.com/channel/' + x.info.id : '');
+      if (!ch || !P.mainPy()) continue;
+      try { const r = await fetchChannel(ch, null, CH.dirOf(x.id)); if (r && r.ad && CH.renew(x.id, r)) showChannel(); } catch (e) { /* internet yok: kayitli bilgi kalir */ }
+    }
   }
   $('ch2_find').onclick = async () => {
     const q = $('v_channel').value.trim();
@@ -412,7 +439,7 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
   };
   $('v_channel').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('ch2_find').click(); });
   $('ch2_change').onclick = () => addChannel(!adding);
-  window.ACSTUDIO.addChannel = addChannel;
+  Object.assign(window.ACSTUDIO, { addChannel, scan, picUrl });
 
   try {
     const was = localStorage.getItem('coliez_channel') || '';
@@ -420,5 +447,6 @@ const EXPLORER = (process.env.SystemRoot || process.env.windir || 'C:\\Windows')
     if (was && !chInfo()) localStorage.setItem('coliez_channel_info', JSON.stringify({ id: '', ad: $('s_name').value || was, kulp: was, abone: null, resim: $('s_avatar').value || '' }));
   } catch (e) { /* yok say */ }
   showChannel();
-  setTimeout(() => refresh(false), 8000);
+  setTimeout(scan, OPEN_MS);
+  setInterval(() => { if (!A.isBusy()) refresh(false); }, REFRESH_MS / 4);
 })();

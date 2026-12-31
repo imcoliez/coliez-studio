@@ -46,7 +46,7 @@
   const { $, T, log } = A;
   const fs = require('fs');
   const path = require('path');
-  const FILE = path.join(st.channelDir, 'istatistik.json'), REFRESH = 6 * 3600;
+  const FILE = path.join(st.channelDir, 'istatistik.json');
   const en = () => !!window.ACI18N && window.ACI18N.lang === 'en';
   const num = (n) => (n == null ? '-' : String(n).replace(/\B(?=(\d{3})+$)/g, en() ? ',' : '.'));
   const sign = (n) => (n > 0 ? '+' : n < 0 ? '-' : '') + num(Math.abs(n));
@@ -187,7 +187,7 @@
     if (won) box.appendChild(won);
     if (s.games.length > 1) box.appendChild(bars(T('Oyunlara göre ortalama izlenme'), s.games.map((x) => ({ name: `${x.game} (${x.n})`, n: x.avg, go: ['video', x.best] }))));
     const f = el('div', 'cs-foot'), b = el('button', 'sec tiny', T('Yenile'));
-    b.onclick = () => refresh(true);
+    b.onclick = () => st.scan(true);
     f.appendChild(el('small', '', `${T('Son güncelleme')}: ${new Date(d.t * 1000).toLocaleString(en() ? 'en-GB' : 'tr-TR', { dateStyle: 'short', timeStyle: 'short' })}`));
     f.appendChild(b); box.appendChild(f);
   }
@@ -210,10 +210,10 @@
   document.querySelectorAll('[data-tab=chan],[data-go=chan]').forEach((b) => b.addEventListener('click', countUp));
 
   let busy = false;
-  async function refresh(force) {
-    const ch = st.channelArg(), c = st.channelInfo(), d = read();
+  // loud: kisi istedi, olmazsa nedeni yazilir. Acilistaki tarama internet yoksa kayitli sayilari sessizce birakir
+  async function refresh(loud) {
+    const ch = st.channelArg(), c = st.channelInfo();
     if (busy || !ch || !c || !st.P.mainPy()) return;
-    if (!force && d && d.id === c.id && Date.now() / 1000 - d.t < REFRESH) return;
     busy = true;
     $('cs_stat').className = 'jobstat'; $('cs_stat').textContent = T('Kanal istatistikleri alınıyor');
     try {
@@ -221,11 +221,12 @@
       (r && r.uyari ? r.uyari : []).forEach((w) => log('⚠ ' + T('Kanal istatistikleri') + ': ' + w));
       $('cs_stat').textContent = '';
     } catch (e) {
-      $('cs_stat').className = 'jobstat err'; $('cs_stat').textContent = e.message;
+      const quiet = !loud && !!ofChannel(read(), c);
+      $('cs_stat').className = 'jobstat' + (quiet ? '' : ' err'); $('cs_stat').textContent = quiet ? '' : e.message;
     }
     busy = false;
     show();
-    if (st.channelArg() !== ch) refresh(true);   // bu arada kanal degistirildi
+    if (st.channelArg() !== ch) await refresh(loud);   // bu arada kanal degistirildi
   }
   // Coliez Bot icin ozet (kayitli son bilgi)
   function brief() {
@@ -236,5 +237,4 @@
   }
   window.ACSTATS = { show, refresh, brief, winners };
   show();
-  setTimeout(() => refresh(false), 4000);
 })();

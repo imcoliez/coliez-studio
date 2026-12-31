@@ -199,7 +199,7 @@ function fakePanel() {
   const os = require('os');
   const fakes = { child_process: { spawn }, fs: Object.assign({}, fs, { existsSync: () => true, readFileSync: () => 'C:\\x.exe', writeFileSync() {}, unlinkSync() {} }), os: Object.assign({}, os, { totalmem: () => 32e9 }) };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'studio.js'), 'utf8'), { window, document: { getElementById: el }, localStorage: { getItem: () => null, setItem() {} },
-    require: (n) => fakes[n] || require(n), process, console, setTimeout: () => 0, clearTimeout() {}, Promise, Date, JSON, Math, Object, Set, Error, Array, String });
+    require: (n) => fakes[n] || require(n), process, console, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, Promise, Date, JSON, Math, Object, Set, Error, Array, String });
   const script = (p) => p.args.map((a) => path.basename(String(a))).find((a) => /\.py$/.test(a));
   const killed = () => spawned.filter((p) => /taskkill/.test(String(p.args[0])) || p.args[0] === '/PID').map((p) => +p.args[1]);
   return { st: window.ACSTUDIO, spawned, script, killed, tick: () => new Promise((r) => setImmediate(r)) };

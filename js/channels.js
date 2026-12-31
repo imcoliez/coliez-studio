@@ -15,6 +15,9 @@
   const handle = (c) => String((c && c.kulp) || '').trim().toLowerCase();
   const same = (a, b) => !!a && !!b && ((!!a.id && a.id === b.id) || (!!handle(a) && handle(a) === handle(b)));
 
+  // Kayitli kanal bilgisi + yeni okunan: gelmeyen bilgi eskisi gibi kalir
+  const merge = (was, n) => Object.assign({}, was, { id: n.id || was.id, ad: n.ad || was.ad, kulp: n.kulp || was.kulp, abone: n.abone != null ? n.abone : was.abone, resim: n.resim || was.resim, son: n.son || was.son || '', t: Date.now() });
+
   // ls: localStorage, base: kanal klasoru
   function make(ls, fs, path, base) {
     const store = path.join(base, 'profiller'), fileOf = (id) => path.join(store, id + '.json');
@@ -54,6 +57,15 @@
       write(id, Object.assign(ayar, { coliez_channel: ch, coliez_channel_info: JSON.stringify(info), coliez_sub: JSON.stringify({ name: info.ad || '', avatar: info.resim || '' }) }));
       return id;
     }
+    // Bekleyen kanalin karti yenilenir. n: YouTube'dan okunan bilgi; abone panelinde elle yazilan ad ve secilen resim durur
+    function renew(id, n) {
+      const ayar = id !== active() && read(id), was = infoOf(ayar), sub = was && (json(ayar.coliez_sub || 'null') || {});
+      if (!was) return false;
+      if (!sub.name || sub.name === was.ad) sub.name = n.ad || was.ad || '';
+      if (!sub.avatar || sub.avatar === was.resim) sub.avatar = n.resim || was.resim || '';
+      write(id, Object.assign(ayar, { coliez_channel_info: JSON.stringify(merge(was, n)), coliez_sub: JSON.stringify(sub) }));
+      return true;
+    }
     // Panel yenilenince gecilecek kanal. drop: o anki kanal silinir
     const plan = (id, drop) => ls.setItem(PENDING, JSON.stringify({ to: id || '', drop: !!drop }));
     function wipe(id) {
@@ -78,10 +90,10 @@
       if (p.drop) wipe(from);
       return { ok: true, moved: true };
     }
-    return { active, dir: () => dirOf(active()), list, find, add, plan, remove: (id) => { if (id !== active()) wipe(id); }, boot };
+    return { active, dir: () => dirOf(active()), dirOf, list, find, add, renew, plan, remove: (id) => { if (id !== active()) wipe(id); }, boot };
   }
 
-  const api = { make, KEYS, OWN, COPIED, same };
+  const api = { make, KEYS, OWN, COPIED, same, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (!root.document || typeof require !== 'function') return;
   const path = require('path'), os = require('os');
@@ -89,5 +101,5 @@
   const me = make(root.localStorage, require('fs'), path, path.join(la, 'ColiezAutoCut', 'kanal'));
   let state = { ok: false };
   try { state = me.boot(); } catch (e) { state = { ok: false, error: e.message }; }   // panel her durumda acilir
-  root.ACCHANNELS = Object.assign(me, { state });
+  root.ACCHANNELS = Object.assign(me, { state, merge });
 })(typeof window !== 'undefined' ? window : globalThis);

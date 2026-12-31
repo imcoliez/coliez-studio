@@ -52,6 +52,8 @@ async function panel(t, o = {}) {
   const val = (a, k) => a[a.indexOf(k) + 1];
   function py(args) {
     const name = path.basename(args.find((a) => /\.py$/.test(a)) || ''), json = (f, d) => fs.writeFileSync(f, JSON.stringify(d));
+    const own = o.py && o.py(name, args, val);
+    if (own) return 'PROGRESS ' + JSON.stringify(own) + '\n';
     if (args.includes('-c')) return `PYOK ${path.join(RT, 'x', 'python.exe')}\nFWOK\n`;
     if (name === 'fw_transcribe.py') {
       const a = args.slice(args.findIndex((x) => /\.py$/.test(x)) + 1), W2 = (f) => wavs[f] || { m: { segs: [] }, lo: 0, dur: 1 };

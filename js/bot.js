@@ -151,7 +151,7 @@
   function face() {
     const c = st.channelInfo();
     if (!c || !c.resim || !fs.existsSync(c.resim)) return null;
-    const i = el('img', 'botface'); i.alt = ''; i.title = c.ad || ''; i.onerror = () => i.remove(); i.src = A.fileUrlOf(c.resim) + '?' + (c.t || '');
+    const i = el('img', 'botface'); i.alt = ''; i.title = c.ad || ''; i.onerror = () => i.remove(); i.src = st.picUrl(c.resim);
     return i;
   }
   window.ACCHANPIC = face;

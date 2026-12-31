@@ -242,11 +242,31 @@ def save_image(url, img):
         req = urllib.request.Request(url, headers={'User-Agent': UA})
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = read_capped(resp)
-        with open(img, 'wb') as fh:
-            fh.write(data)
+        if not PIC_RE.match(data):   # giris sayfasi gibi resim olmayan yanit eski resmin yerine gecmez
+            return ''
+        if not same_file(img, data):   # degismeyen resmin tarihi de degismez: hazir abone panelleri yeniden cizilmez
+            tmp = '%s.%d.part' % (img, os.getpid())
+            try:
+                with open(tmp, 'wb') as fh:
+                    fh.write(data)
+                os.replace(tmp, img)   # yarim resim hic gorunmez
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
         return img
     except Exception:  # noqa: BLE001
         return ''
+
+
+PIC_RE = re.compile(rb'\xff\xd8\xff|\x89PNG\r\n|GIF8|RIFF.{4}WEBP', re.S)
+
+
+def same_file(path, data):
+    try:
+        with open(path, 'rb') as fh:
+            return fh.read() == data
+    except OSError:
+        return False
 
 
 TITLES_MAX = 30
