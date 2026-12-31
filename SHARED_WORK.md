@@ -160,3 +160,8 @@ Bu dosya Claude ve Codex arasında devir ve karşılıklı inceleme için kullan
 - Kanal bağlamak zorunlu: "Sonra bağlarım" yalnızca arama başarısız olunca çıkar, o açılış için geçerlidir.
 - Chat Coliez "sen kimsin / seni neden yaptı" cevabında dört bağlantının düğmesi de çıkar (`js/botquick.js`).
 - İlk giriş ekranında yapımcının dört bağlantısı da var (adresler `baglantilar.json`dan).
+
+### 2026-12-31 Codex — Shorts başlıkları ve Windows test uyumu
+- js/shortscore.js:91-92, tests/shortscore.test.js. Aynı segmentte noktalama sonrası eksilen sözcük önceki tam başlığı da eliyordu. Sıfır süreli korunmuş sözcük de kayıp sayılıyordu. Cümle sınırı ve sıfır süre için zaman/metin/segment eşlemesi eklendi. İki yeni test önce başarısız oldu, düzeltmeyle geçti.
+- node --test tests/*.test.js: 840 geçti, 5 başarısız. tests/mascotlife.test.js:23 Windows satır sonlarıyla eşleşmiyordu. Okunan kaynakta satır sonları normalleştirildi. node --test tests/mascotlife.test.js tests/shortscore.test.js sonrasında 17/17 geçti.
+- Açık: cleanup sembolik bağlantı izni, setupsafe iki PowerShell hatası, workdir eski klasör geçişi. Tam paket son değişiklik sonrası tekrarlanmadı. Premiere denenmedi. Noktalama olmayan konuşmada zaman yakınlığı hâlâ sezgisel.

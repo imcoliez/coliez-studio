@@ -88,14 +88,27 @@
   const LOST_NEAR = 1;   // cumleye bu kadar yakin (sn) atilan soz o cumlenin parcasidir
   // heard: suzgecten onceki butun sozler (istege bagli). Emin olunmadigi icin atilan soz cumleyi yarim birakir ("Şu an gerçekten" -> "An gerçekten"): baslik olmaz
   function bestSentence(words, bad, heard) {
-    const kept = words || [], lost = (heard || []).filter((h) => !kept.some((w) => Math.min(w.e, h.e) - Math.max(w.s, h.s) > (h.e - h.s) / 2));
-    const torn = (ws) => lost.some((h) => (h.seg === undefined || ws.some((w) => w.seg === h.seg)) && h.e > ws[0].s - LOST_NEAR && h.s < ws[ws.length - 1].e + LOST_NEAR);
+    const kept = words || [], ends = (w) => /[.!?…]$/.test(w.text);
+    const lost = (heard || []).filter((h) => !kept.some((w) => h.e === h.s
+      ? w.s === h.s && w.e === h.e && w.text === h.text && w.seg === h.seg
+      : Math.min(w.e, h.e) - Math.max(w.s, h.s) > (h.e - h.s) / 2));
+    const torn = (ws) => {
+      const first = ws[0], last = ws[ws.length - 1];
+      return lost.some((h) => {
+        if (h.seg !== undefined && !ws.some((w) => w.seg === h.seg)) return false;
+        if (h.e <= first.s - LOST_NEAR || h.s >= last.e + LOST_NEAR) return false;
+        // Noktalama ile biten cumleden sonraki kayip soz sonraki cumleye aittir.
+        if (h.s >= last.e && ends(last)) return false;
+        if (h.e <= first.s && heard.some((w) => w.e >= h.e && w.e <= first.s && ends(w))) return false;
+        return true;
+      });
+    };
     const out = [];
     let cur = [];
     (words || []).forEach((w, i) => {
       cur.push(w);
       const n = words[i + 1];
-      if (!n || /[.!?…]$/.test(w.text) || n.s - w.e > 0.6 || (n.seg !== w.seg && /^\p{Lu}/u.test(n.text))) { out.push(cur); cur = []; }
+      if (!n || ends(w) || n.s - w.e > 0.6 || (n.seg !== w.seg && /^\p{Lu}/u.test(n.text))) { out.push(cur); cur = []; }
     });
     const good = out.map((ws) => ({ text: ws.map((w) => String(w.text).trim()).join(' ').replace(/[.,;:…]+$/, ''), n: ws.length, bad: ws.some((w) => bad(w)) || torn(ws), p: Math.min(...ws.map((w) => (w.p === undefined ? 1 : w.p))) }))
       .filter((l) => !l.bad && l.n >= 3 && l.n <= 9 && l.text.length <= TITLE_MAX && l.p >= 0.35 && !OPEN_END.test(l.text) && !OPEN_START.test(l.text));

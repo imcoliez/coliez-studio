@@ -67,3 +67,15 @@ test('a sentence that lost an unsure word is not a title', () => {
   assert.equal(C.bestSentence(heard.slice(1), () => false).length, 2);           // onceki sozler bilinmiyorsa eskisi gibi
   assert.equal(C.bestSentence(heard, () => false, heard).length, 2);             // hicbir soz atilmadiysa ikisi de olur
 });
+
+test('a missing word after punctuation only invalidates its own sentence', () => {
+  const heard = ['Kapıyı', 'hemen', 'kapat!', 'Sonra', 'buradan', 'hızla', 'uzaklaş'].map(
+    (text, i) => ({ text, s: i / 5, e: (i + 1) / 5, seg: 1 }));
+  assert.deepStrictEqual(C.bestSentence(heard.filter((_, i) => i !== 3), () => false, heard), ['Kapıyı hemen kapat!']);
+});
+
+test('a retained zero-duration word survives copying', () => {
+  const words = ['Kapıyı', 'hemen', 'kapat!'].map((text, i) => ({ text, s: i / 5, e: i === 1 ? .2 : (i + 1) / 5 }));
+  assert.deepStrictEqual(C.bestSentence(words, () => false, words.map(w => ({ ...w }))), ['Kapıyı hemen kapat!']);
+  assert.deepStrictEqual(C.bestSentence(words, () => false, [...words, { text: 'ya', s: .3, e: .3 }]), []);
+});
