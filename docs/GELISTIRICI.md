@@ -49,6 +49,7 @@ js/
   subtrust.js            Altyazıya girecek sözün son kapısı: söylenmeyen (özellikle dinî) söz yazılmaz, İngilizce İngilizce kalır
   studio.js, studio-core.js   Kanal bağlama, abone paneli ayarları, Python süreçleri
   calls.js, subpanel.js  Konuşmadaki abone / beğeni / yorum çağrılarını bulma ve panel animasyonu; çağrı yoksa heyecanlı anlarda en az 3 panel (studio-core.js hypePanelSpots), elle ekleme
+  fareler.js             Edit sürerken Premiere'in üstünde gezen 50 sahte fare; çizimi scripts/fareler.py yapar (ctypes, GDI+; odak almaz, tıklamayı geçirir, Premiere önde değilken gizlenir)
   gizli.js               Çıktı klasöründeki yardımcı dosyalar (kaynak.json, shorts.json, *_kapak.json ve kapak parçaları) gizlenir. Bunlar ACGIZLI.write ile yazılır: Windows gizli dosyanın üstüne writeFileSync yazdırmaz (EPERM)
   cleanup.js             Açılışta ve edit bitince kendi artıklarını siler. Depodan bir program dosyası silinirse adını GONE listesine ekle (test eksiği söyler)
   yedek.js               Tek dosyalık yedek: ayarlar + kanal klasörü; geri yükleme panel açılırken yapılır (ayar/yedek_bekleyen.json), önceki hâl ayar/yedek_oncesi.json
